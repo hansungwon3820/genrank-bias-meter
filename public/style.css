@@ -1,0 +1,62 @@
+:root{
+  --paper:#f7f3ea; --ink:#1c1a15; --muted:#6b6455; --line:#ddd3bd;
+  --red:#b3372a; --amber:#c47b12; --green:#2e7d4f; --panel:#fffdf6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;line-height:1.55}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.top{border-bottom:3px double var(--ink);padding:36px 0 24px}
+.kicker{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.14em;color:var(--muted);margin:0 0 10px}
+h1{font-size:clamp(30px,6vw,48px);margin:0 0 12px;letter-spacing:-.02em}
+.lede{font-size:17px;max-width:640px;margin:0 0 14px}
+.meta{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--muted);margin:0}
+section{padding:30px 0;border-bottom:1px solid var(--line)}
+h2{font-size:22px;margin:0 0 8px;letter-spacing:-.01em}
+.hint,.sec-head p{color:var(--muted);margin:0 0 16px;max-width:680px}
+.searchrow{display:flex;gap:8px;max-width:560px}
+.searchrow input{flex:1;padding:13px 14px;font-size:16px;border:2px solid var(--ink);background:var(--panel);border-radius:4px}
+.searchrow button{padding:13px 22px;font-size:16px;font-weight:700;background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:4px;cursor:pointer}
+.brand-result{margin-top:18px}
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.gauge{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--ink);padding:16px;text-align:center}
+.gauge .num{font-family:ui-monospace,Menlo,monospace;font-size:40px;font-weight:700;line-height:1.1}
+.gauge .lab{color:var(--muted);font-size:13px;margin-top:4px}
+.gauge svg{display:block;margin:6px auto 0}
+.solo-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.solo{background:var(--panel);border:1px solid var(--line);padding:14px 16px}
+.solo .name{font-weight:700;font-size:17px}
+.solo .cat{color:var(--muted);font-size:13px}
+.solo .verdict{margin-top:8px;font-size:14px}
+.badge{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:2px 8px;border:1px solid currentColor;border-radius:99px;margin-right:6px}
+.b-red{color:var(--red)} .b-amber{color:var(--amber)} .b-green{color:var(--green)}
+.bars{margin-top:10px;display:grid;gap:4px}
+.bar-row{display:grid;grid-template-columns:118px 1fr 44px;gap:8px;align-items:center;font-size:12px}
+.bar-row .m{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{height:10px;background:#eee5d2;position:relative}
+.bar-fill{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bar-fill.hot{background:var(--red)} .bar-fill.calm{background:var(--green)}
+.bar-row .v{font-family:ui-monospace,Menlo,monospace;text-align:right}
+.table-scroll{overflow-x:auto}
+table.corr{border-collapse:collapse;background:var(--panel);font-size:13px;min-width:640px}
+table.corr th,table.corr td{border:1px solid var(--line);padding:8px 10px;text-align:center;font-family:ui-monospace,Menlo,monospace}
+table.corr th{font-family:inherit;font-weight:600;background:#f1ead9}
+.model-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:16px}
+.cat-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cat-controls select{padding:11px 12px;font-size:15px;border:2px solid var(--ink);background:var(--panel);border-radius:4px;max-width:100%}
+.cat-meta{color:var(--muted);font-size:14px;margin:0 0 16px}
+.brand-row{background:var(--panel);border:1px solid var(--line);padding:16px;margin-bottom:12px}
+.brand-row .head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.brand-row .name{font-weight:700;font-size:18px}
+.brand-row .name a{color:inherit}
+.meters{display:flex;gap:22px;flex-wrap:wrap;margin-top:10px}
+.meter{text-align:center}
+.meter .lab{font-size:12px;color:var(--muted)}
+.meter .val{font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:18px}
+.method dl{display:grid;grid-template-columns:150px 1fr;gap:8px 18px}
+.method dt{font-weight:700}
+.method dd{margin:0;color:#3d382d}
+.foot{padding:26px 20px 44px;color:var(--muted);font-size:14px}
+a{color:var(--red)}
+.empty{color:var(--muted);padding:14px 0}
+@media(max-width:560px){.method dl{grid-template-columns:1fr}.bar-row{grid-template-columns:96px 1fr 40px}}
