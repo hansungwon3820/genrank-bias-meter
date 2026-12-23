@@ -110,6 +110,20 @@ const fingerprints = MODELS.map((model, i) => {
 });
 
 
+const conditional = MODELS.map((model, i) => {
+  const hits = ALL.filter(x => x.m.rates[i] >= 0.10);
+  const corroborated = hits.filter(x => x.m.rates.filter((r, j) => j !== i && r >= 0.10).length >= 3).length;
+  return { model, n: hits.length, corroborated, rate: hits.length ? corroborated / hits.length : 0 };
+});
+const sourceConcentrations = DATA.categories.map(cat => {
+  const domains = cat.citations?.domains || [];
+  const total = domains.reduce((a, d) => a + d.responses, 0);
+  const top = [...domains].sort((a, b) => b.responses - a.responses)[0];
+  return { cat, top, share: total && top ? top.responses / total : 0 };
+}).filter(x => x.top);
+const avgSourceShare = avg(sourceConcentrations.map(x => x.share));
+const concentratedCats = sourceConcentrations.filter(x => x.share >= 0.5).sort((a,b)=>b.share-a.share);
+
 function gaugeSVG(value, color) {
   const angle = Math.PI * (1 - Math.min(100, value) / 100);
   const x = 60 + 44 * Math.cos(angle), y = 56 - 44 * Math.sin(angle);
@@ -214,14 +228,15 @@ const indexHTML = `<!doctype html>
 </header>
 
 <nav class="wrap quicknav" aria-label="바로가기">
-  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
+  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
 </nav>
 <main class="wrap">
   <section class="checker" id="checker" aria-label="브랜드 검사">
     <h2>내가 본 그 브랜드, 검사하기</h2>
     <p class="hint">브랜드 이름을 넣으면 여섯 AI의 언급률과 판정을 영수증 카드로 찍어줍니다. 영수증 주소와 텍스트를 복사해 공유할 수 있습니다.</p>
     <div class="searchrow">
-      <input id="brandInput" type="search" placeholder="예: 푸들, 맘스터치, 레고" autocomplete="off">
+      <input id="brandInput" type="search" placeholder="예: 푸들, 맘스터치, 레고" autocomplete="off" aria-label="검사할 브랜드 이름">
+      <select id="seenModel" aria-label="어느 AI에서 본 추천인지 선택"><option value="-1">어느 AI에서 봤는지 선택(선택)</option></select>
       <button id="brandBtn" type="button">검사</button>
     </div>
     <p id="recentRow" class="hint" style="margin-top:10px"></p>
@@ -341,6 +356,17 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
 
 
 
+  <section id="corroboration" aria-label="AI별 교차 확인율">
+    <div class="sec-head">
+      <h2>어느 AI의 추천을 가장 의심해야 하나</h2>
+      <p>각 AI가 언급률 10% 이상으로 민 브랜드 중, 다른 AI 3곳 이상도 지지한 비율입니다. 낮을수록 그 AI 혼자 미는 경우가 많다는 뜻입니다. 브랜드 검사에서 "어느 AI에서 봤는지"를 고르면 이 기준을 영수증에 같이 찍어줍니다.</p>
+    </div>
+    <div class="table-scroll"><table class="corr">
+      <tr><th>추천을 본 AI</th><th>10% 이상 언급한 브랜드</th><th>다른 AI 3곳 이상도 지지</th><th>교차 확인율</th></tr>
+      ${[...conditional].sort((a,b)=>a.rate-b.rate).map(x=>`<tr><th>${esc(x.model.name)}</th><td>${x.n.toLocaleString()}개</td><td>${x.corroborated.toLocaleString()}개</td><td><strong>${Math.round(x.rate*100)}%</strong></td></tr>`).join('\n')}
+    </table></div>
+  </section>
+
   <section id="fields" aria-label="분야별 합의 지도">
     <div class="sec-head">
       <h2>어느 분야에서 AI들이 가장 갈리나</h2>
@@ -361,6 +387,7 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       <tr><th>인용 도메인</th><th>종류</th><th>인용 횟수(상위 출처 합산)</th><th>등장 카테고리</th></tr>
       ${topDomains.map(d=>`<tr><th>${esc(d.domain)}</th><td>${esc(d.type||'')}</td><td>${d.responses}</td><td>${d.cats}개</td></tr>`).join('\n')}
     </table></div>
+    <p class="hint" style="margin-top:14px"><strong>한 우물 지수</strong>는 카테고리별 상위 출처 인용 중 1위 도메인이 차지하는 비중입니다. 평균 ${Math.round(avgSourceShare*100)}이고, ${concentratedCats.length}개 카테고리는 50 이상입니다${concentratedCats.length ? ` (예: ${concentratedCats.slice(0,3).map(x=>`${esc(x.cat.name)} ${Math.round(x.share*100)}`).join(', ')})` : ''}. 합의와 출처 집중을 같이 봐야 하는 이유입니다.</p>
     <p class="hint" style="margin-top:14px">AI별 출처 인용률: ${citedByModel.map(x=>`${esc(x.model.name)} ${Math.round(x.rate*100)}% (${x.cited}/${x.asked})`).join(' · ')}</p>
   </section>
 
@@ -396,6 +423,8 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       <dt>지지 AI</dt><dd>언급률 10% 이상인 AI 수입니다. 6곳 중 몇 곳이 이 브랜드를 실제로 꺼내는지 봅니다.</dd>
       <dt>무너짐 지수 (0~100)</dt><dd>가장 많이 민 AI 한 곳을 빼는 반사실 검사입니다. 뺐을 때 나머지 다섯 AI의 평균 언급률이 원래 평균보다 얼마나 줄어드는지를 비율로 표시합니다. 높을수록 한 AI가 사라지면 같이 무너지는 추천입니다.</dd>
       <dt>버팀 점수 (0~100)</dt><dd>합의도 40%, 지지 AI 비율 30%, 편향도 역방향 20%, 무너짐 지수 역방향 10%를 합친 비교용 점수입니다. 품질 점수가 아니라 여섯 AI 사이에서 얼마나 고르게 버티는지를 한 줄로 보기 위한 값입니다.</dd>
+      <dt>교차 확인율</dt><dd>특정 AI가 언급률 10% 이상으로 민 브랜드 중 다른 AI 3곳 이상도 지지한 비율입니다. 어느 AI에서 본 추천인지에 따라 의심 정도를 달리하기 위한 값입니다.</dd>
+      <dt>한 우물 지수</dt><dd>카테고리 상위 출처 인용 중 1위 도메인의 비중입니다. 50 이상이면 여섯 AI의 합의가 같은 출처에서 왔을 가능성을 함께 봐야 합니다.</dd>
       <dt>증거량</dt><dd>영수증에는 언급 횟수, 답변 횟수, 통합 언급률의 Wilson 95% 구간을 함께 표시합니다. 구간이 넓으면 표본이 적어 판정을 덜 단정해야 합니다.</dd>
       <dt>순위 흔들림</dt><dd>rankings API의 지난주 순위(previous_rank)와 이번 주 순위의 차이입니다. 한 AI만 미는 브랜드일수록 크게 움직이는 것을 실측으로 확인했습니다.</dd>
       <dt>주의</dt><dd>합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI 추천 순위는 품질·판매 순위가 아닙니다. 이 계기판은 "AI들이 같은 말을 하는가"만 잽니다.</dd>

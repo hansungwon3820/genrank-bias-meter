@@ -170,7 +170,19 @@ function renderWatchlist() {
   }).join('');
 }
 
-function receiptHTML(item) {
+function conditionalStats(modelIdx) {
+  const hits = ALL.filter(x => x.m.rates[modelIdx] >= 0.10);
+  const corroborated = hits.filter(x => x.m.rates.filter((r, j) => j !== modelIdx && r >= 0.10).length >= 3).length;
+  return { n: hits.length, corroborated, rate: hits.length ? corroborated / hits.length : 0 };
+}
+function sourceConcentration(cat) {
+  const domains = cat.citations?.domains || [];
+  const total = domains.reduce((a, d) => a + d.responses, 0);
+  if (!domains.length || !total) return null;
+  const top = [...domains].sort((a, b) => b.responses - a.responses)[0];
+  return { top, total, share: top.responses / total, hhi: domains.reduce((a, d) => a + (d.responses / total) ** 2, 0) };
+}
+function receiptHTML(item, seenIdx = -1) {
   const m = item.m, [vText, vCls] = verdict(m), w = DATA.window;
   const alts = ALL.filter(x => x.cat.key === item.cat.key && x.row.name !== item.row.name && x.m.robustScore > m.robustScore)
     .sort((a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean).slice(0, 3);
@@ -201,8 +213,16 @@ function receiptHTML(item) {
       <ul>${item.cat.questionTexts.slice(0,4).map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
     ${item.row.partners?.length ? `<div class="alts"><strong>같이 언급되는 브랜드</strong> (같은 답변에 함께 나온 횟수, graph API)
       <ul>${item.row.partners.map(p => `<li><button type="button" class="alt-btn" data-brand="${esc(p.name)}">${esc(p.name)}</button> ${p.answers}개 답변에서 동시 언급</li>`).join('')}</ul></div>` : ''}
-    ${item.cat.citations?.domains?.length ? `<div class="alts"><strong>이 카테고리 답변의 근거 출처</strong> (citations API, ${esc(item.cat.citations.weekStart)} 주)
-      <ul>${item.cat.citations.domains.slice(0,3).map(d => `<li>${esc(d.domain)} — 인용 ${d.responses}회 · AI ${d.models}곳</li>`).join('')}</ul></div>` : ''}
+    ${(() => { const sc = sourceConcentration(item.cat); return sc ? `<div class="alts"><strong>근거 출처 한 우물 지수 ${Math.round(sc.share * 100)}</strong> (citations API, ${esc(item.cat.citations.weekStart)} 주)
+      <p class="source-note">상위 출처 ${item.cat.citations.domains.length}곳의 인용 중 ${esc(sc.top.domain)}가 ${pct(sc.share)}를 차지합니다.${sc.share >= 0.5 ? ' 여섯 AI가 합의해 보여도 같은 출처를 보고 있을 가능성을 같이 의심하세요.' : ' 한 출처로 과하게 몰리지는 않았습니다.'}</p>
+      <ul>${item.cat.citations.domains.slice(0,3).map(d => `<li>${esc(d.domain)} — 인용 ${d.responses}회 · AI ${d.models}곳</li>`).join('')}</ul></div>` : ''; })()}
+    ${seenIdx >= 0 ? (() => { const cs = conditionalStats(seenIdx);
+      const otherSupport = m.rates.filter((r, j) => j !== seenIdx && r >= 0.10).length;
+      const otherMean = m.rates.filter((_, j) => j !== seenIdx).reduce((a, b) => a + b, 0) / 5;
+      return `<div class="counterfactual seen-context"><strong>${esc(MODELS[seenIdx].name)}에서 본 추천이라면</strong>
+        이 브랜드는 그 AI에서 ${pct(m.rates[seenIdx])} 언급됐고, 나머지 AI 중 ${otherSupport}/5곳이 지지합니다(평균 언급률 ${pct(otherMean)}).
+        전체 ${ALL.length.toLocaleString()}개 중 ${esc(MODELS[seenIdx].name)}가 10% 이상 언급한 브랜드 ${cs.n.toLocaleString()}개에서는 ${pct(cs.rate)}가 다른 AI 3곳 이상의 지지도 받았습니다.
+        이 비율이 낮을수록 그 AI 한 곳의 추천을 그대로 믿기 어렵습니다.</div>`; })() : ''}
     ${alts.length ? `<div class="alts"><strong>여섯 AI가 더 합의한 대안</strong> (${esc(item.cat.name)} 안)
       <ul>${alts.map(a => `<li><button type="button" class="alt-btn" data-brand="${esc(a.row.name)}">${esc(a.row.name)}</button>
         버팀 ${a.m.robustScore} · 합의도 ${a.m.consensus} · 지지 ${a.m.support}/6 · 무너짐 ${a.m.fragility} · ${a.row.rank}위</li>`).join('')}</ul></div>` : ''}
@@ -224,8 +244,9 @@ function renderRecent() {
   box.innerHTML = list.length ? '최근 검사: ' + list.map(n =>
     `<button type="button" class="alt-btn" data-brand="${esc(n)}">${esc(n)}</button>`).join(' · ') : '';
 }
-function checkBrand(query) {
+function checkBrand(query, seenIdx) {
   const q = (query ?? $('#brandInput').value).trim();
+  const seen = seenIdx ?? Number($('#seenModel')?.value ?? -1);
   const box = $('#brandResult');
   if (!q) { box.hidden = true; return; }
   const hits = findBrand(q).slice(0, 6);
@@ -234,13 +255,13 @@ function checkBrand(query) {
     box.innerHTML = `<p class="empty">수집한 ${DATA.categories.length}개 카테고리 상위 브랜드에서는 못 찾았습니다. 이름 표기가 다를 수 있어요.</p>`;
     return;
   }
-  history.replaceState(null, '', '?brand=' + encodeURIComponent(hits[0].row.name));
+  history.replaceState(null, '', '?brand=' + encodeURIComponent(hits[0].row.name) + (seen >= 0 ? '&seen=' + seen : ''));
   try {
     const prev = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
     localStorage.setItem(RECENT_KEY, JSON.stringify([hits[0].row.name, ...prev.filter(x => x !== hits[0].row.name)].slice(0, 5)));
     renderRecent();
   } catch {}
-  box.innerHTML = receiptHTML(hits[0]) +
+  box.innerHTML = receiptHTML(hits[0], seen) +
     (hits.length > 1 ? `<p class="hint" style="margin-top:16px">같은 이름이 다른 카테고리에도 있습니다.</p>
       <div class="solo-list">${hits.slice(1).map(x => cardHTML(x, x.m.topShare >= 0.5 ? 'solo' : 'consensus')).join('')}</div>` : '');
   box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -374,8 +395,18 @@ function render() {
   document.body.appendChild(dl);
   ['#brandInput', '#cmpA', '#cmpB'].forEach(sel => $(sel).setAttribute('list', 'brandNames'));
   renderRecent();
+  const seenSel = $('#seenModel');
+  if (seenSel && seenSel.options.length === 1) {
+    MODELS.forEach((model, i) => seenSel.insertAdjacentHTML('beforeend', `<option value="${i}">${esc(model.name)}에서 봤어요</option>`));
+    seenSel.addEventListener('change', () => { if ($('#brandInput').value.trim()) checkBrand(); });
+  }
   const params = new URLSearchParams(location.search);
-  if (params.get('brand')) { $('#brandInput').value = params.get('brand'); checkBrand(params.get('brand')); }
+  if (params.get('brand')) {
+    $('#brandInput').value = params.get('brand');
+    const seen = Number(params.get('seen') ?? -1);
+    if ($('#seenModel') && seen >= 0 && seen < MODELS.length) $('#seenModel').value = String(seen);
+    checkBrand(params.get('brand'), seen >= 0 && seen < MODELS.length ? seen : -1);
+  }
   if (params.get('a') && params.get('b')) {
     $('#cmpA').value = params.get('a'); $('#cmpB').value = params.get('b'); compareBrands();
   }

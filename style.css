@@ -134,3 +134,8 @@ section{scroll-margin-top:12px}
 
 .counterfactual{margin-top:16px;background:#f1ead9;border:1.5px dashed var(--ink);border-radius:6px;padding:13px 15px;font-size:14.5px;line-height:1.65}
 .counterfactual .evidence{display:block;color:var(--muted);font-size:13px;margin-top:6px}
+
+.searchrow select{padding:13px 12px;font-size:15px;border:2px solid var(--ink);background:var(--panel);border-radius:4px;max-width:230px}
+.source-note{color:var(--muted);margin:6px 0 0}
+.seen-context{margin-top:16px}
+@media(max-width:640px){.searchrow select{flex:1 1 100%;max-width:none;padding:14px}}
