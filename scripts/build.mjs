@@ -145,6 +145,12 @@ const gauges = [
   [DATA.categories.length, '잰 카테고리', '#1c1a15'],
 ].map(([v, lab, color]) => `<div class="gauge"><div class="num">${v}</div>${gaugeSVG(v, color)}<div class="lab">${lab}</div></div>`).join('\n');
 
+const fieldConsensus = rootsList.map(rn => {
+  const items = ALL.filter(x => x.cat.rootName === rn);
+  return { rn, avg: Math.round(avg(items.map(x => x.m.consensus))), n: items.length,
+           cats: DATA.categories.filter(c => c.rootName === rn).length };
+}).sort((a,b) => b.avg - a.avg);
+
 // 카테고리 색인 (분야별 그룹)
 const roots = [...new Map(DATA.categories.map(c => [c.rootName, DATA.categories.filter(x => x.rootName === c.rootName)])).entries()];
 const catIndex = roots.map(([rootName, cats]) =>
@@ -191,7 +197,7 @@ const indexHTML = `<!doctype html>
 </header>
 
 <nav class="wrap quicknav" aria-label="바로가기">
-  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
+  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
 </nav>
 <main class="wrap">
   <section class="checker" id="checker" aria-label="브랜드 검사">
@@ -314,6 +320,18 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
     </div>
   </section>
 
+
+
+  <section id="fields" aria-label="분야별 합의 지도">
+    <div class="sec-head">
+      <h2>어느 분야에서 AI들이 가장 갈리나</h2>
+      <p>분야별 평균 합의도입니다. 소프트웨어처럼 답이 정해진 분야는 AI들이 모이고, 개념·이벤트처럼 취향과 시점이 섞인 분야는 갈립니다. 갈리는 분야일수록 한 AI 답변만 보고 정하면 안 됩니다.</p>
+    </div>
+    <div class="field-bars">
+${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.rn)}</span><span class="bar-track"><span class="bar-fill ${f.avg>=45?'calm':f.avg<=31?'hot':''}" style="width:${f.avg}%"></span></span><span class="v">${f.avg}</span></div>`).join('\n')}
+    </div>
+    <p class="hint" style="margin-top:12px">가장 합의하는 분야는 ${esc(fieldConsensus[0].rn)}(평균 합의도 ${fieldConsensus[0].avg}), 가장 갈리는 분야는 ${esc(fieldConsensus.at(-1).rn)}(${fieldConsensus.at(-1).avg})입니다.</p>
+  </section>
 
   <section id="sources" aria-label="답변의 근거 출처">
     <div class="sec-head">

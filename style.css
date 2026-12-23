@@ -124,3 +124,8 @@ section{scroll-margin-top:12px}
 .gauge{border-radius:6px}
 .solo{border-radius:6px}
 .searchrow input:focus,.cat-controls select:focus{outline:3px solid #e8c87a;outline-offset:1px}
+.field-bars{display:grid;gap:8px;max-width:760px}
+.field-row{grid-template-columns:190px 1fr 44px;font-size:14px}
+.field-row .bar-track{height:16px}
+@media(max-width:640px){.field-row{grid-template-columns:120px 1fr 40px;font-size:13px}}
+@media print{.quicknav,.searchrow,.receipt-actions{display:none}body{background:#fff}}
