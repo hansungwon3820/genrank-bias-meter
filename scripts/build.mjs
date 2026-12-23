@@ -243,6 +243,7 @@ const indexHTML = `<!doctype html>
 })}</script>
 </head>
 <body>
+<a class="skip-link" href="#checker">브랜드 검사로 바로가기</a>
 <header class="top">
   <div class="wrap">
     <p class="kicker">GENRANK.COM 개발 트랙 · 출처: GenRank.com</p>
@@ -259,26 +260,27 @@ const indexHTML = `<!doctype html>
 <main class="wrap">
   <section class="checker" id="checker" aria-label="브랜드 검사">
     <h2>내가 본 그 브랜드, 검사하기</h2>
-    <p class="hint">브랜드 이름을 넣으면 여섯 AI의 언급률과 판정을 영수증 카드로 찍어줍니다. 영수증 주소와 텍스트를 복사해 공유할 수 있습니다.</p>
+    <p class="hint">브랜드 이름을 넣으면 여섯 AI의 언급률과 판정을 영수증 카드로 찍어줍니다. 띄어쓰기·초성·한 글자 오타도 찾아보고, 영수증 주소와 텍스트를 복사해 공유할 수 있습니다.</p>
     <div class="searchrow">
       <input id="brandInput" type="search" placeholder="예: 푸들, 맘스터치, 레고" autocomplete="off" aria-label="검사할 브랜드 이름">
       <select id="seenModel" aria-label="어느 AI에서 본 추천인지 선택"><option value="-1">어느 AI에서 봤는지 선택(선택)</option></select>
       <button id="brandBtn" type="button">검사</button>
     </div>
     <p id="recentRow" class="hint" style="margin-top:10px"></p>
-    <div id="brandResult" class="brand-result" hidden></div>
+    <p id="dataStatus" class="hint" role="status" aria-live="polite"></p>
+    <div id="brandResult" class="brand-result" aria-live="polite" hidden></div>
   </section>
 
   <section class="compare" aria-label="두 브랜드 비교">
     <h2>뭘 살까 — 두 브랜드 비교</h2>
     <p class="hint">후보 두 개를 넣으면 합의도·지지 AI·편향도를 맞붙여 보여줍니다.</p>
     <div class="searchrow compare-row">
-      <input id="cmpA" type="search" placeholder="브랜드 A" autocomplete="off">
+      <input id="cmpA" type="search" placeholder="브랜드 A" autocomplete="off" aria-label="비교할 첫 번째 브랜드">
       <span class="vs">VS</span>
-      <input id="cmpB" type="search" placeholder="브랜드 B" autocomplete="off">
+      <input id="cmpB" type="search" placeholder="브랜드 B" autocomplete="off" aria-label="비교할 두 번째 브랜드">
       <button id="cmpBtn" type="button">비교</button>
     </div>
-    <div id="cmpResult" class="brand-result" hidden></div>
+    <div id="cmpResult" class="brand-result" aria-live="polite" hidden></div>
   </section>
 
   <section aria-label="전체 계기">
@@ -509,6 +511,7 @@ for (const cat of DATA.categories) {
 <link rel="stylesheet" href="../../style.css">
 </head>
 <body>
+<a class="skip-link" href="#checker">브랜드 검사로 바로가기</a>
 <header class="top"><div class="wrap">
 <p class="kicker"><a href="../../">AI 추천 편향 계기판</a> · ${esc(cat.rootName)} · 출처: GenRank.com</p>
 <h1>${esc(cat.name)}, 여섯 AI는 같은 브랜드를 미는가</h1>

@@ -23,7 +23,7 @@ for (const ep of ['/models', '/categories', '/matrix', '/rankings', '/graph', '/
 assert.ok(!JSON.stringify(data).includes('grk_'), '데이터에 API 키 없음');
 assert.ok(existsSync(root + 'index.html') && existsSync(root + 'sitemap.xml'));
 const appCode = readFileSync(root + 'app.js', 'utf8');
-for (const token of ['fragility', 'robustScore', 'restSupport', 'ciLow', 'counterfactual', 'conditionalStats', 'sourceConcentration', 'seenModel'])
+for (const token of ['fragility', 'robustScore', 'restSupport', 'ciLow', 'counterfactual', 'conditionalStats', 'sourceConcentration', 'seenModel', 'choseongOf', 'suggestBrands', 'storageGet', 'dataStatus'])
   assert.ok(appCode.includes(token), `반사실 검사 ${token} 있음`);
 const indexCode = readFileSync(root + 'index.html', 'utf8');
 assert.ok(indexCode.includes('무너짐 지수'), '정적 본문에 무너짐 지수 설명 있음');

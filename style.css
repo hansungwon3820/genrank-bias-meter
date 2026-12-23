@@ -139,3 +139,9 @@ section{scroll-margin-top:12px}
 .source-note{color:var(--muted);margin:6px 0 0}
 .seen-context{margin-top:16px}
 @media(max-width:640px){.searchrow select{flex:1 1 100%;max-width:none;padding:14px}}
+
+.skip-link{position:absolute;left:12px;top:-60px;z-index:10;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:4px}
+.skip-link:focus{top:12px}
+:focus-visible{outline:3px solid #b3372a;outline-offset:2px}
+.suggestions{font-size:16px;line-height:2}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}

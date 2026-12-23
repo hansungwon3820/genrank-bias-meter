@@ -95,11 +95,42 @@ function corr(xs, ys) {
   return dx && dy ? num / Math.sqrt(dx * dy) : 0;
 }
 
+const normalizeName = s => String(s).toLowerCase().replace(/[\s\-_/()·.]/g, '');
+const CHOSEONG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const choseongOf = s => [...String(s)].map(ch => {
+  const code = ch.charCodeAt(0) - 0xac00;
+  return code >= 0 && code < 11172 ? CHOSEONG[Math.floor(code / 588)] : ch.toLowerCase();
+}).join('').replace(/\s/g, '');
+function editDistance(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    dp[i][j] = Math.min(dp[i-1][j] + 1, dp[i][j-1] + 1, dp[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return dp[a.length][b.length];
+}
+function brandScore(name, q) {
+  const raw = name.toLowerCase(), norm = normalizeName(name), query = normalizeName(q);
+  if (raw === q.trim().toLowerCase() || norm === query) return 100;
+  if (norm.startsWith(query)) return 90;
+  if (norm.includes(query)) return 80;
+  if (/^[ㄱ-ㅎ]+$/.test(query) && choseongOf(name).includes(query)) return 70;
+  const distance = editDistance(norm, query);
+  if (distance <= Math.max(1, Math.floor(query.length / 3))) return 60 - distance * 5;
+  return 0;
+}
 function findBrand(q) {
-  q = q.trim().toLowerCase();
-  if (!q) return [];
-  return ALL.filter(x => x.row.name.toLowerCase().includes(q))
-    .sort((a, b) => (a.row.name.toLowerCase() === q ? -1 : 0) - (b.row.name.toLowerCase() === q ? -1 : 0) || b.m.totalM - a.m.totalM);
+  if (!q.trim()) return [];
+  return ALL.map(x => ({ x, score: brandScore(x.row.name, q) }))
+    .filter(({ score }) => score >= 70)
+    .sort((a, b) => b.score - a.score || b.x.m.totalM - a.x.m.totalM)
+    .map(({ x }) => x);
+}
+function suggestBrands(q) {
+  const seen = new Set();
+  return ALL.map(x => ({ x, score: brandScore(x.row.name, q) }))
+    .filter(({ x, score }) => score > 0 && !seen.has(x.row.name) && seen.add(x.row.name))
+    .sort((a, b) => b.score - a.score || b.x.m.totalM - a.x.m.totalM)
+    .slice(0, 5).map(({ x }) => x);
 }
 
 function receiptText(item) {
@@ -135,18 +166,15 @@ function rankMoveHTML(item) {
 
 // 검사 보관함 (localStorage) — 다음 주 측정에서 다시 확인하는 재방문 동선
 const WATCH_KEY = 'bias-meter-watchlist';
-function watchlist() { try { return JSON.parse(localStorage.getItem(WATCH_KEY) || '[]'); } catch { return []; } }
+function storageGet(key, fallback) { try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); } catch { return fallback; } }
+function storageSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
+function watchlist() { const list = storageGet(WATCH_KEY, []); return Array.isArray(list) ? list : []; }
 function isSaved(name) { return watchlist().includes(name); }
 function toggleSave(name) {
   const list = watchlist();
   const next = list.includes(name) ? list.filter(x => x !== name) : [...list, name];
-  localStorage.setItem(WATCH_KEY, JSON.stringify(next));
+  storageSet(WATCH_KEY, next);
   renderWatchlist();
-  const dl = document.createElement('datalist'); dl.id = 'brandNames';
-  dl.innerHTML = [...new Set(ALL.map(x => x.row.name))].map(n => `<option value="${esc(n)}">`).join('');
-  document.body.appendChild(dl);
-  ['#brandInput', '#cmpA', '#cmpB'].forEach(sel => $(sel).setAttribute('list', 'brandNames'));
-  renderRecent();
   return next.includes(name);
 }
 function renderWatchlist() {
@@ -240,7 +268,7 @@ function receiptHTML(item, seenIdx = -1) {
 const RECENT_KEY = 'bias-meter-recent';
 function renderRecent() {
   const box = $('#recentRow'); if (!box) return;
-  let list = []; try { list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch {}
+  const stored = storageGet(RECENT_KEY, []); const list = Array.isArray(stored) ? stored : [];
   box.innerHTML = list.length ? '최근 검사: ' + list.map(n =>
     `<button type="button" class="alt-btn" data-brand="${esc(n)}">${esc(n)}</button>`).join(' · ') : '';
 }
@@ -252,15 +280,15 @@ function checkBrand(query, seenIdx) {
   const hits = findBrand(q).slice(0, 6);
   box.hidden = false;
   if (!hits.length) {
-    box.innerHTML = `<p class="empty">수집한 ${DATA.categories.length}개 카테고리 상위 브랜드에서는 못 찾았습니다. 이름 표기가 다를 수 있어요.</p>`;
+    const suggestions = suggestBrands(q);
+    box.innerHTML = `<p class="empty">수집한 ${DATA.categories.length}개 카테고리 상위 브랜드에서는 정확히 못 찾았습니다.${suggestions.length ? ' 혹시 이 브랜드인가요?' : ' 이름 표기나 초성으로 다시 넣어보세요.'}</p>` +
+      (suggestions.length ? `<p class="suggestions">${suggestions.map(x => `<button type="button" class="alt-btn" data-brand="${esc(x.row.name)}">${esc(x.row.name)}</button>`).join(' · ')}</p>` : '');
     return;
   }
   history.replaceState(null, '', '?brand=' + encodeURIComponent(hits[0].row.name) + (seen >= 0 ? '&seen=' + seen : ''));
-  try {
-    const prev = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-    localStorage.setItem(RECENT_KEY, JSON.stringify([hits[0].row.name, ...prev.filter(x => x !== hits[0].row.name)].slice(0, 5)));
-    renderRecent();
-  } catch {}
+  const prev = storageGet(RECENT_KEY, []);
+  storageSet(RECENT_KEY, [hits[0].row.name, ...(Array.isArray(prev) ? prev : []).filter(x => x !== hits[0].row.name)].slice(0, 5));
+  renderRecent();
   box.innerHTML = receiptHTML(hits[0], seen) +
     (hits.length > 1 ? `<p class="hint" style="margin-top:16px">같은 이름이 다른 카테고리에도 있습니다.</p>
       <div class="solo-list">${hits.slice(1).map(x => cardHTML(x, x.m.topShare >= 0.5 ? 'solo' : 'consensus')).join('')}</div>` : '');
@@ -387,6 +415,10 @@ function render() {
   if (DATA.categories.some(c => c.key === fromHash)) sel.value = fromHash;
   renderCategory();
   sel.addEventListener('change', () => { location.hash = '/c/' + encodeURIComponent(sel.value); renderCategory(); });
+  window.addEventListener('hashchange', () => {
+    const key = decodeURIComponent(location.hash.replace('#/c/', ''));
+    if (DATA.categories.some(c => c.key === key) && sel.value !== key) { sel.value = key; renderCategory(); }
+  });
   $('#sortSelect').addEventListener('change', renderCategory);
 
   renderWatchlist();
@@ -456,4 +488,7 @@ fetch('data/data.json')
     ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
     render();
   })
-  .catch(() => { /* 정적 본문은 이미 HTML에 있으므로 그대로 둔다 */ });
+  .catch(() => {
+    const status = $('#dataStatus');
+    if (status) status.textContent = '브랜드 검사 데이터를 불러오지 못했습니다. 아래 정적 분석은 그대로 볼 수 있고, 새로고침하면 검사를 다시 시도합니다.';
+  });
