@@ -201,6 +201,7 @@ const indexHTML = `<!doctype html>
       <input id="brandInput" type="search" placeholder="예: 푸들, 맘스터치, 레고" autocomplete="off">
       <button id="brandBtn" type="button">검사</button>
     </div>
+    <p id="recentRow" class="hint" style="margin-top:10px"></p>
     <div id="brandResult" class="brand-result" hidden></div>
   </section>
 
@@ -419,6 +420,9 @@ for (const cat of DATA.categories) {
 <tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
 ${rows}
 </table></div>
+${cat.questionTexts?.length ? `<h2 style="margin-top:26px">어떤 질문에 답하다 나온 추천인가</h2>
+<p class="hint">questions API 기준 이 카테고리의 실제 질문입니다.</p>
+<ul>${cat.questionTexts.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>` : ''}
 ${cat.citations?.domains?.length ? `<h2 style="margin-top:26px">이 카테고리 답변의 근거 출처</h2>
 <p class="hint">인용 API(citations) 기준 ${esc(cat.citations.weekStart)} 주, 가장 많이 인용된 도메인입니다.</p>
 <ul>${cat.citations.domains.map(d=>`<li>${esc(d.domain)} — 인용 ${d.responses}회 · AI ${d.models}곳</li>`).join('')}</ul>` : ''}

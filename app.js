@@ -126,6 +126,11 @@ function toggleSave(name) {
   const next = list.includes(name) ? list.filter(x => x !== name) : [...list, name];
   localStorage.setItem(WATCH_KEY, JSON.stringify(next));
   renderWatchlist();
+  const dl = document.createElement('datalist'); dl.id = 'brandNames';
+  dl.innerHTML = [...new Set(ALL.map(x => x.row.name))].map(n => `<option value="${esc(n)}">`).join('');
+  document.body.appendChild(dl);
+  ['#brandInput', '#cmpA', '#cmpB'].forEach(sel => $(sel).setAttribute('list', 'brandNames'));
+  renderRecent();
   return next.includes(name);
 }
 function renderWatchlist() {
@@ -167,6 +172,8 @@ function receiptHTML(item) {
       <div class="meter"><div class="val" style="margin-top:34px">${m.support}/6</div><div class="lab">지지 AI</div></div>
       <div class="meter"><div class="val" style="margin-top:34px">${pct(m.mean)}</div><div class="lab">평균 언급률</div></div>
     </div>
+    ${item.cat.questionTexts?.length ? `<div class="alts"><strong>어떤 질문에 답하다 나온 추천인가</strong> (${esc(item.cat.name)} 질문 ${item.cat.questions}개 중)
+      <ul>${item.cat.questionTexts.slice(0,4).map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
     ${item.row.partners?.length ? `<div class="alts"><strong>같이 언급되는 브랜드</strong> (같은 답변에 함께 나온 횟수, graph API)
       <ul>${item.row.partners.map(p => `<li><button type="button" class="alt-btn" data-brand="${esc(p.name)}">${esc(p.name)}</button> ${p.answers}개 답변에서 동시 언급</li>`).join('')}</ul></div>` : ''}
     ${item.cat.citations?.domains?.length ? `<div class="alts"><strong>이 카테고리 답변의 근거 출처</strong> (citations API, ${esc(item.cat.citations.weekStart)} 주)
@@ -185,6 +192,13 @@ function receiptHTML(item) {
   </article>`;
 }
 
+const RECENT_KEY = 'bias-meter-recent';
+function renderRecent() {
+  const box = $('#recentRow'); if (!box) return;
+  let list = []; try { list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch {}
+  box.innerHTML = list.length ? '최근 검사: ' + list.map(n =>
+    `<button type="button" class="alt-btn" data-brand="${esc(n)}">${esc(n)}</button>`).join(' · ') : '';
+}
 function checkBrand(query) {
   const q = (query ?? $('#brandInput').value).trim();
   const box = $('#brandResult');
@@ -196,6 +210,11 @@ function checkBrand(query) {
     return;
   }
   history.replaceState(null, '', '?brand=' + encodeURIComponent(hits[0].row.name));
+  try {
+    const prev = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    localStorage.setItem(RECENT_KEY, JSON.stringify([hits[0].row.name, ...prev.filter(x => x !== hits[0].row.name)].slice(0, 5)));
+    renderRecent();
+  } catch {}
   box.innerHTML = receiptHTML(hits[0]) +
     (hits.length > 1 ? `<p class="hint" style="margin-top:16px">같은 이름이 다른 카테고리에도 있습니다.</p>
       <div class="solo-list">${hits.slice(1).map(x => cardHTML(x, x.m.topShare >= 0.5 ? 'solo' : 'consensus')).join('')}</div>` : '');
@@ -322,6 +341,11 @@ function render() {
   $('#sortSelect').addEventListener('change', renderCategory);
 
   renderWatchlist();
+  const dl = document.createElement('datalist'); dl.id = 'brandNames';
+  dl.innerHTML = [...new Set(ALL.map(x => x.row.name))].map(n => `<option value="${esc(n)}">`).join('');
+  document.body.appendChild(dl);
+  ['#brandInput', '#cmpA', '#cmpB'].forEach(sel => $(sel).setAttribute('list', 'brandNames'));
+  renderRecent();
   const params = new URLSearchParams(location.search);
   if (params.get('brand')) { $('#brandInput').value = params.get('brand'); checkBrand(params.get('brand')); }
   if (params.get('a') && params.get('b')) {
