@@ -193,7 +193,20 @@
         <option value="robust">버팀 점수 높은순</option>
         <option value="fragility">무너짐 지수 높은순</option>
       </select>
+      <label class="filter-label">지지 AI 최소
+        <select id="supportFilter" aria-label="지지 AI 최소 개수">
+          <option value="0">제한 없음</option><option value="3">3곳 이상</option>
+          <option value="5">5곳 이상</option><option value="6">6곳 모두</option>
+        </select>
+      </label>
+      <label class="filter-label">무너짐 지수 최대
+        <select id="fragilityFilter" aria-label="무너짐 지수 최대값">
+          <option value="100">제한 없음</option><option value="25">25 이하</option>
+          <option value="10">10 이하</option><option value="5">5 이하</option>
+        </select>
+      </label>
     </div>
+    <p class="hint">안전한 후보를 찾으려면 정렬을 "버팀 점수 높은순"으로 두고 지지 AI와 무너짐 지수 조건을 좁혀보세요.</p>
     <p class="cat-meta" id="catMeta"></p>
     <div id="catRows"></div>
     <div class="cat-index">

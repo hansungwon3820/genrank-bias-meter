@@ -151,3 +151,6 @@ section{scroll-margin-top:12px}
 .decision-check ol{margin:8px 0 0;padding-left:22px;line-height:1.7}
 @media(max-width:640px){.checker{padding:18px 14px;box-shadow:4px 4px 0 #e3d9c3}}
 @media print{.top,.quicknav,section:not(.checker),.foot{display:none!important}.checker{border:none;box-shadow:none}.receipt{box-shadow:none}}
+
+.filter-label{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:700}
+@media(max-width:640px){.filter-label{flex:1 1 44%}.filter-label select{width:100%}}

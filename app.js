@@ -442,6 +442,8 @@ function render() {
     if (DATA.categories.some(c => c.key === key) && sel.value !== key) { sel.value = key; renderCategory(); }
   });
   $('#sortSelect').addEventListener('change', renderCategory);
+  $('#supportFilter')?.addEventListener('change', renderCategory);
+  $('#fragilityFilter')?.addEventListener('change', renderCategory);
 
   renderWatchlist();
   const dl = document.createElement('datalist'); dl.id = 'brandNames';
@@ -476,12 +478,16 @@ function renderCategory() {
   if (sort === 'bias') items = [...items].sort((a, b) => b.m.bias - a.m.bias);
   if (sort === 'robust') items = [...items].sort((a, b) => b.m.robustScore - a.m.robustScore);
   if (sort === 'fragility') items = [...items].sort((a, b) => b.m.fragility - a.m.fragility);
-  const catConsensus = Math.round(items.reduce((a, x) => a + x.m.consensus, 0) / items.length);
+  const allItems = items;
+  const minSupport = Number($('#supportFilter')?.value ?? 0);
+  const maxFragility = Number($('#fragilityFilter')?.value ?? 100);
+  items = items.filter(x => x.m.support >= minSupport && x.m.fragility <= maxFragility);
+  const catConsensus = Math.round(allItems.reduce((a, x) => a + x.m.consensus, 0) / allItems.length);
   $('#catMeta').innerHTML =
-    `${esc(cat.name)} · 질문 ${cat.questions}개 · 브랜드 ${cat.brands}개 중 상위 ${items.length}개 · 이 카테고리 평균 합의도 ${catConsensus} · ` +
+    `${esc(cat.name)} · 질문 ${cat.questions}개 · 브랜드 ${cat.brands}개 중 상위 ${allItems.length}개 · 조건에 맞는 후보 ${items.length}개 · 이 카테고리 평균 합의도 ${catConsensus} · ` +
     `<a href="c/${esc(cat.key)}/">이 카테고리 개별 페이지</a> · ` +
     `<a href="${esc(cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a> · 측정 ${DATA.window.from_week}~${DATA.window.to_week}`;
-  $('#catRows').innerHTML = items.map(x => {
+  $('#catRows').innerHTML = items.length ? items.map(x => {
     const m = x.m, [vText, vCls] = verdict(m);
     return `<article class="brand-row">
       <div class="head"><span class="name">${x.row.rank}위 ${esc(x.row.name)}</span>
@@ -495,7 +501,7 @@ function renderCategory() {
         <div class="meter"><div class="val" style="margin-top:34px">${m.robustScore}</div><div class="lab">버팀 점수</div></div>
         <div class="meter"><div class="val" style="margin-top:34px">${m.fragility}</div><div class="lab">무너짐 지수</div></div>
       </div></article>`;
-  }).join('');
+  }).join('') : '<p class="empty">조건에 맞는 후보가 없습니다. 지지 AI 최소값을 낮추거나 무너짐 지수 최대값을 높여보세요.</p>';
 }
 
 $('#brandBtn').addEventListener('click', () => checkBrand());
