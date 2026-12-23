@@ -129,3 +129,5 @@ section{scroll-margin-top:12px}
 .field-row .bar-track{height:16px}
 @media(max-width:640px){.field-row{grid-template-columns:120px 1fr 40px;font-size:13px}}
 @media print{.quicknav,.searchrow,.receipt-actions{display:none}body{background:#fff}}
+.finding{background:#f6e3df;border:1.5px solid var(--red);border-radius:6px;padding:13px 16px;max-width:680px;font-size:15.5px;margin:0 0 14px}
+.finding a{font-weight:700}
