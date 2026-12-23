@@ -20,6 +20,8 @@ GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.
 - `GET /categories?language=ko&limit=1000` — 카테고리 목록
 - `GET /categories/{key}/matrix?language=ko&limit=20` — 브랜드×AI mentions/trials 매트릭스 (합의도·편향도의 원자료)
 - `GET /categories/{key}/rankings?language=ko&limit=20` — 이번 주 순위와 지난주 순위 `previous_rank` (순위 흔들림 분석의 원자료)
+- `GET /categories/{key}/graph?language=ko` — 브랜드 동시언급 그래프 (영수증의 "같이 언급되는 브랜드")
+- `GET /categories/{key}/citations?language=ko` — 답변 인용 출처 도메인과 AI별 인용률 ("근거 출처" 섹션)
 
 프론트엔드(`app.js`)는 키를 브라우저에 넣지 않기 위해 수집된 `data/data.json`만 읽습니다. API 문서도 "키를 브라우저에 넣지 말 것"이라고 명시합니다. 새 주 측정이 나오면 `node scripts/collect.mjs && node scripts/build.mjs`로 갱신합니다.
 
@@ -37,6 +39,7 @@ GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.
 - **흔들림 검증**: 한 AI만 미는 브랜드와 여섯 AI 합의 브랜드의 평균 순위 변동 폭을 비교한 실측 결과.
 - **AI 편향 지문**: AI마다 다른 AI들과 얼마나 다르게 미는지(평균 괴리), 어느 분야에서 가장 튀는지, 혼자 미는 브랜드가 무엇인지.
 - **검사 보관함**: 검사한 브랜드를 저장해 두고 다음 주 측정에서 다시 확인하는 재방문 동선.
+- **같이 언급되는 브랜드 / 근거 출처**: 동시언급 그래프와 인용 출처를 영수증에 결합. 합의도가 높아도 같은 출처 한 우물인지 확인 가능.
 
 ## 지표
 
@@ -72,6 +75,7 @@ python3 -m http.server 8000
 src/genrank-api.mjs   GenRank.com API v2 클라이언트 (실제 fetch 호출)
 scripts/collect.mjs   API 수집 → data/data.json
 scripts/collect-rankings.mjs  순위 변동 수집
+scripts/collect-graph.mjs     동시언급·인용 출처 수집
 scripts/build.mjs     정적 빌드 → index.html, c/{key}/ 72개, sitemap.xml, robots.txt
 scripts/make-og.py    og.png 생성
 index.html            본문 포함 정적 페이지 (build.mjs 생성)

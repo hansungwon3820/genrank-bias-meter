@@ -167,6 +167,10 @@ function receiptHTML(item) {
       <div class="meter"><div class="val" style="margin-top:34px">${m.support}/6</div><div class="lab">지지 AI</div></div>
       <div class="meter"><div class="val" style="margin-top:34px">${pct(m.mean)}</div><div class="lab">평균 언급률</div></div>
     </div>
+    ${item.row.partners?.length ? `<div class="alts"><strong>같이 언급되는 브랜드</strong> (같은 답변에 함께 나온 횟수, graph API)
+      <ul>${item.row.partners.map(p => `<li><button type="button" class="alt-btn" data-brand="${esc(p.name)}">${esc(p.name)}</button> ${p.answers}개 답변에서 동시 언급</li>`).join('')}</ul></div>` : ''}
+    ${item.cat.citations?.domains?.length ? `<div class="alts"><strong>이 카테고리 답변의 근거 출처</strong> (citations API, ${esc(item.cat.citations.weekStart)} 주)
+      <ul>${item.cat.citations.domains.slice(0,3).map(d => `<li>${esc(d.domain)} — 인용 ${d.responses}회 · AI ${d.models}곳</li>`).join('')}</ul></div>` : ''}
     ${alts.length ? `<div class="alts"><strong>여섯 AI가 더 합의한 대안</strong> (${esc(item.cat.name)} 안)
       <ul>${alts.map(a => `<li><button type="button" class="alt-btn" data-brand="${esc(a.row.name)}">${esc(a.row.name)}</button>
         합의도 ${a.m.consensus} · 지지 ${a.m.support}/6 · ${a.row.rank}위</li>`).join('')}</ul></div>` : ''}

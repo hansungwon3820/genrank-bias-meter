@@ -116,3 +116,11 @@ button{touch-action:manipulation}
   .cat-controls select{flex:1 1 100%;padding:13px}
   table.corr{font-size:12px}
 }
+.quicknav{display:flex;gap:8px;flex-wrap:wrap;padding-top:16px;padding-bottom:4px}
+.quicknav a{font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:99px;padding:7px 13px;background:var(--panel)}
+.quicknav a:hover{background:var(--ink);color:var(--paper)}
+html{scroll-behavior:smooth}
+section{scroll-margin-top:12px}
+.gauge{border-radius:6px}
+.solo{border-radius:6px}
+.searchrow input:focus,.cat-controls select:focus{outline:3px solid #e8c87a;outline-offset:1px}

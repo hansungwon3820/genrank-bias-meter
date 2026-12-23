@@ -57,6 +57,18 @@ const biasQuartiles = [0,1,2,3].map(q => {
 const moversUp = [...withPrev].sort((a,b) => b.move - a.move).slice(0,6);
 const moversDown = [...withPrev].sort((a,b) => a.move - b.move).slice(0,6);
 const newEntries = ALL.filter(x => x.row.prevRank == null);
+const domainAgg = new Map();
+for (const cat of DATA.categories) for (const d of cat.citations?.domains || []) {
+  const cur = domainAgg.get(d.domain) || { domain: d.domain, type: d.type, responses: 0, cats: 0 };
+  cur.responses += d.responses; cur.cats++; domainAgg.set(d.domain, cur);
+}
+const topDomains = [...domainAgg.values()].sort((a,b)=>b.responses-a.responses).slice(0,10);
+const citedByModel = MODELS.map(model => {
+  let asked=0, cited=0;
+  for (const cat of DATA.categories) for (const a of cat.citations?.answers || [])
+    if (a.model === model.id) { asked += a.asked; cited += a.cited; }
+  return { model, asked, cited, rate: asked ? cited/asked : 0 };
+});
 const weekStart = DATA.categories[0]?.weekStart || W.to_week;
 const prevWeek = DATA.categories[0]?.previousWeek || '';
 function moverCard(x) {
@@ -178,8 +190,11 @@ const indexHTML = `<!doctype html>
   </div>
 </header>
 
+<nav class="wrap quicknav" aria-label="바로가기">
+  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
+</nav>
 <main class="wrap">
-  <section class="checker" aria-label="브랜드 검사">
+  <section class="checker" id="checker" aria-label="브랜드 검사">
     <h2>내가 본 그 브랜드, 검사하기</h2>
     <p class="hint">브랜드 이름을 넣으면 여섯 AI의 언급률과 판정을 영수증 카드로 찍어줍니다. 영수증 주소와 텍스트를 복사해 공유할 수 있습니다.</p>
     <div class="searchrow">
@@ -260,7 +275,7 @@ ${catIndex}
   </section>
 
 
-  <section aria-label="흔들림 검증">
+  <section id="shake" aria-label="흔들림 검증">
     <div class="sec-head">
       <h2>한 AI만 미는 브랜드는, 다음 주에 순위가 흔들립니다</h2>
       <p>순위 API(rankings)의 지난주 순위와 매트릭스 API의 합의도를 결합해 ${withPrev.length.toLocaleString()}개 브랜드의 실제 순위 변동을 쟀습니다(${prevWeek} 주 → ${weekStart} 주). <strong>한 AI만 미는 브랜드 ${soloPrev.length}개는 평균 ${soloAbs.toFixed(1)}계단</strong> 움직였고, <strong>여섯 AI가 합의한 브랜드 ${consPrev.length}개는 평균 ${consAbs.toFixed(2)}계단</strong>만 움직였습니다. 편향도가 높은 구간일수록 변동 폭이 커집니다: ${biasQuartiles.map((q,i)=>`편향도 ${q.lo}~${q.hi} 구간 평균 ${q.abs.toFixed(1)}계단`).join(' → ')}.</p>
@@ -273,7 +288,7 @@ ${catIndex}
     </div>
   </section>
 
-  <section aria-label="이번 주 흔들린 브랜드">
+  <section id="movers" aria-label="이번 주 흔들린 브랜드">
     <div class="sec-head">
       <h2>이번 주 가장 흔들린 브랜드</h2>
       <p>${prevWeek} 주 순위에서 ${weekStart} 주 순위로 가장 크게 오르내린 브랜드입니다. 이름을 누르면 검증 영수증을 찍어줍니다. 신규 진입은 ${newEntries.length}개입니다${newEntries.length ? ` (${newEntries.map(x=>esc(x.row.name)).join(', ')})` : ''}.</p>
@@ -284,7 +299,7 @@ ${catIndex}
     <div class="solo-list">${moversDown.map(moverCard).join('\n')}</div>
   </section>
 
-  <section aria-label="AI 편향 지문">
+  <section id="fingerprint" aria-label="AI 편향 지문">
     <div class="sec-head">
       <h2>AI 편향 지문</h2>
       <p>AI마다 미는 방식이 다릅니다. 다른 다섯 AI 평균과 얼마나 다르게 언급하는지(평균 괴리), 어느 분야에서 남들보다 더 밀고 덜 미는지, 혼자 미는 브랜드가 무엇인지를 지문으로 찍었습니다.</p>
@@ -298,7 +313,20 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
     </div>
   </section>
 
-  <section aria-label="검사 보관함">
+
+  <section id="sources" aria-label="답변의 근거 출처">
+    <div class="sec-head">
+      <h2>AI 답변의 근거는 어디서 오나</h2>
+      <p>인용 API(citations)로 ${DATA.categories.length}개 카테고리 답변에 실제로 인용된 출처를 모았습니다. 여섯 AI가 같은 출처를 보면 합의도가 높아 보여도 사실은 한 우물일 수 있습니다. 영수증을 볼 때 근거 출처까지 같이 확인하세요.</p>
+    </div>
+    <div class="table-scroll"><table class="corr">
+      <tr><th>인용 도메인</th><th>종류</th><th>인용 횟수(상위 출처 합산)</th><th>등장 카테고리</th></tr>
+      ${topDomains.map(d=>`<tr><th>${esc(d.domain)}</th><td>${esc(d.type||'')}</td><td>${d.responses}</td><td>${d.cats}개</td></tr>`).join('\n')}
+    </table></div>
+    <p class="hint" style="margin-top:14px">AI별 출처 인용률: ${citedByModel.map(x=>`${esc(x.model.name)} ${Math.round(x.rate*100)}% (${x.cited}/${x.asked})`).join(' · ')}</p>
+  </section>
+
+  <section id="watch" aria-label="검사 보관함">
     <div class="sec-head">
       <h2>내 검사 보관함</h2>
       <p>검사한 브랜드를 저장해 두면 다음 주 측정이 나올 때 여기서 합의도와 순위 변동을 다시 확인할 수 있습니다. 저장은 이 브라우저에만 됩니다.</p>
@@ -391,6 +419,9 @@ for (const cat of DATA.categories) {
 <tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
 ${rows}
 </table></div>
+${cat.citations?.domains?.length ? `<h2 style="margin-top:26px">이 카테고리 답변의 근거 출처</h2>
+<p class="hint">인용 API(citations) 기준 ${esc(cat.citations.weekStart)} 주, 가장 많이 인용된 도메인입니다.</p>
+<ul>${cat.citations.domains.map(d=>`<li>${esc(d.domain)} — 인용 ${d.responses}회 · AI ${d.models}곳</li>`).join('')}</ul>` : ''}
 <p class="hint" style="margin-top:14px">합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI 추천 순위는 품질·판매 순위가 아니며, 이 계기판은 "AI들이 같은 말을 하는가"만 잽니다.</p>
 </section>
 <section aria-label="관련 카테고리">
