@@ -21,7 +21,23 @@ function metrics(row) {
   const bias = Math.round(100 * Math.max(0, (hhi - 1 / n) / (1 - 1 / n)));
   const support = rates.filter(r => r >= 0.10).length;
   const topIdx = shares.indexOf(Math.max(...shares));
-  return { rates, mentions, totalM, consensus, bias, support, topIdx, topShare: shares[topIdx], mean: rates.reduce((a, b) => a + b, 0) / n };
+  const mean = rates.reduce((a, b) => a + b, 0) / n;
+  // 가장 많이 민 AI를 빼는 반사실 검사: 한 AI가 사라져도 지지가 남는가.
+  const restRates = rates.filter((_, i) => i !== topIdx);
+  const restMean = restRates.reduce((a, b) => a + b, 0) / restRates.length;
+  const restSupport = restRates.filter(r => r >= 0.10).length;
+  const restMax = Math.max(...restRates), restMin = Math.min(...restRates);
+  const restConsensus = (restMax + restMin) === 0 ? 0 : Math.round(100 * (1 - (restMax - restMin) / (restMax + restMin)));
+  const fragility = mean > 0 ? Math.round(100 * Math.max(0, (mean - restMean) / mean)) : 0;
+  const trials = row.cells.reduce((a, c) => a + c.trials, 0);
+  const pooledRate = trials ? totalM / trials : 0;
+  // Wilson 95% 구간: 언급 횟수가 적을수록 판정을 덜 단정하게 보이도록 폭을 함께 표시한다.
+  const z = 1.96, denom = 1 + z * z / Math.max(trials, 1);
+  const centre = (pooledRate + z * z / (2 * Math.max(trials, 1))) / denom;
+  const half = trials ? z * Math.sqrt((pooledRate * (1 - pooledRate) + z * z / (4 * trials)) / trials) / denom : 0;
+  const robustScore = Math.round(0.4 * consensus + 0.3 * (support / n * 100) + 0.2 * (100 - bias) + 0.1 * (100 - fragility));
+  return { rates, mentions, totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
+    consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore };
 }
 
 function verdict(m) {
@@ -91,7 +107,7 @@ function receiptText(item) {
   return [
     `[구매 전 검증 영수증] ${item.row.name} (${item.cat.name} ${item.row.rank}위)`,
     `판정: ${verdictSentence(item)}`,
-    `합의도 ${m.consensus} · 편향도 ${m.bias} · 지지 AI ${m.support}/6 · 평균 언급률 ${pct(m.mean)}`,
+    `합의도 ${m.consensus} · 편향도 ${m.bias} · 지지 AI ${m.support}/6 · 버팀 점수 ${m.robustScore} · 무너짐 지수 ${m.fragility}`,
     MODELS.map((model, i) => `${model.name} ${pct(m.rates[i])}`).join(' / '),
     `측정 ${w.from_week}~${w.to_week} · 출처: GenRank.com`,
     `${location.origin}${location.pathname}?brand=${encodeURIComponent(item.row.name)}`,
@@ -156,8 +172,8 @@ function renderWatchlist() {
 
 function receiptHTML(item) {
   const m = item.m, [vText, vCls] = verdict(m), w = DATA.window;
-  const alts = ALL.filter(x => x.cat.key === item.cat.key && x.row.name !== item.row.name && x.m.consensus > m.consensus)
-    .sort((a, b) => b.m.consensus - a.m.consensus || b.m.mean - a.m.mean).slice(0, 3);
+  const alts = ALL.filter(x => x.cat.key === item.cat.key && x.row.name !== item.row.name && x.m.robustScore > m.robustScore)
+    .sort((a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean).slice(0, 3);
   return `<article class="receipt" aria-label="구매 전 검증 영수증">
     <div class="receipt-head"><span>구매 전 검증 영수증</span><span>${w.from_week} ~ ${w.to_week}</span></div>
     <div class="receipt-name">${esc(item.row.name)}</div>
@@ -171,6 +187,13 @@ function receiptHTML(item) {
       <div class="meter">${gaugeSVG(m.bias, '#b3372a')}<div class="val">${m.bias}</div><div class="lab">편향도</div></div>
       <div class="meter"><div class="val" style="margin-top:34px">${m.support}/6</div><div class="lab">지지 AI</div></div>
       <div class="meter"><div class="val" style="margin-top:34px">${pct(m.mean)}</div><div class="lab">평균 언급률</div></div>
+      <div class="meter">${gaugeSVG(m.robustScore, '#1c1a15')}<div class="val">${m.robustScore}</div><div class="lab">버팀 점수</div></div>
+    </div>
+    <div class="counterfactual">
+      <strong>가장 많이 민 ${esc(MODELS[m.topIdx].name)}를 빼면?</strong>
+      나머지 다섯 AI의 평균 언급률은 ${pct(m.restMean)}, 지지 AI는 ${m.restSupport}/5, 합의도는 ${m.restConsensus}입니다.
+      한 AI를 뺐을 때 평균 언급률이 줄어드는 비율인 <strong>무너짐 지수 ${m.fragility}</strong>가 높을수록 한 AI에 기대는 추천입니다.
+      <span class="evidence">증거량: 언급 ${m.totalM}회 / 답변 ${m.trials.toLocaleString()}회, 통합 언급률 ${pct(m.pooledRate)} (95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)})</span>
     </div>
     ${(() => { const others = ALL.filter(x => x.row.name === item.row.name && x.cat.key !== item.cat.key);
       return others.length ? `<div class="alts"><strong>다른 카테고리에서도 검사됨</strong><ul>${others.map(o => `<li>${esc(o.cat.name)} ${o.row.rank}위 · 합의도 ${o.m.consensus} · ${verdict(o.m)[0]}</li>`).join('')}</ul></div>` : ''; })()}
@@ -182,7 +205,7 @@ function receiptHTML(item) {
       <ul>${item.cat.citations.domains.slice(0,3).map(d => `<li>${esc(d.domain)} — 인용 ${d.responses}회 · AI ${d.models}곳</li>`).join('')}</ul></div>` : ''}
     ${alts.length ? `<div class="alts"><strong>여섯 AI가 더 합의한 대안</strong> (${esc(item.cat.name)} 안)
       <ul>${alts.map(a => `<li><button type="button" class="alt-btn" data-brand="${esc(a.row.name)}">${esc(a.row.name)}</button>
-        합의도 ${a.m.consensus} · 지지 ${a.m.support}/6 · ${a.row.rank}위</li>`).join('')}</ul></div>` : ''}
+        버팀 ${a.m.robustScore} · 합의도 ${a.m.consensus} · 지지 ${a.m.support}/6 · 무너짐 ${a.m.fragility} · ${a.row.rank}위</li>`).join('')}</ul></div>` : ''}
     <div class="receipt-actions">
       <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}">${isSaved(item.row.name) ? '보관함에 있음 ✓' : '검사 보관함에 저장'}</button>
       ${alts.length ? `<button type="button" class="share-btn" data-share="vs-alt" data-brand="${esc(item.row.name)}" data-alt="${esc(alts[0].row.name)}">대안 1위와 비교</button>` : ''}
@@ -236,7 +259,7 @@ function compareBrands() {
     const win = va === vb ? '' : (va > vb ? 'a' : 'b');
     return `<tr><th>${label}</th><td class="${win === 'a' ? 'win' : ''}">${va}${unit}</td><td class="${win === 'b' ? 'win' : ''}">${vb}${unit}</td></tr>`;
   };
-  const score = x => x.m.consensus + x.m.support * 10 - x.m.bias / 2;
+  const score = x => x.m.robustScore;
   const winner = score(a) === score(b) ? null : (score(a) > score(b) ? a : b);
   box.innerHTML = `<article class="receipt">
     <div class="receipt-head"><span>두 브랜드 비교 영수증</span><span>${DATA.window.from_week} ~ ${DATA.window.to_week}</span></div>
@@ -247,6 +270,9 @@ function compareBrands() {
       ${line('지지 AI', a.m.support, b.m.support, '/6')}
       ${line('평균 언급률', Math.round(a.m.mean * 100), Math.round(b.m.mean * 100), '%')}
       <tr><th>편향도 (낮을수록 고름)</th><td class="${a.m.bias < b.m.bias ? 'win' : ''}">${a.m.bias}</td><td class="${b.m.bias < a.m.bias ? 'win' : ''}">${b.m.bias}</td></tr>
+      ${line('버팀 점수', a.m.robustScore, b.m.robustScore)}
+      <tr><th>무너짐 지수 (낮을수록 버팀)</th><td class="${a.m.fragility < b.m.fragility ? 'win' : ''}">${a.m.fragility}</td><td class="${b.m.fragility < a.m.fragility ? 'win' : ''}">${b.m.fragility}</td></tr>
+      ${line('가장 많이 민 AI를 뺀 지지', a.m.restSupport, b.m.restSupport, '/5')}
       ${MODELS.map((model, i) => `<tr><th>${esc(model.name)} 언급률</th><td>${pct(a.m.rates[i])}</td><td>${pct(b.m.rates[i])}</td></tr>`).join('')}
     </table></div>
     <p class="receipt-verdict">${winner
@@ -363,6 +389,8 @@ function renderCategory() {
   let items = ALL.filter(x => x.cat.key === key);
   if (sort === 'consensus') items = [...items].sort((a, b) => b.m.consensus - a.m.consensus);
   if (sort === 'bias') items = [...items].sort((a, b) => b.m.bias - a.m.bias);
+  if (sort === 'robust') items = [...items].sort((a, b) => b.m.robustScore - a.m.robustScore);
+  if (sort === 'fragility') items = [...items].sort((a, b) => b.m.fragility - a.m.fragility);
   const catConsensus = Math.round(items.reduce((a, x) => a + x.m.consensus, 0) / items.length);
   $('#catMeta').innerHTML =
     `${esc(cat.name)} · 질문 ${cat.questions}개 · 브랜드 ${cat.brands}개 중 상위 ${items.length}개 · 이 카테고리 평균 합의도 ${catConsensus} · ` +
@@ -379,6 +407,8 @@ function renderCategory() {
         <div class="meter">${gaugeSVG(m.bias, '#b3372a')}<div class="val">${m.bias}</div><div class="lab">편향도</div></div>
         <div class="meter"><div class="val" style="margin-top:34px">${m.support}/6</div><div class="lab">지지 AI</div></div>
         <div class="meter"><div class="val" style="margin-top:34px">${pct(m.mean)}</div><div class="lab">평균 언급률</div></div>
+        <div class="meter"><div class="val" style="margin-top:34px">${m.robustScore}</div><div class="lab">버팀 점수</div></div>
+        <div class="meter"><div class="val" style="margin-top:34px">${m.fragility}</div><div class="lab">무너짐 지수</div></div>
       </div></article>`;
   }).join('');
 }

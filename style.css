@@ -131,3 +131,6 @@ section{scroll-margin-top:12px}
 @media print{.quicknav,.searchrow,.receipt-actions{display:none}body{background:#fff}}
 .finding{background:#f6e3df;border:1.5px solid var(--red);border-radius:6px;padding:13px 16px;max-width:680px;font-size:15.5px;margin:0 0 14px}
 .finding a{font-weight:700}
+
+.counterfactual{margin-top:16px;background:#f1ead9;border:1.5px dashed var(--ink);border-radius:6px;padding:13px 15px;font-size:14.5px;line-height:1.65}
+.counterfactual .evidence{display:block;color:var(--muted);font-size:13px;margin-top:6px}

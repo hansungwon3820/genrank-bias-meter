@@ -25,7 +25,23 @@ function metrics(row) {
   const bias = Math.round(100 * Math.max(0, (hhi - 1 / n) / (1 - 1 / n)));
   const support = rates.filter(r => r >= 0.10).length;
   const topIdx = shares.indexOf(Math.max(...shares));
-  return { rates, mentions, totalM, consensus, bias, support, topIdx, topShare: shares[topIdx], mean: rates.reduce((a, b) => a + b, 0) / n };
+  const mean = rates.reduce((a, b) => a + b, 0) / n;
+  // 가장 많이 민 AI를 빼는 반사실 검사: 한 AI가 사라져도 지지가 남는가.
+  const restRates = rates.filter((_, i) => i !== topIdx);
+  const restMean = restRates.reduce((a, b) => a + b, 0) / restRates.length;
+  const restSupport = restRates.filter(r => r >= 0.10).length;
+  const restMax = Math.max(...restRates), restMin = Math.min(...restRates);
+  const restConsensus = (restMax + restMin) === 0 ? 0 : Math.round(100 * (1 - (restMax - restMin) / (restMax + restMin)));
+  const fragility = mean > 0 ? Math.round(100 * Math.max(0, (mean - restMean) / mean)) : 0;
+  const trials = row.cells.reduce((a, c) => a + c.trials, 0);
+  const pooledRate = trials ? totalM / trials : 0;
+  // Wilson 95% 구간: 언급 횟수가 적을수록 판정을 덜 단정하게 보이도록 폭을 함께 표시한다.
+  const z = 1.96, denom = 1 + z * z / Math.max(trials, 1);
+  const centre = (pooledRate + z * z / (2 * Math.max(trials, 1))) / denom;
+  const half = trials ? z * Math.sqrt((pooledRate * (1 - pooledRate) + z * z / (4 * trials)) / trials) / denom : 0;
+  const robustScore = Math.round(0.4 * consensus + 0.3 * (support / n * 100) + 0.2 * (100 - bias) + 0.1 * (100 - fragility));
+  return { rates, mentions, totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
+    consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore };
 }
 function verdict(m) {
   if (m.topShare >= 0.5 && m.support <= 2) return ['한 AI만 밉니다', 'b-red'];
@@ -273,6 +289,8 @@ ${modelCards}
         <option value="rank">순위순</option>
         <option value="consensus">합의도 높은순</option>
         <option value="bias">편향도 높은순</option>
+        <option value="robust">버팀 점수 높은순</option>
+        <option value="fragility">무너짐 지수 높은순</option>
       </select>
     </div>
     <p class="cat-meta" id="catMeta"></p>
@@ -376,6 +394,9 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       <dt>합의도 (0~100)</dt><dd>100 × (1 − (최고 언급률 − 최저 언급률) ÷ (최고 + 최저)). 여섯 AI의 언급률이 고를수록 100에 가깝습니다.</dd>
       <dt>편향도 (0~100)</dt><dd>언급이 한 AI에 몰린 정도입니다. AI별 언급 비중의 허핀달 지수를 정규화했습니다. 한 AI가 전부 밀면 100, 여섯이 똑같이 밀면 0입니다.</dd>
       <dt>지지 AI</dt><dd>언급률 10% 이상인 AI 수입니다. 6곳 중 몇 곳이 이 브랜드를 실제로 꺼내는지 봅니다.</dd>
+      <dt>무너짐 지수 (0~100)</dt><dd>가장 많이 민 AI 한 곳을 빼는 반사실 검사입니다. 뺐을 때 나머지 다섯 AI의 평균 언급률이 원래 평균보다 얼마나 줄어드는지를 비율로 표시합니다. 높을수록 한 AI가 사라지면 같이 무너지는 추천입니다.</dd>
+      <dt>버팀 점수 (0~100)</dt><dd>합의도 40%, 지지 AI 비율 30%, 편향도 역방향 20%, 무너짐 지수 역방향 10%를 합친 비교용 점수입니다. 품질 점수가 아니라 여섯 AI 사이에서 얼마나 고르게 버티는지를 한 줄로 보기 위한 값입니다.</dd>
+      <dt>증거량</dt><dd>영수증에는 언급 횟수, 답변 횟수, 통합 언급률의 Wilson 95% 구간을 함께 표시합니다. 구간이 넓으면 표본이 적어 판정을 덜 단정해야 합니다.</dd>
       <dt>순위 흔들림</dt><dd>rankings API의 지난주 순위(previous_rank)와 이번 주 순위의 차이입니다. 한 AI만 미는 브랜드일수록 크게 움직이는 것을 실측으로 확인했습니다.</dd>
       <dt>주의</dt><dd>합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI 추천 순위는 품질·판매 순위가 아닙니다. 이 계기판은 "AI들이 같은 말을 하는가"만 잽니다.</dd>
     </dl>
@@ -405,7 +426,7 @@ for (const cat of DATA.categories) {
   const rows = items.map(x => {
     const m = x.m, [vText, vCls] = verdict(m);
     const mv = x.row.prevRank == null ? '신규' : (x.row.prevRank - x.row.rank > 0 ? `▲${x.row.prevRank - x.row.rank}` : x.row.prevRank - x.row.rank < 0 ? `▼${x.row.rank - x.row.prevRank}` : '—');
-    return `<tr><td>${x.row.rank}</td><td>${mv}</td><td class="bname"><a href="../../?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
+    return `<tr><td>${x.row.rank}</td><td>${mv}</td><td class="bname"><a href="../../?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${m.robustScore}</td><td>${m.fragility}</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
   }).join('\n');
   const related = DATA.categories.filter(c => c.rootName === cat.rootName && c.key !== cat.key);
   const html = `<!doctype html>
@@ -436,7 +457,7 @@ for (const cat of DATA.categories) {
 <h2>${esc(cat.name)} 상위 브랜드 합의도·편향도</h2>
 <p class="hint">브랜드 이름을 누르면 구매 전 검증 영수증을 바로 찍어줍니다. AI별 언급률은 ${MODELS.map(m => esc(m.name)).join(' · ')} 순서입니다.</p>
 <div class="table-scroll"><table class="corr cat-table">
-<tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
+<tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>버팀 점수</th><th>무너짐 지수</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
 ${rows}
 </table></div>
 ${cat.questionTexts?.length ? `<h2 style="margin-top:26px">어떤 질문에 답하다 나온 추천인가</h2>
