@@ -254,12 +254,22 @@ function receiptHTML(item, seenIdx = -1) {
     ${alts.length ? `<div class="alts"><strong>여섯 AI가 더 합의한 대안</strong> (${esc(item.cat.name)} 안)
       <ul>${alts.map(a => `<li><button type="button" class="alt-btn" data-brand="${esc(a.row.name)}">${esc(a.row.name)}</button>
         버팀 ${a.m.robustScore} · 합의도 ${a.m.consensus} · 지지 ${a.m.support}/6 · 무너짐 ${a.m.fragility} · ${a.row.rank}위</li>`).join('')}</ul></div>` : ''}
+    <div class="decision-check">
+      <strong>사기 전 10초 체크</strong>
+      <ol>
+        <li>${m.support >= 5 ? '여섯 AI 중 다섯 이상이 지지합니다.' : `지지 AI가 ${m.support}/6곳이라 다른 AI 답변도 확인하세요.`}</li>
+        <li>${m.fragility >= 25 ? `무너짐 지수 ${m.fragility}: 가장 많이 민 AI를 빼면 지지가 크게 줄어듭니다.` : `무너짐 지수 ${m.fragility}: 한 AI를 빼도 비교적 버팁니다.`}</li>
+        <li>${alts.length ? `더 버티는 대안 ${esc(alts[0].row.name)}(버팀 ${alts[0].m.robustScore})와 비교해 보세요.` : '같은 카테고리에서 더 버티는 대안은 찾지 못했습니다.'}</li>
+      </ol>
+    </div>
     <div class="receipt-actions">
       <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}">${isSaved(item.row.name) ? '보관함에 있음 ✓' : '검사 보관함에 저장'}</button>
       ${alts.length ? `<button type="button" class="share-btn" data-share="vs-alt" data-brand="${esc(item.row.name)}" data-alt="${esc(alts[0].row.name)}">대안 1위와 비교</button>` : ''}
       <button type="button" class="share-btn" data-share="native" data-brand="${esc(item.row.name)}">공유하기</button>
       <button type="button" class="share-btn" data-share="link" data-brand="${esc(item.row.name)}">영수증 주소 복사</button>
       <button type="button" class="share-btn" data-share="text" data-brand="${esc(item.row.name)}">영수증 텍스트 복사</button>
+      <button type="button" class="share-btn" data-share="csv" data-brand="${esc(item.row.name)}">CSV 저장</button>
+      <button type="button" class="share-btn" data-share="print">인쇄</button>
     </div>
     <p class="receipt-foot">출처: GenRank.com · 합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI들이 같은 말을 하는지만 잽니다.</p>
   </article>`;
@@ -356,6 +366,18 @@ document.addEventListener('click', e => {
   }
   if (kind === 'link') copyText(`${location.origin}${location.pathname}?brand=${encodeURIComponent(btn.dataset.brand)}`, btn);
   if (kind === 'text') { const item = findBrand(btn.dataset.brand)[0]; if (item) copyText(receiptText(item), btn); }
+  if (kind === 'print') window.print();
+  if (kind === 'csv') {
+    const item = findBrand(btn.dataset.brand)[0];
+    if (item) {
+      const rows = [['brand','category','rank','consensus','bias','support','robustScore','fragility','model','mentionRate'],
+        ...MODELS.map((model, i) => [item.row.name, item.cat.name, item.row.rank, item.m.consensus, item.m.bias, item.m.support, item.m.robustScore, item.m.fragility, model.name, item.m.rates[i].toFixed(4)])];
+      const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = `genrank-receipt-${item.row.name}.csv`; a.click(); URL.revokeObjectURL(a.href);
+    }
+  }
   if (kind === 'cmp-link') copyText(location.href, btn);
   if (kind === 'cmp-text') {
     const a = findBrand(btn.dataset.a)[0], b = findBrand(btn.dataset.b)[0];

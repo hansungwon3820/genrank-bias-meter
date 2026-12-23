@@ -240,6 +240,18 @@ const indexHTML = `<!doctype html>
   name: 'AI 추천 편향 계기판', url: BASE, applicationCategory: 'UtilitiesApplication',
   description: desc, inLanguage: 'ko',
   creator: { '@type': 'Person', name: '한승원' },
+  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증'],
+})}</script>
+<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: [
+    { '@type': 'Question', name: 'AI 추천 편향 계기판은 무엇을 검사하나요?',
+      acceptedAnswer: { '@type': 'Answer', text: '여섯 AI가 같은 브랜드를 고르게 미는지, 한 AI만 미는지를 GenRank.com API 데이터로 검사해 구매 전 검증 영수증으로 보여줍니다.' } },
+    { '@type': 'Question', name: '합의도가 높으면 좋은 제품인가요?',
+      acceptedAnswer: { '@type': 'Answer', text: '아닙니다. 합의도는 AI들이 같은 말을 하는 정도만 재며 품질이나 판매 순위를 뜻하지 않습니다.' } },
+    { '@type': 'Question', name: '무너짐 지수는 무엇인가요?',
+      acceptedAnswer: { '@type': 'Answer', text: '가장 많이 민 AI 한 곳을 뺐을 때 나머지 다섯 AI의 평균 언급률이 얼마나 줄어드는지를 나타내는 반사실 검사입니다.' } },
+  ],
 })}</script>
 </head>
 <body>
@@ -446,7 +458,7 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
   <section aria-label="데이터 출처와 API">
     <div class="sec-head">
       <h2>숫자는 어디서 왔나</h2>
-      <p>모든 숫자는 GenRank.com API v2 응답입니다. 수집 코드는 공개 저장소에 있습니다: <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/src/genrank-api.mjs" target="_blank" rel="noopener">src/genrank-api.mjs</a>(API 클라이언트), <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/scripts/collect.mjs" target="_blank" rel="noopener">scripts/collect.mjs</a>(전체 수집). 쓰는 엔드포인트는 <code>GET /models</code>, <code>GET /categories</code>, <code>GET /categories/{key}/matrix</code>(브랜드×AI 언급 매트릭스), <code>GET /categories/{key}/rankings</code>(이번 주·지난주 순위)입니다. API 키는 브라우저에 넣지 않는 것이 API 문서의 지침이라, 수집한 결과를 정적 데이터로 저장해 보여줍니다. 출처: GenRank.com</p>
+      <p>모든 숫자는 GenRank.com API v2 응답입니다. 수집 코드는 공개 저장소에 있습니다: <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/src/genrank-api.mjs" target="_blank" rel="noopener">src/genrank-api.mjs</a>(API 클라이언트), <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/scripts/collect.mjs" target="_blank" rel="noopener">scripts/collect.mjs</a>(전체 수집). 쓰는 엔드포인트는 <code>GET /models</code>, <code>GET /categories</code>, <code>GET /categories/{key}/matrix</code>(브랜드×AI 언급 매트릭스), <code>GET /categories/{key}/rankings</code>(이번 주·지난주 순위), <code>GET /categories/{key}/graph</code>(동시언급), <code>GET /categories/{key}/citations</code>(인용 출처), <code>GET /categories/{key}/questions</code>(실제 질문)입니다. API 키는 브라우저에 넣지 않는 것이 API 문서의 지침이라, 수집한 결과를 정적 데이터로 저장해 보여줍니다. 출처: GenRank.com</p>
     </div>
   </section>
 
@@ -509,6 +521,14 @@ for (const cat of DATA.categories) {
 <meta property="og:image" content="${BASE}og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../style.css">
+<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'AI 추천 편향 계기판', item: BASE },
+    { '@type': 'ListItem', position: 2, name: cat.rootName, item: BASE + '#categories' },
+    { '@type': 'ListItem', position: 3, name: cat.name, item: BASE + 'c/' + cat.key + '/' },
+  ],
+})}</script>
 </head>
 <body>
 <a class="skip-link" href="#checker">브랜드 검사로 바로가기</a>
@@ -518,7 +538,7 @@ for (const cat of DATA.categories) {
 <p class="lede">AI가 ${esc(cat.name)}에서 추천한 브랜드, 사기 전에 검사하세요. 이 카테고리 평균 합의도는 <strong>${avg}</strong>, 한 AI만 미는 브랜드는 <strong>${soloInCat.length}개</strong>입니다. 가장 합의된 브랜드는 ${esc(mostConsensus.row.name)}(합의도 ${mostConsensus.m.consensus}), 가장 쏠린 브랜드는 ${esc(mostBiased.row.name)}(편향도 ${mostBiased.m.bias})입니다.</p>
 <p class="meta">측정 구간 ${W.from_week} ~ ${W.to_week} (최근 4주) · 질문 ${cat.questions}개 · 브랜드 ${cat.brands}개 중 상위 ${items.length}개 · <a href="${esc(cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a></p>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="category-main">
 <section aria-label="${esc(cat.name)} 브랜드 표">
 <h2>${esc(cat.name)} 상위 브랜드 합의도·편향도</h2>
 <p class="hint">브랜드 이름을 누르면 구매 전 검증 영수증을 바로 찍어줍니다. AI별 언급률은 ${MODELS.map(m => esc(m.name)).join(' · ')} 순서입니다.</p>

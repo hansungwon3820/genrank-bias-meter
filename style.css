@@ -145,3 +145,9 @@ section{scroll-margin-top:12px}
 :focus-visible{outline:3px solid #b3372a;outline-offset:2px}
 .suggestions{font-size:16px;line-height:2}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+
+.checker{background:var(--panel);border:2px solid var(--ink);border-radius:8px;padding:24px;margin-top:24px;box-shadow:6px 6px 0 #e3d9c3}
+.decision-check{margin-top:16px;border-top:2px solid var(--ink);padding-top:12px}
+.decision-check ol{margin:8px 0 0;padding-left:22px;line-height:1.7}
+@media(max-width:640px){.checker{padding:18px 14px;box-shadow:4px 4px 0 #e3d9c3}}
+@media print{.top,.quicknav,section:not(.checker),.foot{display:none!important}.checker{border:none;box-shadow:none}.receipt{box-shadow:none}}

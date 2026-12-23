@@ -13,6 +13,8 @@ GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.
 - [`src/genrank-api.mjs`](src/genrank-api.mjs) — API 클라이언트. `fetch`로 `https://www.genrank.com/api/v2`를 호출하고 `Authorization: Bearer` 헤더를 붙입니다. 키는 `.env`의 `GENRANK_API_KEY`에서만 읽습니다.
 - [`scripts/collect.mjs`](scripts/collect.mjs) — 전체 수집. 아래 엔드포인트를 카테고리마다 호출해 `data/data.json`을 만듭니다.
 - [`scripts/collect-rankings.mjs`](scripts/collect-rankings.mjs) — 순위 변동만 다시 수집해 합칩니다.
+- [`scripts/collect-graph.mjs`](scripts/collect-graph.mjs) — 동시언급 그래프와 인용 출처를 수집해 합칩니다.
+- [`scripts/collect-questions.mjs`](scripts/collect-questions.mjs) — 카테고리별 실제 질문을 수집해 합칩니다.
 
 호출하는 엔드포인트:
 
@@ -22,6 +24,7 @@ GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.
 - `GET /categories/{key}/rankings?language=ko&limit=20` — 이번 주 순위와 지난주 순위 `previous_rank` (순위 흔들림 분석의 원자료)
 - `GET /categories/{key}/graph?language=ko` — 브랜드 동시언급 그래프 (영수증의 "같이 언급되는 브랜드")
 - `GET /categories/{key}/citations?language=ko` — 답변 인용 출처 도메인과 AI별 인용률 ("근거 출처" 섹션)
+- `GET /categories/{key}/questions?language=ko` — 실제 측정 질문 (영수증의 "어떤 질문에 답하다 나온 추천인가")
 
 프론트엔드(`app.js`)는 키를 브라우저에 넣지 않기 위해 수집된 `data/data.json`만 읽습니다. API 문서도 "키를 브라우저에 넣지 말 것"이라고 명시합니다. 새 주 측정이 나오면 `node scripts/collect.mjs && node scripts/build.mjs`로 갱신합니다.
 
