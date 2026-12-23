@@ -158,3 +158,6 @@ section{scroll-margin-top:12px}
 .sim-label{font-size:13.5px;display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .sim-label input{width:18px;height:18px;accent-color:var(--red)}
 .sim-result{margin:6px 0;font-weight:700}
+:root{--amber:#8a5608}
+@media(forced-colors:active){.bar-fill{forced-color-adjust:none;background:CanvasText}.badge{border:1px solid CanvasText}}
+.table-scroll:focus-visible{outline:3px solid var(--red);outline-offset:2px}

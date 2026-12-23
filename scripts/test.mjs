@@ -24,7 +24,7 @@ for (const ep of ['/models', '/categories', '/matrix', '/rankings', '/graph', '/
 assert.ok(!JSON.stringify(data).includes('grk_'), '데이터에 API 키 없음');
 assert.ok(existsSync(root + 'index.html') && existsSync(root + 'sitemap.xml'));
 const appCode = readFileSync(root + 'app.js', 'utf8');
-for (const token of ['fragility', 'robustScore', 'restSupport', 'ciLow', 'counterfactual', 'conditionalStats', 'sourceConcentration', 'seenModel', 'choseongOf', 'suggestBrands', 'storageGet', 'dataStatus', 'decision-check', 'text/csv', 'effectiveAIs', 'familySupport', 'familyConsensus', 'weightedMean', '독립 목소리 검사', '동반자 그늘 지수', '상대 위치', 'simulateExclusion', 'evidenceGrade', 'sim-toggle', 'AI 제외 시뮬레이터'])
+for (const token of ['fragility', 'robustScore', 'restSupport', 'ciLow', 'counterfactual', 'conditionalStats', 'sourceConcentration', 'seenModel', 'choseongOf', 'suggestBrands', 'storageGet', 'dataStatus', 'decision-check', 'text/csv', 'effectiveAIs', 'familySupport', 'familyConsensus', 'weightedMean', '독립 목소리 검사', '동반자 그늘 지수', '상대 위치', 'simulateExclusion', 'evidenceGrade', 'sim-toggle', 'AI 제외 시뮬레이터', 'AbortController', 'retryLoad', 'unexpected data shape', 'aria-label="${esc(summary)}"'])
   assert.ok(appCode.includes(token), `반사실 검사 ${token} 있음`);
 const indexCode = readFileSync(root + 'index.html', 'utf8');
 assert.ok(indexCode.includes('무너짐 지수'), '정적 본문에 무너짐 지수 설명 있음');
@@ -45,4 +45,15 @@ const sitemap = readFileSync(root + 'sitemap.xml', 'utf8');
 assert.equal((sitemap.match(/<url>/g) || []).length, data.categories.length + 1, 'sitemap URL 수');
 assert.ok(indexCode.includes('id="seenModel"'), '추천을 본 AI 선택 있음');
 assert.ok(indexCode.includes('aria-live="polite"'), '결과 영역 aria-live 있음');
-console.log(`통과: 카테고리 ${data.categories.length}개, 브랜드 ${brands}개, API 엔드포인트 코드 확인, 키 없음`);
+// (통과 로그는 파일 끝)
+const _log=()=>console.log(`통과: 카테고리 ${data.categories.length}개, 브랜드 ${brands}개, API 엔드포인트 코드 확인, 키 없음`);
+
+// 접근성: 카테고리 페이지 건너뛰기 링크가 실제 id를 가리키고, 표 영역이 키보드 스크롤 가능
+for (const cat of data.categories) {
+  const html = readFileSync(root + `c/${cat.key}/index.html`, 'utf8');
+  assert.ok(html.includes('href="#category-main"') && html.includes('id="category-main"'), `${cat.key} skip link 대상 있음`);
+}
+assert.ok(indexCode.includes('tabindex="0" role="region"'), '표 영역 키보드 접근 가능');
+assert.ok(indexCode.includes('role="img" aria-label="AI별 언급률:'), '막대 대체 텍스트 있음');
+assert.ok(indexCode.includes('aria-describedby="checkerHint"'), '검사 입력 설명 연결');
+_log();

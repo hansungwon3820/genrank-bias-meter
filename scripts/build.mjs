@@ -207,7 +207,8 @@ function gaugeSVG(value, color) {
   return `<svg width="120" height="64" viewBox="0 0 120 64" role="img" aria-label="${value}"><path d="M12 56 A48 48 0 0 1 108 56" fill="none" stroke="#e3d9c3" stroke-width="9"/><line x1="60" y1="56" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="3"/><circle cx="60" cy="56" r="5" fill="#1c1a15"/></svg>`;
 }
 function barsHTML(m, mode) {
-  return '<div class="bars">' + MODELS.map((model, i) => {
+  const summary = 'AI별 언급률: ' + MODELS.map((model, i) => `${model.name} ${pct(m.rates[i])}`).join(', ');
+  return `<div class="bars" role="img" aria-label="${esc(summary)}">` + MODELS.map((model, i) => {
     const r = m.rates[i];
     const cls = mode === 'solo' && i === m.topIdx ? 'hot' : (mode === 'consensus' ? 'calm' : '');
     return `<div class="bar-row"><span class="m">${esc(model.name)}</span><span class="bar-track"><span class="bar-fill ${cls}" style="width:${Math.min(100, r * 100)}%"></span></span><span class="v">${pct(r)}</span></div>`;
@@ -323,9 +324,9 @@ const indexHTML = `<!doctype html>
 <main class="wrap">
   <section class="checker" id="checker" aria-label="브랜드 검사">
     <h2>내가 본 그 브랜드, 검사하기</h2>
-    <p class="hint">브랜드 이름을 넣으면 여섯 AI의 언급률과 판정을 영수증 카드로 찍어줍니다. 띄어쓰기·초성·한 글자 오타도 찾아보고, 영수증 주소와 텍스트를 복사해 공유할 수 있습니다.</p>
+    <p class="hint" id="checkerHint">브랜드 이름을 넣으면 (/ 키로 바로 이동) 여섯 AI의 언급률과 판정을 영수증 카드로 찍어줍니다. 띄어쓰기·초성·한 글자 오타도 찾아보고, 영수증 주소와 텍스트를 복사해 공유할 수 있습니다.</p>
     <div class="searchrow">
-      <input id="brandInput" type="search" placeholder="예: 푸들, 맘스터치, 레고" autocomplete="off" aria-label="검사할 브랜드 이름">
+      <input id="brandInput" type="search" placeholder="예: 푸들, 맘스터치, 레고" autocomplete="off" enterkeyhint="search" aria-label="검사할 브랜드 이름" aria-describedby="checkerHint">
       <select id="seenModel" aria-label="어느 AI에서 본 추천인지 선택"><option value="-1">어느 AI에서 봤는지 선택(선택)</option></select>
       <button id="brandBtn" type="button">검사</button>
     </div>
@@ -378,7 +379,7 @@ ${consensusList.slice(0, 9).map(x => cardHTML(x, 'consensus')).join('\n')}
       <h2>AI끼리 얼마나 닮았나</h2>
       <p>모든 브랜드의 AI별 언급률을 놓고 두 AI의 상관계수를 계산했습니다. 1에 가까울수록 같은 브랜드를 밉니다.</p>
     </div>
-    <div class="table-scroll"><table id="corrTable" class="corr">${corrTable}</table></div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table id="corrTable" class="corr">${corrTable}</table></div>
     <div id="modelCards" class="model-cards">
 ${modelCards}
     </div>
@@ -425,7 +426,7 @@ ${catIndex}
       <h2>한 AI만 미는 브랜드는, 다음 주에 순위가 흔들립니다</h2>
       <p>순위 API(rankings)의 지난주 순위와 매트릭스 API의 합의도를 결합해 ${withPrev.length.toLocaleString()}개 브랜드의 실제 순위 변동을 쟀습니다(${prevWeek} 주 → ${weekStart} 주). <strong>한 AI만 미는 브랜드 ${soloPrev.length}개는 평균 ${soloAbs.toFixed(1)}계단</strong> 움직였고, <strong>여섯 AI가 합의한 브랜드 ${consPrev.length}개는 평균 ${consAbs.toFixed(2)}계단</strong>만 움직였습니다. 편향도가 높은 구간일수록 변동 폭이 커집니다: ${biasQuartiles.map((q,i)=>`편향도 ${q.lo}~${q.hi} 구간 평균 ${q.abs.toFixed(1)}계단`).join(' → ')}.</p>
       <p>그래서 영수증 판정은 장식이 아닙니다. "한 AI만 밉니다"가 뜨면, 그 추천은 다음 주 측정에서 사라질 수 있는 추천입니다. 사기 전에 다른 AI 의견과 대안을 같이 보세요.</p>
-      <div class="table-scroll"><table class="corr">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>그룹</th><th>브랜드</th><th>평균 변동</th><th>중앙값</th><th>3계단 이상 변동</th></tr>
         <tr><th>한 AI만 미는 브랜드</th><td>${soloShake.n}개</td><td>${soloShake.mean.toFixed(1)}계단</td><td>${soloShake.median}계단</td><td>${Math.round(soloShake.bigMoveRate*100)}%</td></tr>
         <tr><th>여섯 AI 합의 브랜드</th><td>${consShake.n}개</td><td>${consShake.mean.toFixed(2)}계단</td><td>${consShake.median}계단</td><td>${Math.round(consShake.bigMoveRate*100)}%</td></tr>
@@ -473,7 +474,7 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
       <h2>어느 AI의 추천을 가장 의심해야 하나</h2>
       <p>각 AI가 언급률 10% 이상으로 민 브랜드 중, 다른 AI 3곳 이상도 지지한 비율입니다. 낮을수록 그 AI 혼자 미는 경우가 많다는 뜻입니다. 브랜드 검사에서 "어느 AI에서 봤는지"를 고르면 이 기준을 영수증에 같이 찍어줍니다.</p>
     </div>
-    <div class="table-scroll"><table class="corr">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
       <tr><th>추천을 본 AI</th><th>10% 이상 언급한 브랜드</th><th>다른 AI 3곳 이상도 지지</th><th>교차 확인율</th></tr>
       ${[...conditional].sort((a,b)=>a.rate-b.rate).map(x=>`<tr><th>${esc(x.model.name)}</th><td>${x.n.toLocaleString()}개</td><td>${x.corroborated.toLocaleString()}개</td><td><strong>${Math.round(x.rate*100)}%</strong></td></tr>`).join('\n')}
     </table></div>
@@ -491,7 +492,7 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
     <div class="sec-head">
       <h2>1위라고 여섯 AI가 합의한 건 아닙니다</h2>
       <p>카테고리 1위 ${rankBands[0].n}개 중 지지 AI가 5곳에 못 미치는 브랜드가 ${rank1Weak.length}개입니다${rank1Weak.length ? ` (예: ${rank1Weak.slice(0,3).map(x=>`${esc(x.row.name)} — ${esc(x.cat.name)} 1위, 지지 ${x.m.support}/6`).join('; ')})` : ''}. 순위는 언급 총량에 가깝고, 합의는 AI들 사이의 고름이라 서로 다른 질문에 답합니다. "AI가 1위로 추천했다"와 "여섯 AI가 다 민다"를 같은 말로 듣지 마세요.</p>
-      <div class="table-scroll"><table class="corr">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>순위 구간</th><th>브랜드</th><th>평균 합의도</th><th>지지 5곳 이상 비율</th><th>평균 실효 AI 수</th></tr>
         ${rankBands.map(b=>`<tr><th>${b.label}</th><td>${b.n}개</td><td>${b.cons.toFixed(0)}</td><td>${Math.round(b.sup5*100)}%</td><td>${b.eff.toFixed(1)}곳</td></tr>`).join('\n')}
       </table></div>
@@ -503,7 +504,7 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
     <div class="sec-head">
       <h2>같은 브랜드도, 묻는 맥락이 바뀌면 판정이 바뀝니다</h2>
       <p>전체 ${ALL.length.toLocaleString()}개 중 ${dupBrands.length}개 이름은 두 개 이상 카테고리에 등장합니다. 그중 ${dupSpread50}개는 카테고리 사이 합의도 차이가 50 이상 벌어집니다. 브랜드 자체가 아니라 "어떤 질문에 답하다 나온 이름인가"가 판정을 정한다는 뜻입니다.</p>
-      <div class="table-scroll"><table class="corr">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>브랜드</th><th>카테고리별 합의도</th><th>차이</th></tr>
         ${dupBrands.slice(0,6).map(d=>`<tr><th><a href="?brand=${encodeURIComponent(d.name)}">${esc(d.name)}</a></th><td>${d.v.map(x=>`${esc(x.cat.name)} ${x.m.consensus}`).join(' · ')}</td><td>${d.spread}</td></tr>`).join('\n')}
       </table></div>
@@ -527,7 +528,7 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       <h2>AI 답변의 근거는 어디서 오나</h2>
       <p>인용 API(citations)로 ${DATA.categories.length}개 카테고리 답변에 실제로 인용된 출처를 모았습니다. 여섯 AI가 같은 출처를 보면 합의도가 높아 보여도 사실은 한 우물일 수 있습니다. 영수증을 볼 때 근거 출처까지 같이 확인하세요.</p>
     </div>
-    <div class="table-scroll"><table class="corr">
+    <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
       <tr><th>인용 도메인</th><th>종류</th><th>인용 횟수(상위 출처 합산)</th><th>등장 카테고리</th></tr>
       ${topDomains.map(d=>`<tr><th>${esc(d.domain)}</th><td>${esc(d.type||'')}</td><td>${d.responses}</td><td>${d.cats}개</td></tr>`).join('\n')}
     </table></div>
@@ -647,7 +648,7 @@ for (const cat of DATA.categories) {
 })}</script>
 </head>
 <body>
-<a class="skip-link" href="#checker">브랜드 검사로 바로가기</a>
+<a class="skip-link" href="#category-main">카테고리 표로 바로가기</a>
 <header class="top"><div class="wrap">
 <p class="kicker"><a href="../../">AI 추천 편향 계기판</a> · ${esc(cat.rootName)} · 출처: GenRank.com</p>
 <h1>${esc(cat.name)}, 여섯 AI는 같은 브랜드를 미는가</h1>
@@ -658,7 +659,7 @@ for (const cat of DATA.categories) {
 <section aria-label="${esc(cat.name)} 브랜드 표">
 <h2>${esc(cat.name)} 상위 브랜드 합의도·편향도</h2>
 <p class="hint">브랜드 이름을 누르면 구매 전 검증 영수증을 바로 찍어줍니다. AI별 언급률은 ${MODELS.map(m => esc(m.name)).join(' · ')} 순서입니다.</p>
-<div class="table-scroll"><table class="corr cat-table">
+<div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr cat-table">
 <tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>버팀 점수</th><th>무너짐 지수</th><th>실효 AI 수</th><th>가족 지지</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
 ${rows}
 </table></div>

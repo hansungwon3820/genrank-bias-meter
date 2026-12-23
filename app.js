@@ -80,7 +80,8 @@ function gaugeSVG(value, color) {
 }
 
 function barsHTML(m, mode) {
-  return '<div class="bars">' + MODELS.map((model, i) => {
+  const summary = 'AI별 언급률: ' + MODELS.map((model, i) => `${model.name} ${pct(m.rates[i])}`).join(', ');
+  return `<div class="bars" role="img" aria-label="${esc(summary)}">` + MODELS.map((model, i) => {
     const r = m.rates[i];
     const cls = mode === 'solo' && i === m.topIdx ? 'hot' : (mode === 'consensus' ? 'calm' : '');
     return `<div class="bar-row"><span class="m">${esc(model.name)}</span>
@@ -165,7 +166,7 @@ async function copyText(text, btn) {
   catch {
     const ta = document.createElement('textarea');
     ta.value = text; document.body.appendChild(ta); ta.select();
-    document.execCommand('copy'); ta.remove();
+    try { document.execCommand('copy'); } catch {} ta.remove();
   }
   if (btn) { const old = btn.textContent; btn.textContent = '복사됨 ✓'; setTimeout(() => btn.textContent = old, 1600); }
 }
@@ -351,7 +352,7 @@ function checkBrand(query, seenIdx) {
       (suggestions.length ? `<p class="suggestions">${suggestions.map(x => `<button type="button" class="alt-btn" data-brand="${esc(x.row.name)}">${esc(x.row.name)}</button>`).join(' · ')}</p>` : '');
     return;
   }
-  history.replaceState(null, '', '?brand=' + encodeURIComponent(hits[0].row.name) + (seen >= 0 ? '&seen=' + seen : ''));
+  try { history.replaceState(null, '', '?brand=' + encodeURIComponent(hits[0].row.name) + (seen >= 0 ? '&seen=' + seen : '')); } catch {}
   const prev = storageGet(RECENT_KEY, []);
   storageSet(RECENT_KEY, [hits[0].row.name, ...(Array.isArray(prev) ? prev : []).filter(x => x !== hits[0].row.name)].slice(0, 5));
   renderRecent();
@@ -369,7 +370,7 @@ function compareBrands() {
     box.innerHTML = `<p class="empty">${!a ? 'A' : 'B'} 브랜드를 수집한 카테고리에서 못 찾았습니다. 표기를 확인해 주세요.</p>`;
     return;
   }
-  history.replaceState(null, '', `?a=${encodeURIComponent(a.row.name)}&b=${encodeURIComponent(b.row.name)}`);
+  try { history.replaceState(null, '', `?a=${encodeURIComponent(a.row.name)}&b=${encodeURIComponent(b.row.name)}`); } catch {}
   const line = (label, va, vb, unit = '') => {
     const win = va === vb ? '' : (va > vb ? 'a' : 'b');
     return `<tr><th>${label}</th><td class="${win === 'a' ? 'win' : ''}">${va}${unit}</td><td class="${win === 'b' ? 'win' : ''}">${vb}${unit}</td></tr>`;
@@ -578,14 +579,31 @@ $('#brandInput').addEventListener('keydown', e => { if (e.key === 'Enter') check
 $('#cmpBtn').addEventListener('click', compareBrands);
 [$('#cmpA'), $('#cmpB')].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') compareBrands(); }));
 
-fetch('data/data.json')
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(d => {
-    DATA = d; MODELS = d.models;
-    ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
-    render();
-  })
-  .catch(() => {
-    const status = $('#dataStatus');
-    if (status) status.textContent = '브랜드 검사 데이터를 불러오지 못했습니다. 아래 정적 분석은 그대로 볼 수 있고, 새로고침하면 검사를 다시 시도합니다.';
-  });
+function loadData() {
+  const status = $('#dataStatus');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  fetch('data/data.json', { signal: controller.signal })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => {
+      clearTimeout(timer);
+      if (!Array.isArray(d.models) || d.models.length !== 6 || !Array.isArray(d.categories) || !d.categories.length)
+        throw new Error('unexpected data shape');
+      DATA = d; MODELS = d.models;
+      ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
+      if (status) status.textContent = '';
+      render();
+    })
+    .catch(() => {
+      clearTimeout(timer);
+      if (status) status.innerHTML = '브랜드 검사 데이터를 불러오지 못했습니다. 아래 정적 분석은 그대로 볼 수 있습니다. <button type="button" class="alt-btn" id="retryLoad">다시 불러오기</button>';
+      $('#retryLoad')?.addEventListener('click', loadData);
+    });
+}
+loadData();
+// "/" 키로 검사 입력으로 바로 이동 (입력 중일 때는 제외)
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) {
+    e.preventDefault(); $('#brandInput')?.focus();
+  }
+});
