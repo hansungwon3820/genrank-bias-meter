@@ -1,0 +1,11 @@
+{
+  "name": "genrank-bias-meter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "collect": "node scripts/collect.mjs && node scripts/collect-rankings.mjs && node scripts/collect-graph.mjs && node scripts/collect-questions.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test.mjs",
+    "serve": "python3 -m http.server 8000"
+  }
+}

@@ -475,6 +475,14 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
     </div>
   </section>
 
+  <section aria-label="한계와 재현 방법">
+    <div class="sec-head">
+      <h2>한계와 재현 방법</h2>
+      <p>이 계기판은 카테고리별 상위 ${ALL.length / DATA.categories.length}개 브랜드만 검사합니다. 순위권 밖 브랜드는 없다고 단정하지 않고 "못 찾음"으로 표시합니다. 언급률은 추천의 품질이나 구매 만족도가 아니며, 합의가 높아도 같은 출처를 본 결과일 수 있어 한 우물 지수를 함께 표시합니다. 흔들림 검증은 한 주 구간(${prevWeek} → ${weekStart})의 관찰이라 인과를 증명하지 않습니다.</p>
+      <p>재현 명령은 <code>node scripts/collect.mjs</code>, <code>node scripts/collect-rankings.mjs</code>, <code>node scripts/collect-graph.mjs</code>, <code>node scripts/collect-questions.mjs</code>, <code>node scripts/build.mjs</code>, <code>node scripts/test.mjs</code>입니다. API 키는 <code>.env</code>에서만 읽고 브라우저와 저장소에 넣지 않습니다. 수집 시각은 ${esc(DATA.collectedAt)}입니다.</p>
+    </div>
+  </section>
+
   <section class="method" aria-label="지표 설명">
     <h2>바늘 읽는 법</h2>
     <dl>
