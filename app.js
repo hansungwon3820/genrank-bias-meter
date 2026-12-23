@@ -1,4 +1,8 @@
 'use strict';
+// AI 추천 편향 계기판 프론트엔드.
+// 데이터 원자료는 GenRank.com API v2 응답이다. API 호출 코드는 src/genrank-api.mjs와
+// scripts/collect.mjs에 있고, 키를 브라우저에 넣지 않기 위해 여기서는 수집된
+// data/data.json만 읽는다. (API 문서: 키는 서버에만 둘 것)
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = r => Math.round(r * 100) + '%';
@@ -104,6 +108,47 @@ async function copyText(text, btn) {
   if (btn) { const old = btn.textContent; btn.textContent = '복사됨 ✓'; setTimeout(() => btn.textContent = old, 1600); }
 }
 
+function rankMoveHTML(item) {
+  const prev = item.row.prevRank, cur = item.row.rank;
+  if (prev == null) return `<p class="rank-move">순위 변동: 지난주 순위권 밖 → 이번 주 <strong>${cur}위</strong> 신규 진입 <span class="cat">(GenRank rankings API)</span></p>`;
+  const d = prev - cur;
+  const label = d > 0 ? `▲ ${d}계단 상승` : d < 0 ? `▼ ${-d}계단 하락` : '변동 없음';
+  const cls = d > 0 ? 'b-green' : d < 0 ? 'b-red' : '';
+  return `<p class="rank-move">순위 변동: 지난주 ${prev}위 → 이번 주 <strong>${cur}위</strong> <span class="badge ${cls}">${label}</span></p>`;
+}
+
+// 검사 보관함 (localStorage) — 다음 주 측정에서 다시 확인하는 재방문 동선
+const WATCH_KEY = 'bias-meter-watchlist';
+function watchlist() { try { return JSON.parse(localStorage.getItem(WATCH_KEY) || '[]'); } catch { return []; } }
+function isSaved(name) { return watchlist().includes(name); }
+function toggleSave(name) {
+  const list = watchlist();
+  const next = list.includes(name) ? list.filter(x => x !== name) : [...list, name];
+  localStorage.setItem(WATCH_KEY, JSON.stringify(next));
+  renderWatchlist();
+  return next.includes(name);
+}
+function renderWatchlist() {
+  const box = $('#watchList'); if (!box || !DATA) return;
+  const list = watchlist();
+  if (!list.length) {
+    box.innerHTML = '<p class="empty">아직 저장한 브랜드가 없습니다. 브랜드를 검사하고 "검사 보관함에 저장"을 누르면, 다음 주 측정이 나올 때 여기서 합의도와 순위 변동을 다시 확인할 수 있습니다.</p>';
+    return;
+  }
+  box.innerHTML = list.map(name => {
+    const item = findBrand(name)[0];
+    if (!item) return `<article class="solo"><div class="name">${esc(name)}</div><div class="cat">이번 측정 상위 브랜드에서 못 찾음</div></article>`;
+    const m = item.m;
+    return `<article class="solo"><div class="name">${esc(item.row.name)}</div>
+      <div class="cat">${esc(item.cat.name)} ${item.row.rank}위${item.row.prevRank != null ? ` (지난주 ${item.row.prevRank}위)` : ' (신규 진입)'}</div>
+      <div class="verdict"><span class="badge ${verdict(m)[1]}">${verdict(m)[0]}</span> 합의도 ${m.consensus} · 편향도 ${m.bias}</div>
+      <div class="receipt-actions">
+        <button type="button" class="share-btn" data-share="recheck" data-brand="${esc(item.row.name)}">다시 검사</button>
+        <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}">보관함에서 빼기</button>
+      </div></article>`;
+  }).join('');
+}
+
 function receiptHTML(item) {
   const m = item.m, [vText, vCls] = verdict(m), w = DATA.window;
   const alts = ALL.filter(x => x.cat.key === item.cat.key && x.row.name !== item.row.name && x.m.consensus > m.consensus)
@@ -114,6 +159,7 @@ function receiptHTML(item) {
     <div class="cat">${esc(item.cat.rootName)} · <a href="c/${esc(item.cat.key)}/">${esc(item.cat.name)}</a> ${item.row.rank}위 ·
       <a href="${esc(item.cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a></div>
     <p class="receipt-verdict"><span class="badge ${vCls}">${vText}</span> ${esc(verdictSentence(item))}</p>
+    ${rankMoveHTML(item)}
     ${barsHTML(m, m.topShare >= 0.5 ? 'solo' : 'consensus')}
     <div class="meters">
       <div class="meter">${gaugeSVG(m.consensus, '#2e7d4f')}<div class="val">${m.consensus}</div><div class="lab">합의도</div></div>
@@ -125,6 +171,9 @@ function receiptHTML(item) {
       <ul>${alts.map(a => `<li><button type="button" class="alt-btn" data-brand="${esc(a.row.name)}">${esc(a.row.name)}</button>
         합의도 ${a.m.consensus} · 지지 ${a.m.support}/6 · ${a.row.rank}위</li>`).join('')}</ul></div>` : ''}
     <div class="receipt-actions">
+      <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}">${isSaved(item.row.name) ? '보관함에 있음 ✓' : '검사 보관함에 저장'}</button>
+      ${alts.length ? `<button type="button" class="share-btn" data-share="vs-alt" data-brand="${esc(item.row.name)}" data-alt="${esc(alts[0].row.name)}">대안 1위와 비교</button>` : ''}
+      <button type="button" class="share-btn" data-share="native" data-brand="${esc(item.row.name)}">공유하기</button>
       <button type="button" class="share-btn" data-share="link" data-brand="${esc(item.row.name)}">영수증 주소 복사</button>
       <button type="button" class="share-btn" data-share="text" data-brand="${esc(item.row.name)}">영수증 텍스트 복사</button>
     </div>
@@ -193,6 +242,18 @@ document.addEventListener('click', e => {
   const btn = e.target.closest('.share-btn');
   if (!btn || !DATA) return;
   const kind = btn.dataset.share;
+  if (kind === 'save') { const saved = toggleSave(btn.dataset.brand); btn.textContent = saved ? '보관함에 있음 ✓' : '검사 보관함에 저장'; }
+  if (kind === 'recheck') { $('#brandInput').value = btn.dataset.brand; checkBrand(btn.dataset.brand); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (kind === 'vs-alt') {
+    $('#cmpA').value = btn.dataset.brand; $('#cmpB').value = btn.dataset.alt; compareBrands();
+    $('#cmpResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  if (kind === 'native') {
+    const item = findBrand(btn.dataset.brand)[0];
+    const url = `${location.origin}${location.pathname}?brand=${encodeURIComponent(btn.dataset.brand)}`;
+    if (navigator.share && item) navigator.share({ title: '구매 전 검증 영수증', text: receiptText(item), url }).catch(() => {});
+    else copyText(url, btn);
+  }
   if (kind === 'link') copyText(`${location.origin}${location.pathname}?brand=${encodeURIComponent(btn.dataset.brand)}`, btn);
   if (kind === 'text') { const item = findBrand(btn.dataset.brand)[0]; if (item) copyText(receiptText(item), btn); }
   if (kind === 'cmp-link') copyText(location.href, btn);
@@ -256,6 +317,7 @@ function render() {
   sel.addEventListener('change', () => { location.hash = '/c/' + encodeURIComponent(sel.value); renderCategory(); });
   $('#sortSelect').addEventListener('change', renderCategory);
 
+  renderWatchlist();
   const params = new URLSearchParams(location.search);
   if (params.get('brand')) { $('#brandInput').value = params.get('brand'); checkBrand(params.get('brand')); }
   if (params.get('a') && params.get('b')) {

@@ -6,6 +6,24 @@ GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.
 
 출처: GenRank.com
 
+## GenRank.com API를 실제로 쓰는 코드 (심사 확인용)
+
+이 작품의 모든 숫자는 GenRank.com API v2 응답에서 옵니다. 호출 코드는 저장소에 있습니다.
+
+- [`src/genrank-api.mjs`](src/genrank-api.mjs) — API 클라이언트. `fetch`로 `https://www.genrank.com/api/v2`를 호출하고 `Authorization: Bearer` 헤더를 붙입니다. 키는 `.env`의 `GENRANK_API_KEY`에서만 읽습니다.
+- [`scripts/collect.mjs`](scripts/collect.mjs) — 전체 수집. 아래 엔드포인트를 카테고리마다 호출해 `data/data.json`을 만듭니다.
+- [`scripts/collect-rankings.mjs`](scripts/collect-rankings.mjs) — 순위 변동만 다시 수집해 합칩니다.
+
+호출하는 엔드포인트:
+
+- `GET /models?language=ko` — AI 패널 6곳과 가중치
+- `GET /categories?language=ko&limit=1000` — 카테고리 목록
+- `GET /categories/{key}/matrix?language=ko&limit=20` — 브랜드×AI mentions/trials 매트릭스 (합의도·편향도의 원자료)
+- `GET /categories/{key}/rankings?language=ko&limit=20` — 이번 주 순위와 지난주 순위 `previous_rank` (순위 흔들림 분석의 원자료)
+
+프론트엔드(`app.js`)는 키를 브라우저에 넣지 않기 위해 수집된 `data/data.json`만 읽습니다. API 문서도 "키를 브라우저에 넣지 말 것"이라고 명시합니다. 새 주 측정이 나오면 `node scripts/collect.mjs && node scripts/build.mjs`로 갱신합니다.
+
+
 ## 무엇을 보여주나
 
 - **구매 전 검증 영수증**: AI가 추천한 브랜드를 사기 전에 검사하면 판정 한 줄, AI별 언급률, 합의도·편향도, 측정 구간, 출처를 영수증 카드로 찍어줍니다. 영수증 주소(?brand=브랜드)와 텍스트를 복사해 공유할 수 있고, 같은 카테고리에서 여섯 AI가 더 합의한 대안 3개와 GenRank.com 원본 링크를 함께 보여줍니다.
@@ -15,6 +33,10 @@ GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.
 - **여섯 AI가 합의한 브랜드**: 합의도 80 이상, 여섯 AI 모두 언급률 30% 이상인 브랜드 목록.
 - **AI끼리 얼마나 닮았나**: AI 쌍별 언급률 상관계수 표와 AI별 성향(평균 언급률, 혼자 미는 브랜드 수, 가장 닮은 AI).
 - **카테고리별 계기판**: 카테고리 상위 브랜드마다 AI별 언급률 막대와 합의도·편향도 게이지.
+- **이번 주 흔들린 브랜드**: rankings API의 지난주 순위와 비교해 급등·급락·신규 진입 브랜드를 보여줍니다.
+- **흔들림 검증**: 한 AI만 미는 브랜드와 여섯 AI 합의 브랜드의 평균 순위 변동 폭을 비교한 실측 결과.
+- **AI 편향 지문**: AI마다 다른 AI들과 얼마나 다르게 미는지(평균 괴리), 어느 분야에서 가장 튀는지, 혼자 미는 브랜드가 무엇인지.
+- **검사 보관함**: 검사한 브랜드를 저장해 두고 다음 주 측정에서 다시 확인하는 재방문 동선.
 
 ## 지표
 
@@ -24,18 +46,6 @@ GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.
 - 지지 AI = 언급률 10% 이상인 AI 수
 
 합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI 추천 순위는 품질·판매 순위가 아닙니다.
-
-## 쓴 GenRank.com API
-
-베이스: `https://www.genrank.com/api/v2` (문서: https://www.genrank.com/api/v2/docs.md)
-
-- `GET /models?language=ko` — AI 패널과 가중치
-- `GET /categories?language=ko&limit=1000` — 카테고리 목록
-- `GET /categories/{key}/matrix?language=ko&limit=20` — 카테고리 상위 브랜드의 AI별 mentions/trials
-
-데이터는 빌드 시점에 수집해 `data/data.json`으로 저장합니다.
-API 키는 수집 스크립트만 `.env`에서 읽고, 프론트엔드와 저장소에는 들어가지 않습니다.
-새 주 측정이 나오면 수집 스크립트를 다시 돌려 갱신합니다.
 
 ## 실행
 
@@ -59,7 +69,9 @@ python3 -m http.server 8000
 ## 구조
 
 ```
+src/genrank-api.mjs   GenRank.com API v2 클라이언트 (실제 fetch 호출)
 scripts/collect.mjs   API 수집 → data/data.json
+scripts/collect-rankings.mjs  순위 변동 수집
 scripts/build.mjs     정적 빌드 → index.html, c/{key}/ 72개, sitemap.xml, robots.txt
 scripts/make-og.py    og.png 생성
 index.html            본문 포함 정적 페이지 (build.mjs 생성)

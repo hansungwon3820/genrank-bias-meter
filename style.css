@@ -89,3 +89,30 @@ a{color:var(--red)}
 .cat-table .bname{text-align:left;font-weight:700;font-family:inherit}
 .cat-table .rates{color:var(--muted);font-size:12px;white-space:nowrap}
 .kicker a{color:inherit}
+
+/* 흔들림·지문·보관함 + 모바일 완성도 */
+.mover-head{font-size:16px;margin:20px 0 10px}
+.rank-move{font-size:14px;background:#f1ead9;border:1px dashed var(--line);padding:10px 12px;margin:0 0 14px}
+.fingerprint .verdict{line-height:1.7}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:#f1ead9;padding:1px 5px;border-radius:3px}
+.searchrow input{min-width:0}
+button{touch-action:manipulation}
+@media(max-width:640px){
+  .wrap{padding:0 14px}
+  .top{padding:26px 0 18px}
+  section{padding:22px 0}
+  .searchrow{flex-wrap:wrap}
+  .searchrow input{flex:1 1 100%;padding:14px}
+  .searchrow button{flex:1;padding:14px}
+  .compare-row input{flex:1 1 40%}
+  .compare-row .vs{align-self:center}
+  .gauges{grid-template-columns:1fr 1fr}
+  .gauge .num{font-size:30px}
+  .receipt{padding:16px;box-shadow:4px 4px 0 #e3d9c3}
+  .receipt-name{font-size:24px}
+  .receipt-actions .share-btn{flex:1 1 44%;padding:13px 10px}
+  .meters{gap:12px}
+  .solo-list,.model-cards{grid-template-columns:1fr}
+  .cat-controls select{flex:1 1 100%;padding:13px}
+  table.corr{font-size:12px}
+}

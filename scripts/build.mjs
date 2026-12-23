@@ -41,6 +41,46 @@ const consensusList = ALL.filter(x => x.m.consensus >= 80 && x.m.support === 6 &
   .sort((a, b) => b.m.mean - a.m.mean);
 const avgConsensus = Math.round(ALL.reduce((a, x) => a + x.m.consensus, 0) / ALL.length);
 const W = DATA.window;
+// 순위 흔들림 분석: rankings API의 previous_rank와 매트릭스 합의도·편향도를 결합한다.
+const withPrev = ALL.filter(x => x.row.prevRank != null)
+  .map(x => ({ ...x, move: x.row.prevRank - x.row.rank }));
+const avg = a => a.length ? a.reduce((p, c) => p + c, 0) / a.length : 0;
+const soloPrev = withPrev.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8);
+const consPrev = withPrev.filter(x => x.m.consensus >= 80 && x.m.support === 6);
+const soloAbs = avg(soloPrev.map(x => Math.abs(x.move)));
+const consAbs = avg(consPrev.map(x => Math.abs(x.move)));
+const byBias = [...withPrev].sort((a, b) => a.m.bias - b.m.bias);
+const biasQuartiles = [0,1,2,3].map(q => {
+  const g = byBias.slice(Math.floor(q*byBias.length/4), Math.floor((q+1)*byBias.length/4));
+  return { lo: g[0].m.bias, hi: g.at(-1).m.bias, abs: avg(g.map(x => Math.abs(x.move))) };
+});
+const moversUp = [...withPrev].sort((a,b) => b.move - a.move).slice(0,6);
+const moversDown = [...withPrev].sort((a,b) => a.move - b.move).slice(0,6);
+const newEntries = ALL.filter(x => x.row.prevRank == null);
+const weekStart = DATA.categories[0]?.weekStart || W.to_week;
+const prevWeek = DATA.categories[0]?.previousWeek || '';
+function moverCard(x) {
+  const d = x.move;
+  const label = d > 0 ? `▲ ${d}계단` : d < 0 ? `▼ ${-d}계단` : '변동 없음';
+  const cls = d > 0 ? 'b-green' : 'b-red';
+  return `<article class="solo"><div class="name"><a href="?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a></div>
+<div class="cat">${esc(x.cat.rootName)} · <a href="c/${esc(x.cat.key)}/">${esc(x.cat.name)}</a></div>
+<div class="verdict">지난주 ${x.row.prevRank}위 → 이번 주 <strong>${x.row.rank}위</strong> <span class="badge ${cls}">${label}</span><br>
+합의도 ${x.m.consensus} · 편향도 ${x.m.bias} · 지지 ${x.m.support}/6 · ${verdict(x.m)[0]}</div></article>`;
+}
+// AI 편향 지문: 다른 AI 평균과의 괴리 + 분야별 쏠림
+const rootsList = [...new Set(DATA.categories.map(c => c.rootName))];
+const fingerprints = MODELS.map((model, i) => {
+  const div = avg(ALL.map(x => Math.abs(x.m.rates[i] - x.m.rates.filter((_,j)=>j!==i).reduce((a,b)=>a+b,0)/5)));
+  const rootDev = rootsList.map(rn => {
+    const items = ALL.filter(x => x.cat.rootName === rn);
+    return { rn, dev: avg(items.map(x => x.m.rates[i] - x.m.rates.filter((_,j)=>j!==i).reduce((a,b)=>a+b,0)/5)) };
+  }).sort((a,b) => b.dev - a.dev);
+  const soloBrands = ALL.filter(x => x.m.topIdx === i && x.m.topShare >= 0.5 && x.m.totalM >= 8)
+    .sort((a,b) => b.m.topShare - a.m.topShare).slice(0,3);
+  return { model, div, hot: rootDev[0], cold: rootDev.at(-1), soloBrands };
+});
+
 
 function gaugeSVG(value, color) {
   const angle = Math.PI * (1 - Math.min(100, value) / 100);
@@ -219,10 +259,65 @@ ${catIndex}
     </div>
   </section>
 
+
+  <section aria-label="흔들림 검증">
+    <div class="sec-head">
+      <h2>한 AI만 미는 브랜드는, 다음 주에 순위가 흔들립니다</h2>
+      <p>순위 API(rankings)의 지난주 순위와 매트릭스 API의 합의도를 결합해 ${withPrev.length.toLocaleString()}개 브랜드의 실제 순위 변동을 쟀습니다(${prevWeek} 주 → ${weekStart} 주). <strong>한 AI만 미는 브랜드 ${soloPrev.length}개는 평균 ${soloAbs.toFixed(1)}계단</strong> 움직였고, <strong>여섯 AI가 합의한 브랜드 ${consPrev.length}개는 평균 ${consAbs.toFixed(2)}계단</strong>만 움직였습니다. 편향도가 높은 구간일수록 변동 폭이 커집니다: ${biasQuartiles.map((q,i)=>`편향도 ${q.lo}~${q.hi} 구간 평균 ${q.abs.toFixed(1)}계단`).join(' → ')}.</p>
+      <p>그래서 영수증 판정은 장식이 아닙니다. "한 AI만 밉니다"가 뜨면, 그 추천은 다음 주 측정에서 사라질 수 있는 추천입니다. 사기 전에 다른 AI 의견과 대안을 같이 보세요.</p>
+    </div>
+    <div class="gauges">
+      <div class="gauge"><div class="num">${soloAbs.toFixed(1)}</div><div class="lab">한 AI만 미는 브랜드 평균 순위 변동(계단)</div></div>
+      <div class="gauge"><div class="num">${consAbs.toFixed(2)}</div><div class="lab">여섯 AI 합의 브랜드 평균 순위 변동(계단)</div></div>
+      <div class="gauge"><div class="num">${(soloAbs/Math.max(consAbs,0.01)).toFixed(0)}배</div><div class="lab">흔들림 차이</div></div>
+    </div>
+  </section>
+
+  <section aria-label="이번 주 흔들린 브랜드">
+    <div class="sec-head">
+      <h2>이번 주 가장 흔들린 브랜드</h2>
+      <p>${prevWeek} 주 순위에서 ${weekStart} 주 순위로 가장 크게 오르내린 브랜드입니다. 이름을 누르면 검증 영수증을 찍어줍니다. 신규 진입은 ${newEntries.length}개입니다${newEntries.length ? ` (${newEntries.map(x=>esc(x.row.name)).join(', ')})` : ''}.</p>
+    </div>
+    <h3 class="mover-head">급등</h3>
+    <div class="solo-list">${moversUp.map(moverCard).join('\n')}</div>
+    <h3 class="mover-head">급락</h3>
+    <div class="solo-list">${moversDown.map(moverCard).join('\n')}</div>
+  </section>
+
+  <section aria-label="AI 편향 지문">
+    <div class="sec-head">
+      <h2>AI 편향 지문</h2>
+      <p>AI마다 미는 방식이 다릅니다. 다른 다섯 AI 평균과 얼마나 다르게 언급하는지(평균 괴리), 어느 분야에서 남들보다 더 밀고 덜 미는지, 혼자 미는 브랜드가 무엇인지를 지문으로 찍었습니다.</p>
+    </div>
+    <div class="model-cards">
+${fingerprints.map(f => `<article class="solo fingerprint"><div class="name">${esc(f.model.name)}</div>
+<div class="cat">${esc(f.model.provider)} · 평균 괴리 ${(f.div*100).toFixed(1)}%p</div>
+<div class="verdict">남들보다 더 미는 분야: <strong>${esc(f.hot.rn)}</strong> (${f.hot.dev>=0?'+':''}${(f.hot.dev*100).toFixed(1)}%p)<br>
+남들보다 덜 미는 분야: <strong>${esc(f.cold.rn)}</strong> (${(f.cold.dev*100).toFixed(1)}%p)<br>
+${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href="?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a>`).join(', ')}` : '혼자 미는 브랜드 없음'}</div></article>`).join('\n')}
+    </div>
+  </section>
+
+  <section aria-label="검사 보관함">
+    <div class="sec-head">
+      <h2>내 검사 보관함</h2>
+      <p>검사한 브랜드를 저장해 두면 다음 주 측정이 나올 때 여기서 합의도와 순위 변동을 다시 확인할 수 있습니다. 저장은 이 브라우저에만 됩니다.</p>
+    </div>
+    <div id="watchList" class="solo-list"><p class="empty">브랜드를 검사하고 "검사 보관함에 저장"을 누르면 여기에 쌓입니다.</p></div>
+  </section>
+
   <section aria-label="매주 갱신">
     <div class="sec-head">
       <h2>측정은 매주 갱신됩니다</h2>
-      <p>지금 영수증의 측정 구간은 ${W.from_week} ~ ${W.to_week}입니다. GenRank.com 측정이 새 주로 넘어가면 데이터를 다시 수집해 영수증을 새로 찍습니다. 지난주와 합의도가 바뀐 브랜드는 데이터가 두 주치 쌓이는 대로 이 자리에 변동으로 표시합니다. 사기 직전에 다시 검사하면 그때의 바늘을 볼 수 있습니다.</p>
+      <p>지금 영수증의 측정 구간은 ${W.from_week} ~ ${W.to_week}입니다. GenRank.com 측정이 새 주로 넘어가면 데이터를 다시 수집해 영수증을 새로 찍습니다. 순위 변동은 이미 위 "이번 주 가장 흔들린 브랜드"에 표시하고 있고, 보관함에 저장한 브랜드는 새 측정에서 다시 확인할 수 있습니다. 사기 직전에 다시 검사하면 그때의 바늘을 볼 수 있습니다.</p>
+    </div>
+  </section>
+
+
+  <section aria-label="데이터 출처와 API">
+    <div class="sec-head">
+      <h2>숫자는 어디서 왔나</h2>
+      <p>모든 숫자는 GenRank.com API v2 응답입니다. 수집 코드는 공개 저장소에 있습니다: <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/src/genrank-api.mjs" target="_blank" rel="noopener">src/genrank-api.mjs</a>(API 클라이언트), <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/scripts/collect.mjs" target="_blank" rel="noopener">scripts/collect.mjs</a>(전체 수집). 쓰는 엔드포인트는 <code>GET /models</code>, <code>GET /categories</code>, <code>GET /categories/{key}/matrix</code>(브랜드×AI 언급 매트릭스), <code>GET /categories/{key}/rankings</code>(이번 주·지난주 순위)입니다. API 키는 브라우저에 넣지 않는 것이 API 문서의 지침이라, 수집한 결과를 정적 데이터로 저장해 보여줍니다. 출처: GenRank.com</p>
     </div>
   </section>
 
@@ -233,6 +328,7 @@ ${catIndex}
       <dt>합의도 (0~100)</dt><dd>100 × (1 − (최고 언급률 − 최저 언급률) ÷ (최고 + 최저)). 여섯 AI의 언급률이 고를수록 100에 가깝습니다.</dd>
       <dt>편향도 (0~100)</dt><dd>언급이 한 AI에 몰린 정도입니다. AI별 언급 비중의 허핀달 지수를 정규화했습니다. 한 AI가 전부 밀면 100, 여섯이 똑같이 밀면 0입니다.</dd>
       <dt>지지 AI</dt><dd>언급률 10% 이상인 AI 수입니다. 6곳 중 몇 곳이 이 브랜드를 실제로 꺼내는지 봅니다.</dd>
+      <dt>순위 흔들림</dt><dd>rankings API의 지난주 순위(previous_rank)와 이번 주 순위의 차이입니다. 한 AI만 미는 브랜드일수록 크게 움직이는 것을 실측으로 확인했습니다.</dd>
       <dt>주의</dt><dd>합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI 추천 순위는 품질·판매 순위가 아닙니다. 이 계기판은 "AI들이 같은 말을 하는가"만 잽니다.</dd>
     </dl>
   </section>
@@ -260,7 +356,8 @@ for (const cat of DATA.categories) {
   const cdesc = `${cat.name} 카테고리에서 여섯 AI(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)는 같은 브랜드를 미는가. 상위 브랜드 ${top3} 등 ${items.length}개의 합의도·편향도·지지 AI. 이 카테고리 평균 합의도 ${avg}, 한 AI만 미는 브랜드 ${soloInCat.length}개. 측정 ${W.from_week}~${W.to_week}, 출처: GenRank.com`;
   const rows = items.map(x => {
     const m = x.m, [vText, vCls] = verdict(m);
-    return `<tr><td>${x.row.rank}</td><td class="bname"><a href="../../?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
+    const mv = x.row.prevRank == null ? '신규' : (x.row.prevRank - x.row.rank > 0 ? `▲${x.row.prevRank - x.row.rank}` : x.row.prevRank - x.row.rank < 0 ? `▼${x.row.rank - x.row.prevRank}` : '—');
+    return `<tr><td>${x.row.rank}</td><td>${mv}</td><td class="bname"><a href="../../?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
   }).join('\n');
   const related = DATA.categories.filter(c => c.rootName === cat.rootName && c.key !== cat.key);
   const html = `<!doctype html>
@@ -291,7 +388,7 @@ for (const cat of DATA.categories) {
 <h2>${esc(cat.name)} 상위 브랜드 합의도·편향도</h2>
 <p class="hint">브랜드 이름을 누르면 구매 전 검증 영수증을 바로 찍어줍니다. AI별 언급률은 ${MODELS.map(m => esc(m.name)).join(' · ')} 순서입니다.</p>
 <div class="table-scroll"><table class="corr cat-table">
-<tr><th>순위</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
+<tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
 ${rows}
 </table></div>
 <p class="hint" style="margin-top:14px">합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI 추천 순위는 품질·판매 순위가 아니며, 이 계기판은 "AI들이 같은 말을 하는가"만 잽니다.</p>
