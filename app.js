@@ -36,8 +36,22 @@ function metrics(row) {
   const centre = (pooledRate + z * z / (2 * Math.max(trials, 1))) / denom;
   const half = trials ? z * Math.sqrt((pooledRate * (1 - pooledRate) + z * z / (4 * trials)) / trials) / denom : 0;
   const robustScore = Math.round(0.4 * consensus + 0.3 * (support / n * 100) + 0.2 * (100 - bias) + 0.1 * (100 - fragility));
+  // 독립 목소리 검사: 여섯 화면이지만 제공자는 네 가족(Google·Naver가 각 2곳)이다.
+  // 같은 가족을 평균으로 접어 가족 합의도·가족 지지를 따로 재고, 언급 비중 허핀달의
+  // 역수인 실효 AI 수(실제로 몇 곳만큼의 목소리인가)와 패널 가중 언급률도 함께 낸다.
+  const familyNames = [...new Set(MODELS.map(m => m.provider))];
+  const familyRates = familyNames.map(f => {
+    const idx = MODELS.map((m, i) => m.provider === f ? i : -1).filter(i => i >= 0);
+    return idx.reduce((a, i) => a + rates[i], 0) / idx.length;
+  });
+  const famMax = Math.max(...familyRates), famMin = Math.min(...familyRates);
+  const familyConsensus = (famMax + famMin) === 0 ? 0 : Math.round(100 * (1 - (famMax - famMin) / (famMax + famMin)));
+  const familySupport = familyRates.filter(r => r >= 0.10).length;
+  const effectiveAIs = hhi > 0 ? 1 / hhi : 0;
+  const weightedMean = rates.reduce((a, r, i) => a + r * (MODELS[i].weight || 0), 0);
   return { rates, mentions, totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
-    consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore };
+    consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore,
+    familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean };
 }
 
 function verdict(m) {
@@ -139,6 +153,7 @@ function receiptText(item) {
     `[구매 전 검증 영수증] ${item.row.name} (${item.cat.name} ${item.row.rank}위)`,
     `판정: ${verdictSentence(item)}`,
     `합의도 ${m.consensus} · 편향도 ${m.bias} · 지지 AI ${m.support}/6 · 버팀 점수 ${m.robustScore} · 무너짐 지수 ${m.fragility}`,
+    `독립 목소리: 가족 지지 ${m.familySupport}/4 · 가족 합의도 ${m.familyConsensus} · 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳`,
     MODELS.map((model, i) => `${model.name} ${pct(m.rates[i])}`).join(' / '),
     `측정 ${w.from_week}~${w.to_week} · 출처: GenRank.com`,
     `${location.origin}${location.pathname}?brand=${encodeURIComponent(item.row.name)}`,
@@ -234,6 +249,14 @@ function receiptHTML(item, seenIdx = -1) {
       나머지 다섯 AI의 평균 언급률은 ${pct(m.restMean)}, 지지 AI는 ${m.restSupport}/5, 합의도는 ${m.restConsensus}입니다.
       한 AI를 뺐을 때 평균 언급률이 줄어드는 비율인 <strong>무너짐 지수 ${m.fragility}</strong>가 높을수록 한 AI에 기대는 추천입니다.
       <span class="evidence">증거량: 언급 ${m.totalM}회 / 답변 ${m.trials.toLocaleString()}회, 통합 언급률 ${pct(m.pooledRate)} (95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)})</span>
+    </div>
+    <div class="counterfactual family-check">
+      <strong>독립 목소리 검사 — 여섯 화면, 사실은 네 가족</strong>
+      Google(Gemini·AI 개요)과 Naver(AI 브리핑·AI탭)가 각각 두 화면을 차지합니다. 같은 가족을 접으면
+      가족 지지 <strong>${m.familySupport}/4</strong>, 가족 합의도 <strong>${m.familyConsensus}</strong>입니다
+      (${m.familyNames.map((f, i) => `${esc(f)} ${pct(m.familyRates[i])}`).join(' · ')}).
+      언급이 실제로 몇 곳만큼 퍼졌는지를 재는 <strong>실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳</strong>${m.effectiveAIs < 3 ? ' — 여섯 곳 중 세 곳도 안 되는 목소리에 기대고 있습니다.' : ''},
+      패널 가중치를 반영한 언급률은 ${pct(m.weightedMean)}입니다.
     </div>
     ${(() => { const others = ALL.filter(x => x.row.name === item.row.name && x.cat.key !== item.cat.key);
       return others.length ? `<div class="alts"><strong>다른 카테고리에서도 검사됨</strong><ul>${others.map(o => `<li>${esc(o.cat.name)} ${o.row.rank}위 · 합의도 ${o.m.consensus} · ${verdict(o.m)[0]}</li>`).join('')}</ul></div>` : ''; })()}
@@ -370,8 +393,8 @@ document.addEventListener('click', e => {
   if (kind === 'csv') {
     const item = findBrand(btn.dataset.brand)[0];
     if (item) {
-      const rows = [['brand','category','rank','consensus','bias','support','robustScore','fragility','model','mentionRate'],
-        ...MODELS.map((model, i) => [item.row.name, item.cat.name, item.row.rank, item.m.consensus, item.m.bias, item.m.support, item.m.robustScore, item.m.fragility, model.name, item.m.rates[i].toFixed(4)])];
+      const rows = [['brand','category','rank','consensus','bias','support','robustScore','fragility','familySupport','familyConsensus','effectiveAIs','model','mentionRate'],
+        ...MODELS.map((model, i) => [item.row.name, item.cat.name, item.row.rank, item.m.consensus, item.m.bias, item.m.support, item.m.robustScore, item.m.fragility, item.m.familySupport, item.m.familyConsensus, item.m.effectiveAIs.toFixed(2), model.name, item.m.rates[i].toFixed(4)])];
       const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));

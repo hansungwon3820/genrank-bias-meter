@@ -40,8 +40,22 @@ function metrics(row) {
   const centre = (pooledRate + z * z / (2 * Math.max(trials, 1))) / denom;
   const half = trials ? z * Math.sqrt((pooledRate * (1 - pooledRate) + z * z / (4 * trials)) / trials) / denom : 0;
   const robustScore = Math.round(0.4 * consensus + 0.3 * (support / n * 100) + 0.2 * (100 - bias) + 0.1 * (100 - fragility));
+  // 독립 목소리 검사: 여섯 화면이지만 제공자는 네 가족(Google·Naver가 각 2곳)이다.
+  // 같은 가족을 평균으로 접어 가족 합의도·가족 지지를 따로 재고, 언급 비중 허핀달의
+  // 역수인 실효 AI 수(실제로 몇 곳만큼의 목소리인가)와 패널 가중 언급률도 함께 낸다.
+  const familyNames = [...new Set(MODELS.map(m => m.provider))];
+  const familyRates = familyNames.map(f => {
+    const idx = MODELS.map((m, i) => m.provider === f ? i : -1).filter(i => i >= 0);
+    return idx.reduce((a, i) => a + rates[i], 0) / idx.length;
+  });
+  const famMax = Math.max(...familyRates), famMin = Math.min(...familyRates);
+  const familyConsensus = (famMax + famMin) === 0 ? 0 : Math.round(100 * (1 - (famMax - famMin) / (famMax + famMin)));
+  const familySupport = familyRates.filter(r => r >= 0.10).length;
+  const effectiveAIs = hhi > 0 ? 1 / hhi : 0;
+  const weightedMean = rates.reduce((a, r, i) => a + r * (MODELS[i].weight || 0), 0);
   return { rates, mentions, totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
-    consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore };
+    consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore,
+    familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean };
 }
 function verdict(m) {
   if (m.topShare >= 0.5 && m.support <= 2) return ['한 AI만 밉니다', 'b-red'];
@@ -141,6 +155,13 @@ const conditional = MODELS.map((model, i) => {
   const corroborated = hits.filter(x => x.m.rates.filter((r, j) => j !== i && r >= 0.10).length >= 3).length;
   return { model, n: hits.length, corroborated, rate: hits.length ? corroborated / hits.length : 0 };
 });
+// 독립 목소리: 여섯 화면, 네 제공자 가족. 같은 가족 상관이 가장 높은지 실측한다.
+const familyNamesAll = [...new Set(MODELS.map(m => m.provider))];
+const avgFamilyConsensus = Math.round(avg(ALL.map(x => x.m.familyConsensus)));
+const effSorted = ALL.map(x => x.m.effectiveAIs).sort((a, b) => a - b);
+const effMedian = effSorted[Math.floor(effSorted.length / 2)];
+const effUnder3 = ALL.filter(x => x.m.effectiveAIs < 3).length;
+const famSupportDist = [0,1,2,3,4].map(k => ALL.filter(x => x.m.familySupport === k).length);
 const sourceConcentrations = DATA.categories.map(cat => {
   const domains = cat.citations?.domains || [];
   const total = domains.reduce((a, d) => a + d.responses, 0);
@@ -240,7 +261,7 @@ const indexHTML = `<!doctype html>
   name: 'AI 추천 편향 계기판', url: BASE, applicationCategory: 'UtilitiesApplication',
   description: desc, inLanguage: 'ko',
   creator: { '@type': 'Person', name: '한승원' },
-  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증'],
+  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -267,7 +288,7 @@ const indexHTML = `<!doctype html>
 </header>
 
 <nav class="wrap quicknav" aria-label="바로가기">
-  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
+  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#families">독립 목소리</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
 </nav>
 <main class="wrap">
   <section class="checker" id="checker" aria-label="브랜드 검사">
@@ -428,6 +449,14 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
     </table></div>
   </section>
 
+  <section id="families" aria-label="독립 목소리 검사">
+    <div class="sec-head">
+      <h2>여섯 AI 합의, 사실은 네 가족의 합의일 수 있습니다</h2>
+      <p>패널 여섯 화면의 제공자는 ${familyNamesAll.join('·')} 네 곳뿐입니다. Google은 Gemini와 AI 개요, Naver는 AI 브리핑과 AI탭으로 각각 두 화면을 차지하고, 실제로 같은 가족끼리의 언급률 상관이 가장 높습니다(Gemini–Google AI 개요 ${corr(series[3], series[4]).toFixed(2)}, Naver AI 브리핑–Naver AI Tab ${corr(series[1], series[5]).toFixed(2)}). 그래서 이 계기판은 같은 가족을 평균으로 접은 <strong>가족 합의도</strong>(전체 평균 ${avgFamilyConsensus})와 <strong>가족 지지</strong>를 영수증에 따로 찍습니다. 가족 지지가 4/4인 브랜드는 ${famSupportDist[4].toLocaleString()}개, 1곳 이하인 브랜드는 ${(famSupportDist[0] + famSupportDist[1]).toLocaleString()}개입니다.</p>
+      <p>또 언급 비중의 허핀달 역수인 <strong>실효 AI 수</strong>는 "여섯 곳이라지만 실제로는 몇 곳만큼의 목소리인가"를 보여줍니다. 중앙값은 ${effMedian.toFixed(1)}곳이고, ${effUnder3}개 브랜드는 3곳도 안 되는 목소리에 기대고 있습니다. 합의 숫자만 보지 말고 독립된 목소리가 몇 개인지 같이 보세요.</p>
+    </div>
+  </section>
+
   <section id="fields" aria-label="분야별 합의 지도">
     <div class="sec-head">
       <h2>어느 분야에서 AI들이 가장 갈리나</h2>
@@ -492,6 +521,9 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       <dt>지지 AI</dt><dd>언급률 10% 이상인 AI 수입니다. 6곳 중 몇 곳이 이 브랜드를 실제로 꺼내는지 봅니다.</dd>
       <dt>무너짐 지수 (0~100)</dt><dd>가장 많이 민 AI 한 곳을 빼는 반사실 검사입니다. 뺐을 때 나머지 다섯 AI의 평균 언급률이 원래 평균보다 얼마나 줄어드는지를 비율로 표시합니다. 높을수록 한 AI가 사라지면 같이 무너지는 추천입니다.</dd>
       <dt>버팀 점수 (0~100)</dt><dd>합의도 40%, 지지 AI 비율 30%, 편향도 역방향 20%, 무너짐 지수 역방향 10%를 합친 비교용 점수입니다. 품질 점수가 아니라 여섯 AI 사이에서 얼마나 고르게 버티는지를 한 줄로 보기 위한 값입니다.</dd>
+      <dt>가족 합의도·가족 지지</dt><dd>여섯 화면을 제공자 네 가족(Google·Naver·OpenAI·Anthropic)으로 접어 다시 잰 합의도와, 가족 평균 언급률 10% 이상인 가족 수(/4)입니다. 같은 회사의 두 화면이 같은 말을 하는 것을 독립된 합의로 세지 않기 위한 값입니다.</dd>
+      <dt>실효 AI 수</dt><dd>언급 비중 허핀달 지수의 역수입니다. 여섯 AI가 똑같이 밀면 6.0, 한 AI가 전부 밀면 1.0입니다. "몇 곳만큼의 목소리에 기대는 추천인가"를 한 숫자로 보여줍니다.</dd>
+      <dt>패널 가중 언급률</dt><dd>GenRank.com이 공개한 AI별 패널 가중치(models API)를 반영한 평균 언급률입니다. 단순 평균과 크게 다르면 가중치가 큰 AI 쪽으로 쏠린 추천입니다.</dd>
       <dt>교차 확인율</dt><dd>특정 AI가 언급률 10% 이상으로 민 브랜드 중 다른 AI 3곳 이상도 지지한 비율입니다. 어느 AI에서 본 추천인지에 따라 의심 정도를 달리하기 위한 값입니다.</dd>
       <dt>한 우물 지수</dt><dd>카테고리 상위 출처 인용 중 1위 도메인의 비중입니다. 50 이상이면 여섯 AI의 합의가 같은 출처에서 왔을 가능성을 함께 봐야 합니다.</dd>
       <dt>증거량</dt><dd>영수증에는 언급 횟수, 답변 횟수, 통합 언급률의 Wilson 95% 구간을 함께 표시합니다. 구간이 넓으면 표본이 적어 판정을 덜 단정해야 합니다.</dd>
@@ -524,7 +556,7 @@ for (const cat of DATA.categories) {
   const rows = items.map(x => {
     const m = x.m, [vText, vCls] = verdict(m);
     const mv = x.row.prevRank == null ? '신규' : (x.row.prevRank - x.row.rank > 0 ? `▲${x.row.prevRank - x.row.rank}` : x.row.prevRank - x.row.rank < 0 ? `▼${x.row.rank - x.row.prevRank}` : '—');
-    return `<tr><td>${x.row.rank}</td><td>${mv}</td><td class="bname"><a href="../../?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${m.robustScore}</td><td>${m.fragility}</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
+    return `<tr><td>${x.row.rank}</td><td>${mv}</td><td class="bname"><a href="../../?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${m.robustScore}</td><td>${m.fragility}</td><td>${m.effectiveAIs.toFixed(1)}</td><td>${m.familySupport}/4</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
   }).join('\n');
   const related = DATA.categories.filter(c => c.rootName === cat.rootName && c.key !== cat.key);
   const html = `<!doctype html>
@@ -564,7 +596,7 @@ for (const cat of DATA.categories) {
 <h2>${esc(cat.name)} 상위 브랜드 합의도·편향도</h2>
 <p class="hint">브랜드 이름을 누르면 구매 전 검증 영수증을 바로 찍어줍니다. AI별 언급률은 ${MODELS.map(m => esc(m.name)).join(' · ')} 순서입니다.</p>
 <div class="table-scroll"><table class="corr cat-table">
-<tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>버팀 점수</th><th>무너짐 지수</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
+<tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>버팀 점수</th><th>무너짐 지수</th><th>실효 AI 수</th><th>가족 지지</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
 ${rows}
 </table></div>
 ${cat.questionTexts?.length ? `<h2 style="margin-top:26px">어떤 질문에 답하다 나온 추천인가</h2>

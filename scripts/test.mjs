@@ -24,11 +24,11 @@ for (const ep of ['/models', '/categories', '/matrix', '/rankings', '/graph', '/
 assert.ok(!JSON.stringify(data).includes('grk_'), '데이터에 API 키 없음');
 assert.ok(existsSync(root + 'index.html') && existsSync(root + 'sitemap.xml'));
 const appCode = readFileSync(root + 'app.js', 'utf8');
-for (const token of ['fragility', 'robustScore', 'restSupport', 'ciLow', 'counterfactual', 'conditionalStats', 'sourceConcentration', 'seenModel', 'choseongOf', 'suggestBrands', 'storageGet', 'dataStatus', 'decision-check', 'text/csv'])
+for (const token of ['fragility', 'robustScore', 'restSupport', 'ciLow', 'counterfactual', 'conditionalStats', 'sourceConcentration', 'seenModel', 'choseongOf', 'suggestBrands', 'storageGet', 'dataStatus', 'decision-check', 'text/csv', 'effectiveAIs', 'familySupport', 'familyConsensus', 'weightedMean', '독립 목소리 검사'])
   assert.ok(appCode.includes(token), `반사실 검사 ${token} 있음`);
 const indexCode = readFileSync(root + 'index.html', 'utf8');
 assert.ok(indexCode.includes('무너짐 지수'), '정적 본문에 무너짐 지수 설명 있음');
-for (const token of ['부트스트랩 95% 구간', '민감도 분석', '교차 확인율', '한 우물 지수', '한계와 재현 방법', '인과를 증명하지 않습니다'])
+for (const token of ['부트스트랩 95% 구간', '민감도 분석', '교차 확인율', '한 우물 지수', '한계와 재현 방법', '인과를 증명하지 않습니다', '실효 AI 수', '가족 합의도', '네 가족'])
   assert.ok(indexCode.includes(token), `정적 본문에 ${token} 있음`);
 // 정적 산출물 무결성: 중복 id, 깨진 내부 카테고리 링크, JSON-LD 파싱, sitemap 수
 const htmlFiles = ['index.html', ...data.categories.map(c => `c/${c.key}/index.html`)];
