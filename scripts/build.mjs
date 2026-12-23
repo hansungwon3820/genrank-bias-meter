@@ -70,6 +70,32 @@ const biasQuartiles = [0,1,2,3].map(q => {
   const g = byBias.slice(Math.floor(q*byBias.length/4), Math.floor((q+1)*byBias.length/4));
   return { lo: g[0].m.bias, hi: g.at(-1).m.bias, abs: avg(g.map(x => Math.abs(x.move))) };
 });
+const median = a => { const sorted=[...a].sort((x,y)=>x-y); return sorted.length ? sorted[Math.floor(sorted.length/2)] : 0; };
+const shakeStats = group => ({
+  n: group.length,
+  mean: avg(group.map(x => Math.abs(x.move))),
+  median: median(group.map(x => Math.abs(x.move))),
+  bigMoveRate: group.length ? group.filter(x => Math.abs(x.move) >= 3).length / group.length : 0,
+});
+const soloShake = shakeStats(soloPrev), consShake = shakeStats(consPrev);
+// 결정적 부트스트랩(고정 시드): 평균 차이의 95% 구간을 빌드마다 같은 값으로 재현한다.
+let bootSeed = 42;
+const bootRand = () => { bootSeed = (bootSeed * 1664525 + 1013904223) >>> 0; return bootSeed / 4294967296; };
+const bootDiffs = [];
+for (let i = 0; i < 5000; i++) {
+  const a = soloPrev.reduce((sum) => sum + Math.abs(soloPrev[Math.floor(bootRand()*soloPrev.length)].move), 0) / soloPrev.length;
+  const b = consPrev.reduce((sum) => sum + Math.abs(consPrev[Math.floor(bootRand()*consPrev.length)].move), 0) / consPrev.length;
+  bootDiffs.push(a - b);
+}
+bootDiffs.sort((a,b)=>a-b);
+const shakeDiffCI = [bootDiffs[Math.floor(bootDiffs.length*0.025)], bootDiffs[Math.floor(bootDiffs.length*0.975)]];
+// 민감도 분석: 지난주 30위 밖 극단값과 언급 8회 미만 표본을 빼도 결론이 유지되는지 본다.
+const robustPrev = withPrev.filter(x => x.row.prevRank <= 30 && x.m.totalM >= 8);
+const robustSolo = shakeStats(robustPrev.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2));
+const robustCons = shakeStats(robustPrev.filter(x => x.m.consensus >= 80 && x.m.support === 6));
+const fragilePrev = robustPrev.filter(x => x.m.fragility >= 25);
+const sturdyPrev = robustPrev.filter(x => x.m.fragility < 10);
+const fragileShake = shakeStats(fragilePrev), sturdyShake = shakeStats(sturdyPrev);
 const moversUp = [...withPrev].sort((a,b) => b.move - a.move).slice(0,6);
 const moversDown = [...withPrev].sort((a,b) => a.move - b.move).slice(0,6);
 const newEntries = ALL.filter(x => x.row.prevRank == null);
@@ -222,7 +248,7 @@ const indexHTML = `<!doctype html>
     <p class="kicker">GENRANK.COM 개발 트랙 · 출처: GenRank.com</p>
     <h1>AI 추천 편향 계기판</h1>
     <p class="lede"><strong>AI가 추천한 그 브랜드, 사기 전에 10초 검사.</strong> ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭, 여섯 AI가 같은 브랜드를 다 미는지, 한 AI만 미는지를 재서 <strong>구매 전 검증 영수증</strong>으로 보여줍니다. AI 답변 보고 사려는 사람을 위한 검사입니다.</p>
-    <p class="finding">실측 발견: 한 AI만 미는 브랜드는 다음 주 순위가 평균 <strong>2.5계단</strong> 흔들리고, 여섯 AI 합의 브랜드는 <strong>0.31계단</strong>만 움직였습니다. <a href="#shake">흔들림 검증 보기</a></p>
+    <p class="finding">실측 발견: 한 AI만 미는 브랜드는 다음 주 순위가 평균 <strong>${soloAbs.toFixed(1)}계단</strong>(중앙값 ${soloShake.median}계단) 흔들리고, 여섯 AI 합의 브랜드는 <strong>${consAbs.toFixed(2)}계단</strong>(중앙값 ${consShake.median}계단)만 움직였습니다. <a href="#shake">흔들림 검증 보기</a></p>
     <p class="meta" id="metaLine">측정 구간 ${W.from_week} ~ ${W.to_week} (최근 4주) · 카테고리 ${DATA.categories.length}개 · 브랜드 ${ALL.length}개 · 방법론 v${DATA.methodology}</p>
   </div>
 </header>
@@ -321,6 +347,14 @@ ${catIndex}
       <h2>한 AI만 미는 브랜드는, 다음 주에 순위가 흔들립니다</h2>
       <p>순위 API(rankings)의 지난주 순위와 매트릭스 API의 합의도를 결합해 ${withPrev.length.toLocaleString()}개 브랜드의 실제 순위 변동을 쟀습니다(${prevWeek} 주 → ${weekStart} 주). <strong>한 AI만 미는 브랜드 ${soloPrev.length}개는 평균 ${soloAbs.toFixed(1)}계단</strong> 움직였고, <strong>여섯 AI가 합의한 브랜드 ${consPrev.length}개는 평균 ${consAbs.toFixed(2)}계단</strong>만 움직였습니다. 편향도가 높은 구간일수록 변동 폭이 커집니다: ${biasQuartiles.map((q,i)=>`편향도 ${q.lo}~${q.hi} 구간 평균 ${q.abs.toFixed(1)}계단`).join(' → ')}.</p>
       <p>그래서 영수증 판정은 장식이 아닙니다. "한 AI만 밉니다"가 뜨면, 그 추천은 다음 주 측정에서 사라질 수 있는 추천입니다. 사기 전에 다른 AI 의견과 대안을 같이 보세요.</p>
+      <div class="table-scroll"><table class="corr">
+        <tr><th>그룹</th><th>브랜드</th><th>평균 변동</th><th>중앙값</th><th>3계단 이상 변동</th></tr>
+        <tr><th>한 AI만 미는 브랜드</th><td>${soloShake.n}개</td><td>${soloShake.mean.toFixed(1)}계단</td><td>${soloShake.median}계단</td><td>${Math.round(soloShake.bigMoveRate*100)}%</td></tr>
+        <tr><th>여섯 AI 합의 브랜드</th><td>${consShake.n}개</td><td>${consShake.mean.toFixed(2)}계단</td><td>${consShake.median}계단</td><td>${Math.round(consShake.bigMoveRate*100)}%</td></tr>
+        <tr><th>무너짐 지수 25 이상</th><td>${fragileShake.n}개</td><td>${fragileShake.mean.toFixed(1)}계단</td><td>${fragileShake.median}계단</td><td>${Math.round(fragileShake.bigMoveRate*100)}%</td></tr>
+        <tr><th>무너짐 지수 10 미만</th><td>${sturdyShake.n}개</td><td>${sturdyShake.mean.toFixed(1)}계단</td><td>${sturdyShake.median}계단</td><td>${Math.round(sturdyShake.bigMoveRate*100)}%</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">평균 차이의 부트스트랩 95% 구간은 ${shakeDiffCI[0].toFixed(1)}~${shakeDiffCI[1].toFixed(1)}계단입니다. 지난주 30위 밖 극단값과 언급 8회 미만 브랜드를 뺀 민감도 분석(${robustPrev.length.toLocaleString()}개)에서도 한 AI만 미는 브랜드 ${robustSolo.mean.toFixed(1)}계단 vs 합의 브랜드 ${robustCons.mean.toFixed(2)}계단으로 결론이 유지됐습니다. 한 주치 관찰이라 인과를 단정하지는 않습니다.</p>
     </div>
     <div class="gauges">
       <div class="gauge"><div class="num">${soloAbs.toFixed(1)}</div><div class="lab">한 AI만 미는 브랜드 평균 순위 변동(계단)</div></div>

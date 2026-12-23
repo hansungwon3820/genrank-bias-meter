@@ -25,5 +25,8 @@ assert.ok(existsSync(root + 'index.html') && existsSync(root + 'sitemap.xml'));
 const appCode = readFileSync(root + 'app.js', 'utf8');
 for (const token of ['fragility', 'robustScore', 'restSupport', 'ciLow', 'counterfactual', 'conditionalStats', 'sourceConcentration', 'seenModel'])
   assert.ok(appCode.includes(token), `반사실 검사 ${token} 있음`);
-assert.ok(readFileSync(root + 'index.html', 'utf8').includes('무너짐 지수'), '정적 본문에 무너짐 지수 설명 있음');
+const indexCode = readFileSync(root + 'index.html', 'utf8');
+assert.ok(indexCode.includes('무너짐 지수'), '정적 본문에 무너짐 지수 설명 있음');
+for (const token of ['부트스트랩 95% 구간', '민감도 분석', '교차 확인율', '한 우물 지수'])
+  assert.ok(indexCode.includes(token), `정적 본문에 ${token} 있음`);
 console.log(`통과: 카테고리 ${data.categories.length}개, 브랜드 ${brands}개, API 엔드포인트 코드 확인, 키 없음`);
