@@ -1,0 +1,25 @@
+// 데이터·코드 무결성 검증. 실행: node scripts/test.mjs
+import { readFileSync, existsSync } from 'node:fs';
+import assert from 'node:assert';
+const root = new URL('..', import.meta.url).pathname;
+const data = JSON.parse(readFileSync(root + 'data/data.json', 'utf8'));
+assert.equal(data.source, 'GenRank.com');
+assert.equal(data.models.length, 6, 'AI 패널 6곳');
+assert.ok(data.categories.length >= 70, '카테고리 70개 이상');
+let brands = 0;
+for (const cat of data.categories) {
+  assert.ok(cat.questionTexts?.length, `${cat.name} 질문 있음`);
+  assert.ok(cat.citations?.domains?.length, `${cat.name} 인용 출처 있음`);
+  for (const row of cat.rows) {
+    brands++;
+    assert.equal(row.cells.length, 6, `${row.name} 셀 6개`);
+    assert.ok('prevRank' in row, `${row.name} 지난주 순위 필드`);
+    for (const c of row.cells) assert.ok(c.mentions <= c.trials, `${row.name} mentions<=trials`);
+  }
+}
+const apiCode = readFileSync(root + 'src/genrank-api.mjs', 'utf8');
+for (const ep of ['/models', '/categories', '/matrix', '/rankings', '/graph', '/citations'])
+  assert.ok(apiCode.includes(ep) || readFileSync(root + 'scripts/collect.mjs', 'utf8').includes(ep), `엔드포인트 ${ep} 코드에 있음`);
+assert.ok(!JSON.stringify(data).includes('grk_'), '데이터에 API 키 없음');
+assert.ok(existsSync(root + 'index.html') && existsSync(root + 'sitemap.xml'));
+console.log(`통과: 카테고리 ${data.categories.length}개, 브랜드 ${brands}개, API 엔드포인트 코드 확인, 키 없음`);
