@@ -225,6 +225,25 @@ function sourceConcentration(cat) {
   const top = [...domains].sort((a, b) => b.responses - a.responses)[0];
   return { top, total, share: top.responses / total, hhi: domains.reduce((a, d) => a + (d.responses / total) ** 2, 0) };
 }
+
+function evidenceGrade(item) {
+  const trials = item.m.trials, questions = item.cat.questions || 0;
+  if (trials >= 400 && questions >= 20) return ['높음', '답변과 질문이 모두 넉넉합니다'];
+  if (trials < 120 || questions <= 6) return ['낮음', '질문·답변 표본이 적어 판정이 쉽게 흔들릴 수 있습니다'];
+  return ['보통', '표본은 중간 수준입니다'];
+}
+function simulateExclusion(item, excluded) {
+  const rates = item.m.rates.filter((_, i) => !excluded.includes(i));
+  if (rates.length < 2) return null;
+  const max = Math.max(...rates), min = Math.min(...rates);
+  return {
+    n: rates.length,
+    consensus: (max + min) === 0 ? 0 : Math.round(100 * (1 - (max - min) / (max + min))),
+    support: rates.filter(r => r >= 0.10).length,
+    mean: rates.reduce((a, b) => a + b, 0) / rates.length,
+  };
+}
+
 function receiptHTML(item, seenIdx = -1) {
   const m = item.m, [vText, vCls] = verdict(m), w = DATA.window;
   const alts = ALL.filter(x => x.cat.key === item.cat.key && x.row.name !== item.row.name && x.m.robustScore > m.robustScore)
@@ -249,6 +268,12 @@ function receiptHTML(item, seenIdx = -1) {
       나머지 다섯 AI의 평균 언급률은 ${pct(m.restMean)}, 지지 AI는 ${m.restSupport}/5, 합의도는 ${m.restConsensus}입니다.
       한 AI를 뺐을 때 평균 언급률이 줄어드는 비율인 <strong>무너짐 지수 ${m.fragility}</strong>가 높을수록 한 AI에 기대는 추천입니다.
       <span class="evidence">증거량: 언급 ${m.totalM}회 / 답변 ${m.trials.toLocaleString()}회, 통합 언급률 ${pct(m.pooledRate)} (95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)})</span>
+    </div>
+    <div class="counterfactual simulator">
+      <strong>AI 제외 시뮬레이터</strong> — 믿지 않는 AI를 꺼보세요. 남은 AI만으로 판정을 다시 계산합니다.
+      <div class="sim-controls">${MODELS.map((model, i) => `<label class="sim-label"><input type="checkbox" class="sim-toggle" data-brand="${esc(item.row.name)}" data-idx="${i}" checked> ${esc(model.name)}</label>`).join('')}</div>
+      <p class="sim-result" role="status">여섯 AI 전부 포함: 합의도 ${m.consensus} · 지지 ${m.support}/6 · 평균 언급률 ${pct(m.mean)}</p>
+      <span class="evidence">증거 등급 <strong>${evidenceGrade(item)[0]}</strong> — ${evidenceGrade(item)[1]} (답변 ${m.trials.toLocaleString()}회 · 카테고리 질문 ${item.cat.questions}개)</span>
     </div>
     <div class="counterfactual family-check">
       <strong>독립 목소리 검사 — 여섯 화면, 사실은 네 가족</strong>
@@ -377,6 +402,19 @@ function compareBrands() {
   box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+document.addEventListener('change', e => {
+  const toggle = e.target.closest('.sim-toggle');
+  if (!toggle || !DATA) return;
+  const box = toggle.closest('.simulator');
+  const item = findBrand(toggle.dataset.brand)[0];
+  if (!box || !item) return;
+  const excluded = [...box.querySelectorAll('.sim-toggle')].filter(t => !t.checked).map(t => Number(t.dataset.idx));
+  const result = simulateExclusion(item, excluded);
+  const out = box.querySelector('.sim-result');
+  out.textContent = result
+    ? `남은 AI ${result.n}곳만으로: 합의도 ${result.consensus} · 지지 ${result.support}/${result.n} · 평균 언급률 ${pct(result.mean)}${excluded.length ? ` (제외: ${excluded.map(i => MODELS[i].name).join(', ')})` : ''}`
+    : 'AI를 두 곳 이상 남겨야 다시 계산할 수 있습니다.';
+});
 document.addEventListener('click', e => {
   const alt = e.target.closest('.alt-btn');
   if (alt) { $('#brandInput').value = alt.dataset.brand; checkBrand(alt.dataset.brand); return; }

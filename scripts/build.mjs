@@ -181,6 +181,17 @@ const dupSpread50 = dupBrands.filter(x => x.spread >= 50).length;
 const shadowRows = ALL.filter(x => x.row.partners?.length && x.row.answers)
   .map(x => ({ x, shadow: x.row.partners[0].answers / x.row.answers }));
 const shadow90 = shadowRows.filter(r => r.shadow >= 0.9).length;
+// 출처 유형: 인용이 포털·소셜·쇼핑에 얼마나 몰리고 공공·레퍼런스는 얼마나 적은가.
+const typeLabels = { portal: '포털', social: '소셜', shopping: '쇼핑', community: '커뮤니티', directory: '디렉터리', reference: '레퍼런스', media: '언론', public: '공공', other: '기타' };
+const typeAgg = new Map();
+for (const cat of DATA.categories) for (const d of cat.citations?.domains || []) {
+  const cur = typeAgg.get(d.type) || { type: d.type, responses: 0, domains: 0 };
+  cur.responses += d.responses; cur.domains++; typeAgg.set(d.type, cur);
+}
+const typeRows = [...typeAgg.values()].sort((a, b) => b.responses - a.responses);
+const typeTotal = typeRows.reduce((a, t) => a + t.responses, 0);
+const singleModelDomains = DATA.categories.flatMap(c => c.citations?.domains || []).filter(d => d.models === 1).length;
+const allModelDomains = DATA.categories.flatMap(c => c.citations?.domains || []).filter(d => d.models === 6).length;
 const sourceConcentrations = DATA.categories.map(cat => {
   const domains = cat.citations?.domains || [];
   const total = domains.reduce((a, d) => a + d.responses, 0);
@@ -280,7 +291,7 @@ const indexHTML = `<!doctype html>
   name: 'AI 추천 편향 계기판', url: BASE, applicationCategory: 'UtilitiesApplication',
   description: desc, inLanguage: 'ko',
   creator: { '@type': 'Person', name: '한승원' },
-  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수'],
+  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -521,6 +532,11 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       ${topDomains.map(d=>`<tr><th>${esc(d.domain)}</th><td>${esc(d.type||'')}</td><td>${d.responses}</td><td>${d.cats}개</td></tr>`).join('\n')}
     </table></div>
     <p class="hint" style="margin-top:14px"><strong>한 우물 지수</strong>는 카테고리별 상위 출처 인용 중 1위 도메인이 차지하는 비중입니다. 평균 ${Math.round(avgSourceShare*100)}이고, ${concentratedCats.length}개 카테고리는 50 이상입니다${concentratedCats.length ? ` (예: ${concentratedCats.slice(0,3).map(x=>`${esc(x.cat.name)} ${Math.round(x.share*100)}`).join(', ')})` : ''}. 합의와 출처 집중을 같이 봐야 하는 이유입니다.</p>
+    <div class="table-scroll" style="margin-top:14px"><table class="corr">
+      <tr><th>출처 유형</th><th>인용 비중</th><th>도메인 수</th></tr>
+      ${typeRows.map(t=>`<tr><th>${esc(typeLabels[t.type] || t.type)}</th><td>${Math.round(t.responses/typeTotal*100)}%</td><td>${t.domains}곳</td></tr>`).join('\n')}
+    </table></div>
+    <p class="hint" style="margin-top:12px">상위 출처 도메인 중 한 AI만 인용한 곳이 ${singleModelDomains}곳, 여섯 AI가 모두 인용한 곳은 ${allModelDomains}곳뿐입니다. 합의의 근거가 공유된 출처인지, 각자 다른 곳을 본 결과인지 구분해야 하는 이유입니다.</p>
     <p class="hint" style="margin-top:14px">AI별 출처 인용률: ${citedByModel.map(x=>`${esc(x.model.name)} ${Math.round(x.rate*100)}% (${x.cited}/${x.asked})`).join(' · ')}</p>
   </section>
 
@@ -569,6 +585,8 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       <dt>패널 가중 언급률</dt><dd>GenRank.com이 공개한 AI별 패널 가중치(models API)를 반영한 평균 언급률입니다. 단순 평균과 크게 다르면 가중치가 큰 AI 쪽으로 쏠린 추천입니다.</dd>
       <dt>동반자 그늘 지수</dt><dd>브랜드가 등장한 답변 중 동시언급 1위 파트너도 함께 등장한 비율(graph API)입니다. 90 이상이면 거의 항상 다른 이름 옆에 끼어 나오는 브랜드라 단독 추천인지 구분해야 합니다.</dd>
       <dt>백분위</dt><dd>합의도가 전체 브랜드 중, 버팀 점수가 같은 카테고리 안에서 어느 위치인지입니다. 순위(언급 총량)와 합의(고름)가 다르다는 것을 보여줍니다.</dd>
+      <dt>증거 등급</dt><dd>답변 횟수와 카테고리 질문 수로 나눈 높음·보통·낮음입니다. 질문이 6개 이하이거나 답변이 120회 미만이면 낮음으로 표시해, 표본이 적은 판정을 과장하지 않습니다.</dd>
+      <dt>AI 제외 시뮬레이터</dt><dd>영수증에서 특정 AI를 끄면 남은 AI만으로 합의도·지지·평균 언급률을 즉시 다시 계산합니다. 한 AI를 믿지 않을 때 판정이 유지되는지 직접 확인할 수 있습니다.</dd>
       <dt>교차 확인율</dt><dd>특정 AI가 언급률 10% 이상으로 민 브랜드 중 다른 AI 3곳 이상도 지지한 비율입니다. 어느 AI에서 본 추천인지에 따라 의심 정도를 달리하기 위한 값입니다.</dd>
       <dt>한 우물 지수</dt><dd>카테고리 상위 출처 인용 중 1위 도메인의 비중입니다. 50 이상이면 여섯 AI의 합의가 같은 출처에서 왔을 가능성을 함께 봐야 합니다.</dd>
       <dt>증거량</dt><dd>영수증에는 언급 횟수, 답변 횟수, 통합 언급률의 Wilson 95% 구간을 함께 표시합니다. 구간이 넓으면 표본이 적어 판정을 덜 단정해야 합니다.</dd>
