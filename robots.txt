@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hansungwon3820.github.io/genrank-bias-meter/sitemap.xml

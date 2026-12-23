@@ -1,0 +1,306 @@
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = r => Math.round(r * 100) + '%';
+
+let DATA = null, MODELS = [], ALL = [];
+
+function metrics(row) {
+  const rates = row.cells.map(c => c.trials ? c.mentions / c.trials : 0);
+  const mentions = row.cells.map(c => c.mentions);
+  const totalM = mentions.reduce((a, b) => a + b, 0);
+  const max = Math.max(...rates), min = Math.min(...rates);
+  const consensus = (max + min) === 0 ? 0 : Math.round(100 * (1 - (max - min) / (max + min)));
+  const shares = mentions.map(m => totalM ? m / totalM : 0);
+  const hhi = shares.reduce((a, p) => a + p * p, 0);
+  const n = rates.length;
+  const bias = Math.round(100 * Math.max(0, (hhi - 1 / n) / (1 - 1 / n)));
+  const support = rates.filter(r => r >= 0.10).length;
+  const topIdx = shares.indexOf(Math.max(...shares));
+  return { rates, mentions, totalM, consensus, bias, support, topIdx, topShare: shares[topIdx], mean: rates.reduce((a, b) => a + b, 0) / n };
+}
+
+function verdict(m) {
+  if (m.topShare >= 0.5 && m.support <= 2) return ['한 AI만 밉니다', 'b-red'];
+  if (m.consensus >= 80 && m.support === 6) return ['여섯 AI 합의', 'b-green'];
+  if (m.support >= 5) return ['대체로 합의', 'b-green'];
+  if (m.bias >= 35) return ['한쪽으로 쏠림', 'b-amber'];
+  return ['의견 갈림', 'b-amber'];
+}
+function verdictSentence(item) {
+  const m = item.m, [v] = verdict(m);
+  if (v === '한 AI만 밉니다') return `한 AI만 밉니다 — 전체 언급의 ${pct(m.topShare)}가 ${MODELS[m.topIdx].name}에서 나왔습니다. 사기 전에 한 번 더 확인하세요.`;
+  if (v === '여섯 AI 합의') return '여섯 AI가 다 밉니다 — 그래도 품질 보증은 아닙니다.';
+  if (v === '대체로 합의') return `대체로 합의합니다 — 여섯 AI 중 ${m.support}곳이 실제로 꺼냅니다.`;
+  if (v === '한쪽으로 쏠림') return '한쪽으로 쏠려 있습니다 — 다른 AI 의견도 같이 보세요.';
+  return 'AI들 의견이 갈립니다 — 한 답변만 보고 정하지 마세요.';
+}
+
+function gaugeSVG(value, color) {
+  const angle = Math.PI * (1 - Math.min(100, value) / 100);
+  const x = 60 + 44 * Math.cos(angle), y = 56 - 44 * Math.sin(angle);
+  return `<svg width="120" height="64" viewBox="0 0 120 64" role="img" aria-label="${value}">
+    <path d="M12 56 A48 48 0 0 1 108 56" fill="none" stroke="#e3d9c3" stroke-width="9"/>
+    <line x1="60" y1="56" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="3"/>
+    <circle cx="60" cy="56" r="5" fill="#1c1a15"/></svg>`;
+}
+
+function barsHTML(m, mode) {
+  return '<div class="bars">' + MODELS.map((model, i) => {
+    const r = m.rates[i];
+    const cls = mode === 'solo' && i === m.topIdx ? 'hot' : (mode === 'consensus' ? 'calm' : '');
+    return `<div class="bar-row"><span class="m">${esc(model.name)}</span>
+      <span class="bar-track"><span class="bar-fill ${cls}" style="width:${Math.min(100, r * 100)}%"></span></span>
+      <span class="v">${pct(r)}</span></div>`;
+  }).join('') + '</div>';
+}
+
+function cardHTML(item, mode) {
+  const m = item.m, [vText, vCls] = verdict(m);
+  return `<article class="solo">
+    <div class="name">${esc(item.row.name)}</div>
+    <div class="cat">${esc(item.cat.rootName)} · <a href="c/${esc(item.cat.key)}/">${esc(item.cat.name)}</a> ${item.row.rank}위 ·
+      <a href="${esc(item.cat.url)}" target="_blank" rel="noopener">GenRank.com에서 보기</a></div>
+    <div class="verdict"><span class="badge ${vCls}">${vText}</span>
+      <span class="badge">합의도 ${m.consensus}</span><span class="badge">편향도 ${m.bias}</span>
+      <span class="badge">지지 ${m.support}/6</span></div>
+    ${barsHTML(m, mode)}
+  </article>`;
+}
+
+function corr(xs, ys) {
+  const n = xs.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+  let num = 0, dx = 0, dy = 0;
+  for (let i = 0; i < n; i++) { num += (xs[i] - mx) * (ys[i] - my); dx += (xs[i] - mx) ** 2; dy += (ys[i] - my) ** 2; }
+  return dx && dy ? num / Math.sqrt(dx * dy) : 0;
+}
+
+function findBrand(q) {
+  q = q.trim().toLowerCase();
+  if (!q) return [];
+  return ALL.filter(x => x.row.name.toLowerCase().includes(q))
+    .sort((a, b) => (a.row.name.toLowerCase() === q ? -1 : 0) - (b.row.name.toLowerCase() === q ? -1 : 0) || b.m.totalM - a.m.totalM);
+}
+
+function receiptText(item) {
+  const m = item.m, w = DATA.window;
+  return [
+    `[구매 전 검증 영수증] ${item.row.name} (${item.cat.name} ${item.row.rank}위)`,
+    `판정: ${verdictSentence(item)}`,
+    `합의도 ${m.consensus} · 편향도 ${m.bias} · 지지 AI ${m.support}/6 · 평균 언급률 ${pct(m.mean)}`,
+    MODELS.map((model, i) => `${model.name} ${pct(m.rates[i])}`).join(' / '),
+    `측정 ${w.from_week}~${w.to_week} · 출처: GenRank.com`,
+    `${location.origin}${location.pathname}?brand=${encodeURIComponent(item.row.name)}`,
+  ].join('\n');
+}
+
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  if (btn) { const old = btn.textContent; btn.textContent = '복사됨 ✓'; setTimeout(() => btn.textContent = old, 1600); }
+}
+
+function receiptHTML(item) {
+  const m = item.m, [vText, vCls] = verdict(m), w = DATA.window;
+  const alts = ALL.filter(x => x.cat.key === item.cat.key && x.row.name !== item.row.name && x.m.consensus > m.consensus)
+    .sort((a, b) => b.m.consensus - a.m.consensus || b.m.mean - a.m.mean).slice(0, 3);
+  return `<article class="receipt" aria-label="구매 전 검증 영수증">
+    <div class="receipt-head"><span>구매 전 검증 영수증</span><span>${w.from_week} ~ ${w.to_week}</span></div>
+    <div class="receipt-name">${esc(item.row.name)}</div>
+    <div class="cat">${esc(item.cat.rootName)} · <a href="c/${esc(item.cat.key)}/">${esc(item.cat.name)}</a> ${item.row.rank}위 ·
+      <a href="${esc(item.cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a></div>
+    <p class="receipt-verdict"><span class="badge ${vCls}">${vText}</span> ${esc(verdictSentence(item))}</p>
+    ${barsHTML(m, m.topShare >= 0.5 ? 'solo' : 'consensus')}
+    <div class="meters">
+      <div class="meter">${gaugeSVG(m.consensus, '#2e7d4f')}<div class="val">${m.consensus}</div><div class="lab">합의도</div></div>
+      <div class="meter">${gaugeSVG(m.bias, '#b3372a')}<div class="val">${m.bias}</div><div class="lab">편향도</div></div>
+      <div class="meter"><div class="val" style="margin-top:34px">${m.support}/6</div><div class="lab">지지 AI</div></div>
+      <div class="meter"><div class="val" style="margin-top:34px">${pct(m.mean)}</div><div class="lab">평균 언급률</div></div>
+    </div>
+    ${alts.length ? `<div class="alts"><strong>여섯 AI가 더 합의한 대안</strong> (${esc(item.cat.name)} 안)
+      <ul>${alts.map(a => `<li><button type="button" class="alt-btn" data-brand="${esc(a.row.name)}">${esc(a.row.name)}</button>
+        합의도 ${a.m.consensus} · 지지 ${a.m.support}/6 · ${a.row.rank}위</li>`).join('')}</ul></div>` : ''}
+    <div class="receipt-actions">
+      <button type="button" class="share-btn" data-share="link" data-brand="${esc(item.row.name)}">영수증 주소 복사</button>
+      <button type="button" class="share-btn" data-share="text" data-brand="${esc(item.row.name)}">영수증 텍스트 복사</button>
+    </div>
+    <p class="receipt-foot">출처: GenRank.com · 합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI들이 같은 말을 하는지만 잽니다.</p>
+  </article>`;
+}
+
+function checkBrand(query) {
+  const q = (query ?? $('#brandInput').value).trim();
+  const box = $('#brandResult');
+  if (!q) { box.hidden = true; return; }
+  const hits = findBrand(q).slice(0, 6);
+  box.hidden = false;
+  if (!hits.length) {
+    box.innerHTML = `<p class="empty">수집한 ${DATA.categories.length}개 카테고리 상위 브랜드에서는 못 찾았습니다. 이름 표기가 다를 수 있어요.</p>`;
+    return;
+  }
+  history.replaceState(null, '', '?brand=' + encodeURIComponent(hits[0].row.name));
+  box.innerHTML = receiptHTML(hits[0]) +
+    (hits.length > 1 ? `<p class="hint" style="margin-top:16px">같은 이름이 다른 카테고리에도 있습니다.</p>
+      <div class="solo-list">${hits.slice(1).map(x => cardHTML(x, x.m.topShare >= 0.5 ? 'solo' : 'consensus')).join('')}</div>` : '');
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function compareBrands() {
+  const a = findBrand($('#cmpA').value)[0], b = findBrand($('#cmpB').value)[0];
+  const box = $('#cmpResult');
+  box.hidden = false;
+  if (!a || !b) {
+    box.innerHTML = `<p class="empty">${!a ? 'A' : 'B'} 브랜드를 수집한 카테고리에서 못 찾았습니다. 표기를 확인해 주세요.</p>`;
+    return;
+  }
+  history.replaceState(null, '', `?a=${encodeURIComponent(a.row.name)}&b=${encodeURIComponent(b.row.name)}`);
+  const line = (label, va, vb, unit = '') => {
+    const win = va === vb ? '' : (va > vb ? 'a' : 'b');
+    return `<tr><th>${label}</th><td class="${win === 'a' ? 'win' : ''}">${va}${unit}</td><td class="${win === 'b' ? 'win' : ''}">${vb}${unit}</td></tr>`;
+  };
+  const score = x => x.m.consensus + x.m.support * 10 - x.m.bias / 2;
+  const winner = score(a) === score(b) ? null : (score(a) > score(b) ? a : b);
+  box.innerHTML = `<article class="receipt">
+    <div class="receipt-head"><span>두 브랜드 비교 영수증</span><span>${DATA.window.from_week} ~ ${DATA.window.to_week}</span></div>
+    <div class="table-scroll"><table class="corr cmp-table">
+      <tr><th></th><th>${esc(a.row.name)}<br><small>${esc(a.cat.name)} ${a.row.rank}위 · ${verdict(a.m)[0]}</small></th>
+      <th>${esc(b.row.name)}<br><small>${esc(b.cat.name)} ${b.row.rank}위 · ${verdict(b.m)[0]}</small></th></tr>
+      ${line('합의도', a.m.consensus, b.m.consensus)}
+      ${line('지지 AI', a.m.support, b.m.support, '/6')}
+      ${line('평균 언급률', Math.round(a.m.mean * 100), Math.round(b.m.mean * 100), '%')}
+      <tr><th>편향도 (낮을수록 고름)</th><td class="${a.m.bias < b.m.bias ? 'win' : ''}">${a.m.bias}</td><td class="${b.m.bias < a.m.bias ? 'win' : ''}">${b.m.bias}</td></tr>
+      ${MODELS.map((model, i) => `<tr><th>${esc(model.name)} 언급률</th><td>${pct(a.m.rates[i])}</td><td>${pct(b.m.rates[i])}</td></tr>`).join('')}
+    </table></div>
+    <p class="receipt-verdict">${winner
+      ? `<strong>${esc(winner.row.name)}</strong> 쪽이 여섯 AI 사이에서 더 고르게 지지받습니다. 그래도 품질 보증은 아닙니다.`
+      : '두 브랜드의 지지 양상이 비슷합니다.'}</p>
+    <div class="receipt-actions">
+      <button type="button" class="share-btn" data-share="cmp-link">비교 주소 복사</button>
+      <button type="button" class="share-btn" data-share="cmp-text" data-a="${esc(a.row.name)}" data-b="${esc(b.row.name)}">비교 텍스트 복사</button>
+    </div>
+    <p class="receipt-foot">출처: GenRank.com · <a href="${esc(a.cat.url)}" target="_blank" rel="noopener">${esc(a.cat.name)} 원본</a> · <a href="${esc(b.cat.url)}" target="_blank" rel="noopener">${esc(b.cat.name)} 원본</a></p>
+  </article>`;
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+document.addEventListener('click', e => {
+  const alt = e.target.closest('.alt-btn');
+  if (alt) { $('#brandInput').value = alt.dataset.brand; checkBrand(alt.dataset.brand); return; }
+  const btn = e.target.closest('.share-btn');
+  if (!btn || !DATA) return;
+  const kind = btn.dataset.share;
+  if (kind === 'link') copyText(`${location.origin}${location.pathname}?brand=${encodeURIComponent(btn.dataset.brand)}`, btn);
+  if (kind === 'text') { const item = findBrand(btn.dataset.brand)[0]; if (item) copyText(receiptText(item), btn); }
+  if (kind === 'cmp-link') copyText(location.href, btn);
+  if (kind === 'cmp-text') {
+    const a = findBrand(btn.dataset.a)[0], b = findBrand(btn.dataset.b)[0];
+    if (a && b) copyText(`[두 브랜드 비교] ${a.row.name} vs ${b.row.name}\n합의도 ${a.m.consensus} vs ${b.m.consensus} · 지지 AI ${a.m.support}/6 vs ${b.m.support}/6 · 편향도 ${a.m.bias} vs ${b.m.bias}\n측정 ${DATA.window.from_week}~${DATA.window.to_week} · 출처: GenRank.com\n${location.href}`, btn);
+  }
+});
+
+function render() {
+  const w = DATA.window;
+  $('#metaLine').textContent =
+    `측정 구간 ${w.from_week} ~ ${w.to_week} (최근 4주) · 카테고리 ${DATA.categories.length}개 · 브랜드 ${ALL.length}개 · 방법론 v${DATA.methodology}`;
+  $('#footMeta').textContent = `수집: ${new Date(DATA.collectedAt).toLocaleString('ko-KR')} · AI 패널: ${MODELS.map(m => m.name).join(', ')}`;
+
+  const solo = ALL.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8)
+    .sort((a, b) => b.m.topShare - a.m.topShare);
+  const consensus = ALL.filter(x => x.m.consensus >= 80 && x.m.support === 6 && Math.min(...x.m.rates) >= 0.3)
+    .sort((a, b) => b.m.mean - a.m.mean);
+  const avgConsensus = Math.round(ALL.reduce((a, x) => a + x.m.consensus, 0) / ALL.length);
+
+  $('#gauges').innerHTML = [
+    [avgConsensus, '전체 평균 합의도', '#c47b12'],
+    [solo.length, '한 AI만 미는 브랜드', '#b3372a'],
+    [consensus.length, '여섯 AI 합의 브랜드', '#2e7d4f'],
+    [DATA.categories.length, '잰 카테고리', '#1c1a15'],
+  ].map(([v, lab, color]) => `<div class="gauge"><div class="num">${v}</div>${gaugeSVG(v, color)}<div class="lab">${lab}</div></div>`).join('');
+
+  $('#soloList').innerHTML = solo.slice(0, 9).map(x => cardHTML(x, 'solo')).join('') ||
+    '<p class="empty">조건에 맞는 브랜드가 없습니다.</p>';
+  $('#consensusList').innerHTML = consensus.slice(0, 9).map(x => cardHTML(x, 'consensus')).join('') ||
+    '<p class="empty">조건에 맞는 브랜드가 없습니다.</p>';
+
+  const series = MODELS.map((_, i) => ALL.map(x => x.m.rates[i]));
+  let table = '<tr><th></th>' + MODELS.map(m => `<th>${esc(m.name)}</th>`).join('') + '</tr>';
+  MODELS.forEach((m, i) => {
+    table += `<tr><th>${esc(m.name)}</th>` + MODELS.map((_, j) => {
+      if (i === j) return '<td>—</td>';
+      const c = corr(series[i], series[j]);
+      const bg = c >= 0.7 ? '#dcead9' : c >= 0.45 ? '#f3e8c8' : '#f2d7d2';
+      return `<td style="background:${bg}">${c.toFixed(2)}</td>`;
+    }).join('') + '</tr>';
+  });
+  $('#corrTable').innerHTML = table;
+
+  $('#modelCards').innerHTML = MODELS.map((model, i) => {
+    const avgRate = series[i].reduce((a, b) => a + b, 0) / series[i].length;
+    const soloPush = ALL.filter(x => x.m.topIdx === i && x.m.topShare >= 0.5 && x.m.totalM >= 8).length;
+    const others = MODELS.map((_, j) => j).filter(j => j !== i);
+    const closest = others.reduce((best, j) => corr(series[i], series[j]) > corr(series[i], series[best]) ? j : best, others[0]);
+    return `<article class="solo"><div class="name">${esc(model.name)}</div>
+      <div class="cat">${esc(model.provider)} · 패널 가중치 ${model.weight}</div>
+      <div class="verdict">평균 언급률 <strong>${pct(avgRate)}</strong> · 혼자 미는 브랜드 <strong>${soloPush}개</strong><br>
+      가장 닮은 AI: <strong>${esc(MODELS[closest].name)}</strong> (상관 ${corr(series[i], series[closest]).toFixed(2)})</div></article>`;
+  }).join('');
+
+  const sel = $('#catSelect');
+  const fromHash = decodeURIComponent(location.hash.replace('#/c/', ''));
+  if (DATA.categories.some(c => c.key === fromHash)) sel.value = fromHash;
+  renderCategory();
+  sel.addEventListener('change', () => { location.hash = '/c/' + encodeURIComponent(sel.value); renderCategory(); });
+  $('#sortSelect').addEventListener('change', renderCategory);
+
+  const params = new URLSearchParams(location.search);
+  if (params.get('brand')) { $('#brandInput').value = params.get('brand'); checkBrand(params.get('brand')); }
+  if (params.get('a') && params.get('b')) {
+    $('#cmpA').value = params.get('a'); $('#cmpB').value = params.get('b'); compareBrands();
+  }
+}
+
+function renderCategory() {
+  const key = $('#catSelect').value;
+  const cat = DATA.categories.find(c => c.key === key);
+  if (!cat) return;
+  const sort = $('#sortSelect').value;
+  let items = ALL.filter(x => x.cat.key === key);
+  if (sort === 'consensus') items = [...items].sort((a, b) => b.m.consensus - a.m.consensus);
+  if (sort === 'bias') items = [...items].sort((a, b) => b.m.bias - a.m.bias);
+  const catConsensus = Math.round(items.reduce((a, x) => a + x.m.consensus, 0) / items.length);
+  $('#catMeta').innerHTML =
+    `${esc(cat.name)} · 질문 ${cat.questions}개 · 브랜드 ${cat.brands}개 중 상위 ${items.length}개 · 이 카테고리 평균 합의도 ${catConsensus} · ` +
+    `<a href="c/${esc(cat.key)}/">이 카테고리 개별 페이지</a> · ` +
+    `<a href="${esc(cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a> · 측정 ${DATA.window.from_week}~${DATA.window.to_week}`;
+  $('#catRows').innerHTML = items.map(x => {
+    const m = x.m, [vText, vCls] = verdict(m);
+    return `<article class="brand-row">
+      <div class="head"><span class="name">${x.row.rank}위 ${esc(x.row.name)}</span>
+      <span class="badge ${vCls}">${vText}</span></div>
+      ${barsHTML(m)}
+      <div class="meters">
+        <div class="meter">${gaugeSVG(m.consensus, '#2e7d4f')}<div class="val">${m.consensus}</div><div class="lab">합의도</div></div>
+        <div class="meter">${gaugeSVG(m.bias, '#b3372a')}<div class="val">${m.bias}</div><div class="lab">편향도</div></div>
+        <div class="meter"><div class="val" style="margin-top:34px">${m.support}/6</div><div class="lab">지지 AI</div></div>
+        <div class="meter"><div class="val" style="margin-top:34px">${pct(m.mean)}</div><div class="lab">평균 언급률</div></div>
+      </div></article>`;
+  }).join('');
+}
+
+$('#brandBtn').addEventListener('click', () => checkBrand());
+$('#brandInput').addEventListener('keydown', e => { if (e.key === 'Enter') checkBrand(); });
+$('#cmpBtn').addEventListener('click', compareBrands);
+[$('#cmpA'), $('#cmpB')].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') compareBrands(); }));
+
+fetch('data/data.json')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(d => {
+    DATA = d; MODELS = d.models;
+    ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
+    render();
+  })
+  .catch(() => { /* 정적 본문은 이미 HTML에 있으므로 그대로 둔다 */ });

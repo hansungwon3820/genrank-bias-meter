@@ -60,3 +60,32 @@ table.corr th{font-family:inherit;font-weight:600;background:#f1ead9}
 a{color:var(--red)}
 .empty{color:var(--muted);padding:14px 0}
 @media(max-width:560px){.method dl{grid-template-columns:1fr}.bar-row{grid-template-columns:96px 1fr 40px}}
+
+/* 구매 전 검증 영수증 / 비교 / 카테고리 색인 */
+.compare-row{max-width:720px;align-items:center}
+.compare-row input{min-width:0}
+.compare-row .vs{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--muted)}
+.receipt{background:var(--panel);border:2px solid var(--ink);padding:20px;max-width:720px;box-shadow:6px 6px 0 #e3d9c3}
+.receipt-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.1em;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:10px}
+.receipt-name{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:12px 0 2px}
+.receipt .cat{color:var(--muted);font-size:13px}
+.receipt-verdict{font-size:16px;margin:14px 0}
+.alts{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px;font-size:14px}
+.alts ul{margin:8px 0 0;padding-left:18px}
+.alts li{margin:4px 0}
+.alt-btn{font:inherit;font-weight:700;background:none;border:none;border-bottom:2px solid var(--green);color:var(--green);cursor:pointer;padding:0}
+.receipt-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.share-btn{padding:10px 16px;font-size:14px;font-weight:700;background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:4px;cursor:pointer}
+.share-btn:hover{background:var(--red);border-color:var(--red)}
+.receipt-foot{color:var(--muted);font-size:13px;border-top:1px dashed var(--line);padding-top:10px;margin:16px 0 0}
+.cmp-table{min-width:520px;width:100%}
+.cmp-table td.win{background:#dcead9;font-weight:700}
+.cat-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 28px;margin-top:28px}
+.cat-group h3{font-size:15px;margin:14px 0 6px}
+.cat-group ul{list-style:none;margin:0;padding:0}
+.cat-group li{padding:3px 0;border-bottom:1px dotted var(--line);font-size:14px}
+.cat-avg{color:var(--muted);font-size:12px;font-family:ui-monospace,Menlo,monospace}
+.cat-table{min-width:760px;width:100%}
+.cat-table .bname{text-align:left;font-weight:700;font-family:inherit}
+.cat-table .rates{color:var(--muted);font-size:12px;white-space:nowrap}
+.kicker a{color:inherit}

@@ -91,6 +91,6 @@ const out = {
   models,
   categories: categories.filter(c => c.rows.length >= 3),
 };
-mkdirSync(join(root, 'public/data'), { recursive: true });
-writeFileSync(join(root, 'public/data/data.json'), JSON.stringify(out));
+mkdirSync(join(root, 'data'), { recursive: true });
+writeFileSync(join(root, 'data/data.json'), JSON.stringify(out));
 console.log(`완료: 카테고리 ${out.categories.length}개, API 호출 ${calls}건, window=${JSON.stringify(windowInfo)}`);

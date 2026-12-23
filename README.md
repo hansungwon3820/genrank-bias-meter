@@ -8,7 +8,9 @@ GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.
 
 ## 무엇을 보여주나
 
-- **브랜드 검사**: 브랜드 이름을 넣으면 AI별 언급률과 판정(한 AI만 밉니다 / 여섯 AI 합의 등)을 보여줍니다.
+- **구매 전 검증 영수증**: AI가 추천한 브랜드를 사기 전에 검사하면 판정 한 줄, AI별 언급률, 합의도·편향도, 측정 구간, 출처를 영수증 카드로 찍어줍니다. 영수증 주소(?brand=브랜드)와 텍스트를 복사해 공유할 수 있고, 같은 카테고리에서 여섯 AI가 더 합의한 대안 3개와 GenRank.com 원본 링크를 함께 보여줍니다.
+- **두 브랜드 비교**: 후보 A vs B의 합의도·지지 AI·편향도·AI별 언급률을 맞붙인 비교 영수증(?a=&b= 주소 공유 가능).
+- **카테고리 개별 페이지**: 72개 카테고리마다 /c/{key}/ 정적 페이지(제목·설명·상위 브랜드 표가 HTML에 포함)가 있어 검색으로 바로 들어올 수 있습니다. 루트 index.html도 본문이 정적으로 박혀 있고 og:image·canonical·sitemap.xml·robots.txt를 갖췄습니다.
 - **한 AI만 미는 브랜드**: 전체 언급의 절반 이상이 한 AI에서 나온 브랜드 목록.
 - **여섯 AI가 합의한 브랜드**: 합의도 80 이상, 여섯 AI 모두 언급률 30% 이상인 브랜드 목록.
 - **AI끼리 얼마나 닮았나**: AI 쌍별 언급률 상관계수 표와 AI별 성향(평균 언급률, 혼자 미는 브랜드 수, 가장 닮은 AI).
@@ -31,7 +33,7 @@ GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.
 - `GET /categories?language=ko&limit=1000` — 카테고리 목록
 - `GET /categories/{key}/matrix?language=ko&limit=20` — 카테고리 상위 브랜드의 AI별 mentions/trials
 
-데이터는 빌드 시점에 수집해 `public/data/data.json`으로 저장합니다.
+데이터는 빌드 시점에 수집해 `data/data.json`으로 저장합니다.
 API 키는 수집 스크립트만 `.env`에서 읽고, 프론트엔드와 저장소에는 들어가지 않습니다.
 새 주 측정이 나오면 수집 스크립트를 다시 돌려 갱신합니다.
 
@@ -42,21 +44,29 @@ API 키는 수집 스크립트만 `.env`에서 읽고, 프론트엔드와 저장
 cp .env.example .env   # 키 입력
 node scripts/collect.mjs
 
-# 2) 정적 서버
-cd public && python3 -m http.server 8000
+# 2) 정적 페이지 생성 (루트 본문 + 카테고리 72개 페이지 + sitemap/robots)
+node scripts/build.mjs
+python3 scripts/make-og.py   # og.png 재생성 (선택)
+
+# 3) 정적 서버
+python3 -m http.server 8000
 # http://localhost:8000
 ```
 
-배포는 `public/` 폴더를 그대로 정적 호스팅(GitHub Pages, Netlify, Vercel 등)에 올리면 됩니다.
+배포는 저장소 루트를 그대로 정적 호스팅(GitHub Pages 등)에 올리면 됩니다.
+배포 주소: https://hansungwon3820.github.io/genrank-bias-meter/
 
 ## 구조
 
 ```
-scripts/collect.mjs   API 수집 → public/data/data.json
-public/index.html     화면 구조, 메타 태그
-public/style.css      계기판 디자인
-public/app.js         지표 계산, 렌더링, 브랜드 검사
-public/data/data.json 수집된 데이터 (키 없음)
+scripts/collect.mjs   API 수집 → data/data.json
+scripts/build.mjs     정적 빌드 → index.html, c/{key}/ 72개, sitemap.xml, robots.txt
+scripts/make-og.py    og.png 생성
+index.html            본문 포함 정적 페이지 (build.mjs 생성)
+c/{key}/index.html    카테고리 개별 페이지 (build.mjs 생성)
+style.css             계기판·영수증 디자인
+app.js                지표 계산, 영수증·비교·공유, 렌더링
+data/data.json        수집된 데이터 (키 없음)
 ```
 
 ## AI 도구 사용 명시
