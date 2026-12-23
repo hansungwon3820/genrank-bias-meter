@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://hansungwon3820.github.io/genrank-bias-meter/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AI 추천 편향 계기판","url":"https://hansungwon3820.github.io/genrank-bias-meter/","applicationCategory":"UtilitiesApplication","description":"AI가 추천한 브랜드, 사기 전에 10초 검사. 여섯 AI(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)의 브랜드 추천 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 72개·브랜드 1440개, 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개. 출처: GenRank.com","inLanguage":"ko","creator":{"@type":"Person","name":"한승원"},"featureList":["구매 전 검증 영수증","한 AI를 빼는 반사실 검사","AI별 교차 확인율","출처 한 우물 지수","순위 흔들림 검증","독립 목소리 검사(네 가족·실효 AI 수)"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AI 추천 편향 계기판","url":"https://hansungwon3820.github.io/genrank-bias-meter/","applicationCategory":"UtilitiesApplication","description":"AI가 추천한 브랜드, 사기 전에 10초 검사. 여섯 AI(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)의 브랜드 추천 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 72개·브랜드 1440개, 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개. 출처: GenRank.com","inLanguage":"ko","creator":{"@type":"Person","name":"한승원"},"featureList":["구매 전 검증 영수증","한 AI를 빼는 반사실 검사","AI별 교차 확인율","출처 한 우물 지수","순위 흔들림 검증","독립 목소리 검사(네 가족·실효 AI 수)","1위 착시 분석","같은 브랜드 다른 판정","동반자 그늘 지수"]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"AI 추천 편향 계기판은 무엇을 검사하나요?","acceptedAnswer":{"@type":"Answer","text":"여섯 AI가 같은 브랜드를 고르게 미는지, 한 AI만 미는지를 GenRank.com API 데이터로 검사해 구매 전 검증 영수증으로 보여줍니다."}},{"@type":"Question","name":"합의도가 높으면 좋은 제품인가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 합의도는 AI들이 같은 말을 하는 정도만 재며 품질이나 판매 순위를 뜻하지 않습니다."}},{"@type":"Question","name":"무너짐 지수는 무엇인가요?","acceptedAnswer":{"@type":"Answer","text":"가장 많이 민 AI 한 곳을 뺐을 때 나머지 다섯 AI의 평균 언급률이 얼마나 줄어드는지를 나타내는 반사실 검사입니다."}}]}</script>
 </head>
 <body>
@@ -29,7 +29,7 @@
 </header>
 
 <nav class="wrap quicknav" aria-label="바로가기">
-  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#families">독립 목소리</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
+  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#families">독립 목소리</a><a href="#rank-illusion">1위 착시</a><a href="#context">맥락 의존성</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
 </nav>
 <main class="wrap">
   <section class="checker" id="checker" aria-label="브랜드 검사">
@@ -369,6 +369,38 @@
     </div>
   </section>
 
+  <section id="rank-illusion" aria-label="1위 착시 분석">
+    <div class="sec-head">
+      <h2>1위라고 여섯 AI가 합의한 건 아닙니다</h2>
+      <p>카테고리 1위 72개 중 지지 AI가 5곳에 못 미치는 브랜드가 22개입니다 (예: 아주 작은 습관의 힘 — 도서 및 문학 1위, 지지 0/6; 이케아 — 홈 및 리빙 1위, 지지 0/6; 서울아산병원 — 의료 서비스 1위, 지지 3/6). 순위는 언급 총량에 가깝고, 합의는 AI들 사이의 고름이라 서로 다른 질문에 답합니다. "AI가 1위로 추천했다"와 "여섯 AI가 다 민다"를 같은 말로 듣지 마세요.</p>
+      <div class="table-scroll"><table class="corr">
+        <tr><th>순위 구간</th><th>브랜드</th><th>평균 합의도</th><th>지지 5곳 이상 비율</th><th>평균 실효 AI 수</th></tr>
+        <tr><th>1위</th><td>72개</td><td>66</td><td>69%</td><td>5.6곳</td></tr>
+<tr><th>2~5위</th><td>288개</td><td>57</td><td>63%</td><td>5.4곳</td></tr>
+<tr><th>6~10위</th><td>360개</td><td>44</td><td>41%</td><td>5.1곳</td></tr>
+<tr><th>11~20위</th><td>720개</td><td>28</td><td>14%</td><td>4.5곳</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">영수증에는 순위와 별도로 합의도의 전체 백분위와 카테고리 안 버팀 점수 백분위를 함께 찍습니다.</p>
+    </div>
+  </section>
+
+  <section id="context" aria-label="같은 브랜드 다른 판정">
+    <div class="sec-head">
+      <h2>같은 브랜드도, 묻는 맥락이 바뀌면 판정이 바뀝니다</h2>
+      <p>전체 1,440개 중 71개 이름은 두 개 이상 카테고리에 등장합니다. 그중 16개는 카테고리 사이 합의도 차이가 50 이상 벌어집니다. 브랜드 자체가 아니라 "어떤 질문에 답하다 나온 이름인가"가 판정을 정한다는 뜻입니다.</p>
+      <div class="table-scroll"><table class="corr">
+        <tr><th>브랜드</th><th>카테고리별 합의도</th><th>차이</th></tr>
+        <tr><th><a href="?brand=Python">Python</a></th><td>학습 및 스킬 개발 100 · 언어 0</td><td>100</td></tr>
+<tr><th><a href="?brand=%EC%BF%A0%ED%8C%A1">쿠팡</a></th><td>이커머스 및 쇼핑 92 · 브랜드 0</td><td>92</td></tr>
+<tr><th><a href="?brand=%ED%8C%8C%ED%8C%8C%EA%B3%A0">파파고</a></th><td>언어 0 · 라이프스타일 및 유틸리티 83</td><td>83</td></tr>
+<tr><th><a href="?brand=LG%EC%A0%84%EC%9E%90">LG전자</a></th><td>홈 및 리빙 62 · 홈 서비스 30 · 브랜드 0 · 전자기기 및 가젯 80</td><td>80</td></tr>
+<tr><th><a href="?brand=%EC%BD%94%EC%97%91%EC%8A%A4%20%EC%95%84%EC%BF%A0%EC%95%84%EB%A6%AC%EC%9B%80">코엑스 아쿠아리움</a></th><td>엔터테인먼트 시설 75 · 관광 명소 0</td><td>75</td></tr>
+<tr><th><a href="?brand=Taylor%20Swift">Taylor Swift</a></th><td>음악 아티스트 74 · 엔터테인먼트 및 유명인 0 · 팝 아티스트 67</td><td>74</td></tr>
+      </table></div>
+      <p>비슷한 착시가 동시언급에도 있습니다. <strong>동반자 그늘 지수</strong>는 브랜드가 나온 답변 중 가장 자주 같이 나온 파트너도 함께 나온 비율인데, 1,431개 중 457개 브랜드가 90 이상입니다. 거의 항상 더 큰 이름 옆에 끼어 등장하는 이름은, 단독 추천이 아니라 목록의 빈칸일 수 있습니다. 영수증에서 이 지수를 같이 확인하세요.</p>
+    </div>
+  </section>
+
   <section id="fields" aria-label="분야별 합의 지도">
     <div class="sec-head">
       <h2>어느 분야에서 AI들이 가장 갈리나</h2>
@@ -456,6 +488,8 @@
       <dt>가족 합의도·가족 지지</dt><dd>여섯 화면을 제공자 네 가족(Google·Naver·OpenAI·Anthropic)으로 접어 다시 잰 합의도와, 가족 평균 언급률 10% 이상인 가족 수(/4)입니다. 같은 회사의 두 화면이 같은 말을 하는 것을 독립된 합의로 세지 않기 위한 값입니다.</dd>
       <dt>실효 AI 수</dt><dd>언급 비중 허핀달 지수의 역수입니다. 여섯 AI가 똑같이 밀면 6.0, 한 AI가 전부 밀면 1.0입니다. "몇 곳만큼의 목소리에 기대는 추천인가"를 한 숫자로 보여줍니다.</dd>
       <dt>패널 가중 언급률</dt><dd>GenRank.com이 공개한 AI별 패널 가중치(models API)를 반영한 평균 언급률입니다. 단순 평균과 크게 다르면 가중치가 큰 AI 쪽으로 쏠린 추천입니다.</dd>
+      <dt>동반자 그늘 지수</dt><dd>브랜드가 등장한 답변 중 동시언급 1위 파트너도 함께 등장한 비율(graph API)입니다. 90 이상이면 거의 항상 다른 이름 옆에 끼어 나오는 브랜드라 단독 추천인지 구분해야 합니다.</dd>
+      <dt>백분위</dt><dd>합의도가 전체 브랜드 중, 버팀 점수가 같은 카테고리 안에서 어느 위치인지입니다. 순위(언급 총량)와 합의(고름)가 다르다는 것을 보여줍니다.</dd>
       <dt>교차 확인율</dt><dd>특정 AI가 언급률 10% 이상으로 민 브랜드 중 다른 AI 3곳 이상도 지지한 비율입니다. 어느 AI에서 본 추천인지에 따라 의심 정도를 달리하기 위한 값입니다.</dd>
       <dt>한 우물 지수</dt><dd>카테고리 상위 출처 인용 중 1위 도메인의 비중입니다. 50 이상이면 여섯 AI의 합의가 같은 출처에서 왔을 가능성을 함께 봐야 합니다.</dd>
       <dt>증거량</dt><dd>영수증에는 언급 횟수, 답변 횟수, 통합 언급률의 Wilson 95% 구간을 함께 표시합니다. 구간이 넓으면 표본이 적어 판정을 덜 단정해야 합니다.</dd>

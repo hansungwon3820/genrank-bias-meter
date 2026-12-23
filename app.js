@@ -262,6 +262,14 @@ function receiptHTML(item, seenIdx = -1) {
       return others.length ? `<div class="alts"><strong>다른 카테고리에서도 검사됨</strong><ul>${others.map(o => `<li>${esc(o.cat.name)} ${o.row.rank}위 · 합의도 ${o.m.consensus} · ${verdict(o.m)[0]}</li>`).join('')}</ul></div>` : ''; })()}
     ${item.cat.questionTexts?.length ? `<div class="alts"><strong>어떤 질문에 답하다 나온 추천인가</strong> (${esc(item.cat.name)} 질문 ${item.cat.questions}개 중)
       <ul>${item.cat.questionTexts.slice(0,4).map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
+    ${(() => { const pctile = (arr, v) => Math.round(100 * arr.filter(x => x <= v).length / arr.length);
+      const overall = pctile(ALL.map(x => x.m.consensus), m.consensus);
+      const inCat = pctile(ALL.filter(x => x.cat.key === item.cat.key).map(x => x.m.robustScore), m.robustScore);
+      return `<p class="rank-move">상대 위치: 합의도 ${m.consensus}은 전체 ${ALL.length.toLocaleString()}개 브랜드 중 상위 ${100 - overall}% 수준이고, 버팀 점수 ${m.robustScore}은 ${esc(item.cat.name)} 안에서 상위 ${100 - inCat}% 수준입니다. 순위 ${item.row.rank}위와 합의 순위는 다를 수 있습니다.</p>`; })()}
+    ${(() => { const top = item.row.partners?.[0];
+      if (!top || !item.row.answers) return '';
+      const shadow = top.answers / item.row.answers;
+      return `<p class="rank-move">동반자 그늘 지수 <strong>${Math.round(shadow * 100)}</strong>: 이 브랜드가 나온 답변 ${item.row.answers}개 중 ${top.answers}개에 ${esc(top.name)}도 같이 나왔습니다.${shadow >= 0.9 ? ' 거의 항상 더 큰 이름 옆에 끼어 등장합니다. 단독으로 미는 추천인지, 목록의 빈칸을 채우는 이름인지 구분하세요.' : ''}</p>`; })()}
     ${item.row.partners?.length ? `<div class="alts"><strong>같이 언급되는 브랜드</strong> (같은 답변에 함께 나온 횟수, graph API)
       <ul>${item.row.partners.map(p => `<li><button type="button" class="alt-btn" data-brand="${esc(p.name)}">${esc(p.name)}</button> ${p.answers}개 답변에서 동시 언급</li>`).join('')}</ul></div>` : ''}
     ${(() => { const sc = sourceConcentration(item.cat); return sc ? `<div class="alts"><strong>근거 출처 한 우물 지수 ${Math.round(sc.share * 100)}</strong> (citations API, ${esc(item.cat.citations.weekStart)} 주)

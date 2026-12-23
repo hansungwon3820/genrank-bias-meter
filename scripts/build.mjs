@@ -162,6 +162,25 @@ const effSorted = ALL.map(x => x.m.effectiveAIs).sort((a, b) => a - b);
 const effMedian = effSorted[Math.floor(effSorted.length / 2)];
 const effUnder3 = ALL.filter(x => x.m.effectiveAIs < 3).length;
 const famSupportDist = [0,1,2,3,4].map(k => ALL.filter(x => x.m.familySupport === k).length);
+// 1위 착시: 순위와 합의는 다르다. 순위 구간별 합의도·지지를 실측한다.
+const rankBands = [[1,1],[2,5],[6,10],[11,20]].map(([lo,hi]) => {
+  const items = ALL.filter(x => x.row.rank >= lo && x.row.rank <= hi);
+  return { label: lo === hi ? `${lo}위` : `${lo}~${hi}위`, n: items.length,
+    cons: avg(items.map(x => x.m.consensus)), sup5: items.filter(x => x.m.support >= 5).length / items.length,
+    eff: avg(items.map(x => x.m.effectiveAIs)) };
+});
+const rank1Weak = ALL.filter(x => x.row.rank === 1 && x.m.support < 5);
+// 맥락 의존성: 같은 이름이 카테고리마다 다른 판정을 받는 정도.
+const byName = new Map();
+for (const x of ALL) { if (!byName.has(x.row.name)) byName.set(x.row.name, []); byName.get(x.row.name).push(x); }
+const dupBrands = [...byName.entries()].filter(([, v]) => v.length > 1)
+  .map(([name, v]) => ({ name, v, spread: Math.max(...v.map(x => x.m.consensus)) - Math.min(...v.map(x => x.m.consensus)) }))
+  .sort((a, b) => b.spread - a.spread);
+const dupSpread50 = dupBrands.filter(x => x.spread >= 50).length;
+// 동반자 그늘: 동시언급 1위 파트너와 같이 나온 답변 비율.
+const shadowRows = ALL.filter(x => x.row.partners?.length && x.row.answers)
+  .map(x => ({ x, shadow: x.row.partners[0].answers / x.row.answers }));
+const shadow90 = shadowRows.filter(r => r.shadow >= 0.9).length;
 const sourceConcentrations = DATA.categories.map(cat => {
   const domains = cat.citations?.domains || [];
   const total = domains.reduce((a, d) => a + d.responses, 0);
@@ -261,7 +280,7 @@ const indexHTML = `<!doctype html>
   name: 'AI 추천 편향 계기판', url: BASE, applicationCategory: 'UtilitiesApplication',
   description: desc, inLanguage: 'ko',
   creator: { '@type': 'Person', name: '한승원' },
-  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)'],
+  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -288,7 +307,7 @@ const indexHTML = `<!doctype html>
 </header>
 
 <nav class="wrap quicknav" aria-label="바로가기">
-  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#families">독립 목소리</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
+  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#families">독립 목소리</a><a href="#rank-illusion">1위 착시</a><a href="#context">맥락 의존성</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
 </nav>
 <main class="wrap">
   <section class="checker" id="checker" aria-label="브랜드 검사">
@@ -457,6 +476,30 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
     </div>
   </section>
 
+  <section id="rank-illusion" aria-label="1위 착시 분석">
+    <div class="sec-head">
+      <h2>1위라고 여섯 AI가 합의한 건 아닙니다</h2>
+      <p>카테고리 1위 ${rankBands[0].n}개 중 지지 AI가 5곳에 못 미치는 브랜드가 ${rank1Weak.length}개입니다${rank1Weak.length ? ` (예: ${rank1Weak.slice(0,3).map(x=>`${esc(x.row.name)} — ${esc(x.cat.name)} 1위, 지지 ${x.m.support}/6`).join('; ')})` : ''}. 순위는 언급 총량에 가깝고, 합의는 AI들 사이의 고름이라 서로 다른 질문에 답합니다. "AI가 1위로 추천했다"와 "여섯 AI가 다 민다"를 같은 말로 듣지 마세요.</p>
+      <div class="table-scroll"><table class="corr">
+        <tr><th>순위 구간</th><th>브랜드</th><th>평균 합의도</th><th>지지 5곳 이상 비율</th><th>평균 실효 AI 수</th></tr>
+        ${rankBands.map(b=>`<tr><th>${b.label}</th><td>${b.n}개</td><td>${b.cons.toFixed(0)}</td><td>${Math.round(b.sup5*100)}%</td><td>${b.eff.toFixed(1)}곳</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">영수증에는 순위와 별도로 합의도의 전체 백분위와 카테고리 안 버팀 점수 백분위를 함께 찍습니다.</p>
+    </div>
+  </section>
+
+  <section id="context" aria-label="같은 브랜드 다른 판정">
+    <div class="sec-head">
+      <h2>같은 브랜드도, 묻는 맥락이 바뀌면 판정이 바뀝니다</h2>
+      <p>전체 ${ALL.length.toLocaleString()}개 중 ${dupBrands.length}개 이름은 두 개 이상 카테고리에 등장합니다. 그중 ${dupSpread50}개는 카테고리 사이 합의도 차이가 50 이상 벌어집니다. 브랜드 자체가 아니라 "어떤 질문에 답하다 나온 이름인가"가 판정을 정한다는 뜻입니다.</p>
+      <div class="table-scroll"><table class="corr">
+        <tr><th>브랜드</th><th>카테고리별 합의도</th><th>차이</th></tr>
+        ${dupBrands.slice(0,6).map(d=>`<tr><th><a href="?brand=${encodeURIComponent(d.name)}">${esc(d.name)}</a></th><td>${d.v.map(x=>`${esc(x.cat.name)} ${x.m.consensus}`).join(' · ')}</td><td>${d.spread}</td></tr>`).join('\n')}
+      </table></div>
+      <p>비슷한 착시가 동시언급에도 있습니다. <strong>동반자 그늘 지수</strong>는 브랜드가 나온 답변 중 가장 자주 같이 나온 파트너도 함께 나온 비율인데, ${shadowRows.length.toLocaleString()}개 중 ${shadow90}개 브랜드가 90 이상입니다. 거의 항상 더 큰 이름 옆에 끼어 등장하는 이름은, 단독 추천이 아니라 목록의 빈칸일 수 있습니다. 영수증에서 이 지수를 같이 확인하세요.</p>
+    </div>
+  </section>
+
   <section id="fields" aria-label="분야별 합의 지도">
     <div class="sec-head">
       <h2>어느 분야에서 AI들이 가장 갈리나</h2>
@@ -524,6 +567,8 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       <dt>가족 합의도·가족 지지</dt><dd>여섯 화면을 제공자 네 가족(Google·Naver·OpenAI·Anthropic)으로 접어 다시 잰 합의도와, 가족 평균 언급률 10% 이상인 가족 수(/4)입니다. 같은 회사의 두 화면이 같은 말을 하는 것을 독립된 합의로 세지 않기 위한 값입니다.</dd>
       <dt>실효 AI 수</dt><dd>언급 비중 허핀달 지수의 역수입니다. 여섯 AI가 똑같이 밀면 6.0, 한 AI가 전부 밀면 1.0입니다. "몇 곳만큼의 목소리에 기대는 추천인가"를 한 숫자로 보여줍니다.</dd>
       <dt>패널 가중 언급률</dt><dd>GenRank.com이 공개한 AI별 패널 가중치(models API)를 반영한 평균 언급률입니다. 단순 평균과 크게 다르면 가중치가 큰 AI 쪽으로 쏠린 추천입니다.</dd>
+      <dt>동반자 그늘 지수</dt><dd>브랜드가 등장한 답변 중 동시언급 1위 파트너도 함께 등장한 비율(graph API)입니다. 90 이상이면 거의 항상 다른 이름 옆에 끼어 나오는 브랜드라 단독 추천인지 구분해야 합니다.</dd>
+      <dt>백분위</dt><dd>합의도가 전체 브랜드 중, 버팀 점수가 같은 카테고리 안에서 어느 위치인지입니다. 순위(언급 총량)와 합의(고름)가 다르다는 것을 보여줍니다.</dd>
       <dt>교차 확인율</dt><dd>특정 AI가 언급률 10% 이상으로 민 브랜드 중 다른 AI 3곳 이상도 지지한 비율입니다. 어느 AI에서 본 추천인지에 따라 의심 정도를 달리하기 위한 값입니다.</dd>
       <dt>한 우물 지수</dt><dd>카테고리 상위 출처 인용 중 1위 도메인의 비중입니다. 50 이상이면 여섯 AI의 합의가 같은 출처에서 왔을 가능성을 함께 봐야 합니다.</dd>
       <dt>증거량</dt><dd>영수증에는 언급 횟수, 답변 횟수, 통합 언급률의 Wilson 95% 구간을 함께 표시합니다. 구간이 넓으면 표본이 적어 판정을 덜 단정해야 합니다.</dd>
