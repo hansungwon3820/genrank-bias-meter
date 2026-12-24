@@ -71,6 +71,15 @@ function metrics(row) {
     familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean, adjScore };
 }
 
+
+// 상대 지지: 고정 기준선(언급률 10%)은 넓은 카테고리에서 상위 20개 전부
+// 지지 0이 될 수 있어, 카테고리 평균 언급률 이상으로 미는 AI 수를 함께 센다.
+function relativeSupport(item) {
+  const items = ALL.filter(x => x.cat.key === item.cat.key);
+  if (!items.length) return 0;
+  const catMean = items.reduce((a, x) => a + x.m.mean, 0) / items.length;
+  return item.m.rates.filter(r => r >= catMean).length;
+}
 function verdict(m) {
   if (m.topShare >= 0.5 && m.support <= 2) return ['한 AI만 밉니다', 'b-red'];
   if (m.consensus >= 80 && m.support === 6) return ['여섯 AI 합의', 'b-green'];
@@ -784,7 +793,8 @@ function receiptHTML(item, seenIdx = -1) {
       가족 지지 <strong>${m.familySupport}/4</strong>, 가족 합의도 <strong>${m.familyConsensus}</strong>입니다
       (${m.familyNames.map((f, i) => `${esc(f)} ${pct(m.familyRates[i])}`).join(' · ')}).
       언급이 실제로 몇 곳만큼 퍼졌는지를 재는 <strong>실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳</strong>${m.effectiveAIs < 3 ? ' — 여섯 곳 중 세 곳도 안 되는 목소리에 기대고 있습니다.' : ''},
-      패널 가중치를 반영한 언급률은 ${pct(m.weightedMean)}입니다.
+      패널 가중치를 반영한 언급률은 ${pct(m.weightedMean)}로 단순 평균 ${pct(m.mean)}보다 ${m.weightedMean >= m.mean ? '높아, 무거운 AI들이 이 브랜드를 더 밉니다' : '낮아, 무거운 AI들이 이 브랜드를 차갑게 봅니다'}.
+      카테고리 평균 기준 <strong>상대 지지 ${relativeSupport(item)}/6</strong>도 함께 보세요. 고정 기준선 지지 ${m.support}/6과 크게 다르면 카테고리 넓이 때문에 지지 숫자가 왜곡된 경우입니다.
     </div>
     ${(() => { const others = ALL.filter(x => x.row.name === item.row.name && x.cat.key !== item.cat.key);
       return others.length ? `<div class="alts"><strong>다른 카테고리에서도 검사됨</strong><ul>${others.map(o => `<li><button type="button" class="alt-btn" data-brand="${esc(o.row.name)}" data-cat="${esc(o.cat.key)}">${esc(o.cat.name)} ${o.row.rank}위</button> · 합의도 ${o.m.consensus} · ${verdict(o.m)[0]}</li>`).join('')}</ul></div>` : ''; })()}

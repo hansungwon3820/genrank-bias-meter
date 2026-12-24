@@ -31,7 +31,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(code + `
-;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, multiCompareHTML, multiCompareWinner,
+;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner,
   setData(d) { DATA = d; MODELS = d.models;
     ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
     for (const cat of d.categories) {
@@ -76,6 +76,13 @@ for (const item of ALL) {
   const prompt = api.crossCheckPrompt(item.row.name, item.cat);
   assert.ok(prompt.includes(item.row.name) && !prompt.includes('undefined'), `${item.row.name} 교차검증 질문 생성`);
   if (item.cat.questionTexts?.[0]) assert.ok(prompt.includes(item.cat.questionTexts[0]), `${item.row.name} 카테고리 실제 질문 포함`);
+}
+// 상대 지지: 카테고리 평균 언급률 기준 독립 재계산과 전 브랜드 대조
+for (const item of ALL) {
+  const items = ALL.filter(x => x.cat.key === item.cat.key);
+  const catMean = items.reduce((a, x) => a + x.m.mean, 0) / items.length;
+  assert.equal(api.relativeSupport(item), item.m.rates.filter(r => r >= catMean).length,
+    `${item.row.name} 상대 지지`);
 }
 // 후보 3~4개 비교: 같은 카테고리 상위 4개로 표·승자·NaN 없음을 검사한다.
 for (const cat of data.categories) {
