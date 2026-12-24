@@ -827,7 +827,29 @@ const singleTrustRowsV = MODELS.map((model, i) => {
     cons: avgOf(picks.map(x => x.m.consensus)), sup: avgOf(picks.map(x => x.m.support)) };
 });
 
+// 지표 판별력 AUC: build의 평균 순위 방식과 달리 흔들린/안 흔들린
+// 모든 쌍을 직접 세어(이기면 1, 동점이면 0.5) 독립 재계산한다.
+const aucPairwiseV = scoreOf => {
+  const pos = ALL.filter(x => x.row.prevRank != null && Math.abs(x.row.prevRank - x.row.rank) >= 3);
+  const neg = ALL.filter(x => x.row.prevRank != null && Math.abs(x.row.prevRank - x.row.rank) < 3);
+  let wins = 0;
+  for (const p of pos) for (const n of neg)
+    wins += scoreOf(p) > scoreOf(n) ? 1 : scoreOf(p) === scoreOf(n) ? 0.5 : 0;
+  return { auc: wins / (pos.length * neg.length), pos: pos.length, neg: neg.length };
+};
+const aucRowsV = [
+  { label: '버팀 점수 (낮을수록 흔들림)', ...aucPairwiseV(x => -x.m.robustScore) },
+  { label: '무너짐 지수 (높을수록 흔들림)', ...aucPairwiseV(x => x.m.fragility) },
+  { label: '편향도 (높을수록 흔들림)', ...aucPairwiseV(x => x.m.bias) },
+  { label: '평균 언급률 (낮을수록 흔들림)', ...aucPairwiseV(x => -x.m.mean) },
+  { label: '합의도 (낮을수록 흔들림)', ...aucPairwiseV(x => -x.m.consensus) },
+  { label: '지지 AI 수 (적을수록 흔들림)', ...aucPairwiseV(x => -x.m.support) },
+].sort((a, b) => b.auc - a.auc);
+
 for (const [label, needle] of [
+  ['AUC 표본 수', `3계단 이상 흔들린 브랜드 ${aucRowsV[0].pos}개와 그렇지 않은 ${aucRowsV[0].neg.toLocaleString()}개를`],
+  ...aucRowsV.map(r => [`AUC 표 ${r.label} 행`,
+    `<tr><th scope="row">${r.label}</th><td>${r.auc.toFixed(3)}</td><td>+${((r.auc - 0.5) * 100).toFixed(1)}%p</td></tr>`]),
   ...singleTrustRowsV.map(r => [`한 AI만 믿으면 표 ${r.model.name} 행`,
     `<tr><th scope="row">${r.model.name}</th><td>${r.meanRank.toFixed(1)}위</td><td>${r.medianRank}위</td><td>${r.outside5}/${DATA.categories.length}곳</td><td>${r.cons.toFixed(1)}</td><td>${r.sup.toFixed(2)}/6</td></tr>`]),
   ['인용 집중도 상관·절반 비교', `집중도와 카테고리 평균 합의도의 상관은 <strong>${citeConcCorrV.toFixed(2)}</strong>입니다. 집중도가 낮은 절반(카테고리 ${citeConcLowV.length}개)의 평균 합의도는 ${avgOf(citeConcLowV.map(r => r.cons)).toFixed(1)}, 높은 절반(${citeConcHighV.length}개)은 ${avgOf(citeConcHighV.map(r => r.cons)).toFixed(1)}로`],

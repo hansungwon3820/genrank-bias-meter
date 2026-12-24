@@ -186,13 +186,13 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 65개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 66개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
       <ul><li><a href="#checker">브랜드 검사</a></li><li><a href="#paste-audit">AI 답변 붙여넣기 검사</a></li><li><a href="#my-ai">내 AI 프로필</a></li><li><a href="#compare">후보 비교</a></li><li><a href="#overview">전체 조망</a></li><li><a href="#explorer">전체 브랜드 탐색기</a></li><li><a href="#solo-brands">한 AI만 미는 브랜드</a></li><li><a href="#consensus-brands">여섯 AI 합의</a></li><li><a href="#similarity">AI끼리 닮은 정도</a></li><li><a href="#categories">카테고리별 계기판</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-shake"><span class="chapter-no">02</span>흔들림 검증</a>
-      <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li><li><a href="#persistence">순위 지속성</a></li><li><a href="#support-stability">지지와 안정성</a></li><li><a href="#robust-validation">버팀 점수 검증</a></li><li><a href="#move-asymmetry">이동 비대칭</a></li></ul></div>
+      <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li><li><a href="#persistence">순위 지속성</a></li><li><a href="#support-stability">지지와 안정성</a></li><li><a href="#robust-validation">버팀 점수 검증</a></li><li><a href="#auc">지표 판별력 AUC</a></li><li><a href="#move-asymmetry">이동 비대칭</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
       <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#single-trust">한 AI만 믿으면</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#list-length">답변 목록 길이</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li><li><a href="#family-gap">가족 내 갈림</a></li><li><a href="#strong-rec">강한 추천의 희소성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
@@ -706,6 +706,23 @@
 <tr><th scope="row">상위 20% (버팀 80~100)</th><td>288개</td><td>0.51계단</td><td>4%</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">같은 측정 주의 버팀 점수와 지난주 대비 변동을 나란히 본 일관성 검증이라, 버팀 점수가 변동을 일으켰다는 인과나 다음 주 예측으로 읽으면 안 됩니다. 순위권 밖으로 떨어진 브랜드는 이번 주 데이터에 없어 변동 폭이 잘려 보이는 한계도 있습니다.</p>
+    </div>
+  </section>
+
+  <section id="auc" aria-label="지표 판별력 AUC">
+    <div class="sec-head">
+      <h2>버팀 점수는 흔들린 브랜드를 동전 던지기보다 19%p 더 잘 가릅니다 (AUC 0.688)</h2>
+      <p>지난주 순위가 있는 브랜드 1,436개 중 3계단 이상 흔들린 브랜드 276개와 그렇지 않은 1,160개를, 지표 하나로 얼마나 가를 수 있는지 AUC로 쟀습니다. AUC는 흔들린 브랜드와 안 흔들린 브랜드를 무작위로 한 쌍 뽑았을 때 지표가 흔들린 쪽을 더 위험하게 찍을 확률입니다(0.5면 동전 던지기, 1.0이면 완전 분리). 합성 점수인 버팀 점수가 <strong>0.688</strong>으로 가장 높고, 단일 지표 중에서는 무너짐 지수 0.671이 뒤를 잇습니다. 합의도 하나만으로는 0.650이라, 영수증에서 합의도만 보고 판단하면 흔들릴 브랜드를 놓칩니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th scope="col">지표 (흔들릴 방향)</th><th scope="col">AUC</th><th scope="col">동전 던지기(0.5) 대비</th></tr>
+        <tr><th scope="row">버팀 점수 (낮을수록 흔들림)</th><td>0.688</td><td>+18.8%p</td></tr>
+<tr><th scope="row">무너짐 지수 (높을수록 흔들림)</th><td>0.671</td><td>+17.1%p</td></tr>
+<tr><th scope="row">편향도 (높을수록 흔들림)</th><td>0.665</td><td>+16.5%p</td></tr>
+<tr><th scope="row">평균 언급률 (낮을수록 흔들림)</th><td>0.660</td><td>+16.0%p</td></tr>
+<tr><th scope="row">합의도 (낮을수록 흔들림)</th><td>0.650</td><td>+15.0%p</td></tr>
+<tr><th scope="row">지지 AI 수 (적을수록 흔들림)</th><td>0.644</td><td>+14.4%p</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">같은 측정 주의 지표로 지난주 대비 변동을 가른 사후 일관성 검사라, 다음 주 변동을 이 확률로 예측한다는 뜻은 아닙니다. 순위권 밖으로 떨어진 브랜드는 이번 주 데이터에 없어 가장 크게 흔들린 경우가 빠져 있고, 그래서 AUC는 실제보다 낮게 나올 수 있습니다. 그래도 버팀 점수가 단일 지표보다 낫다는 순서 자체는 합성 점수를 쓰는 근거가 됩니다.</p>
     </div>
   </section>
 

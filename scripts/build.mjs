@@ -1519,6 +1519,37 @@ const robustQuintiles = (() => {
 })();
 const robustQ1 = robustQuintiles[0], robustQ5 = robustQuintiles[4];
 
+// 판별력(AUC): 5분위 평균 비교를 넘어, 지표 하나만으로 "3계단 이상
+// 흔들린 브랜드"와 그렇지 않은 브랜드를 얼마나 가르는지 잰다.
+// AUC 0.5는 동전 던지기, 1.0은 완전 분리다. 방향은 흔들릴 쪽이
+// 높은 점수가 되도록 맞췄고(버팀·합의도·지지·평균 언급률은 뒤집음),
+// 동점은 평균 순위로 처리하는 Mann-Whitney 방식으로 계산한다.
+const aucOf = scoreOf => {
+  const pos = withPrev.filter(x => Math.abs(x.move) >= 3);
+  const neg = withPrev.filter(x => Math.abs(x.move) < 3);
+  if (!pos.length || !neg.length) return 0.5;
+  const sorted = [...withPrev].sort((a, b) => scoreOf(a) - scoreOf(b));
+  const rankOf = new Map();
+  for (let i = 0; i < sorted.length;) {
+    let j = i;
+    while (j + 1 < sorted.length && scoreOf(sorted[j + 1]) === scoreOf(sorted[i])) j++;
+    for (let k = i; k <= j; k++) rankOf.set(sorted[k], (i + j) / 2 + 1);
+    i = j + 1;
+  }
+  const rankSum = pos.reduce((a, x) => a + rankOf.get(x), 0);
+  return (rankSum - pos.length * (pos.length + 1) / 2) / (pos.length * neg.length);
+};
+const aucRows = [
+  { label: '버팀 점수 (낮을수록 흔들림)', auc: aucOf(x => -x.m.robustScore) },
+  { label: '무너짐 지수 (높을수록 흔들림)', auc: aucOf(x => x.m.fragility) },
+  { label: '편향도 (높을수록 흔들림)', auc: aucOf(x => x.m.bias) },
+  { label: '평균 언급률 (낮을수록 흔들림)', auc: aucOf(x => -x.m.mean) },
+  { label: '합의도 (낮을수록 흔들림)', auc: aucOf(x => -x.m.consensus) },
+  { label: '지지 AI 수 (적을수록 흔들림)', auc: aucOf(x => -x.m.support) },
+].sort((a, b) => b.auc - a.auc);
+const aucPos = withPrev.filter(x => Math.abs(x.move) >= 3).length;
+const aucNeg = withPrev.length - aucPos;
+
 // 파레토 경계: 카테고리 안에서 평균 언급량과 합의도를 동시에 이기는
 // 다른 브랜드가 없는 후보만 남긴다. 순위표 20개를 다 읽지 않아도
 // "더 자주, 더 고르게 미는 대안이 없는" 후보로 좁혀지는지 잰다.
@@ -1589,7 +1620,7 @@ const CHAPTERS = [
     links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#explorer', '전체 브랜드 탐색기'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
-    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#robust-validation', '버팀 점수 검증'], ['#move-asymmetry', '이동 비대칭']] },
+    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#robust-validation', '버팀 점수 검증'], ['#auc', '지표 판별력 AUC'], ['#move-asymmetry', '이동 비대칭']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#single-trust', '한 AI만 믿으면'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림'], ['#strong-rec', '강한 추천의 희소성']] },
@@ -2003,6 +2034,18 @@ ${chapterDivider('chapter-ai')}
         ${robustQuintiles.map(r => `<tr><th>${r.q === 0 ? '하위 20%' : r.q === 4 ? '상위 20%' : `중간 ${r.q + 1}/5`} (버팀 ${r.lo}~${r.hi})</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${pct(r.big)}</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">같은 측정 주의 버팀 점수와 지난주 대비 변동을 나란히 본 일관성 검증이라, 버팀 점수가 변동을 일으켰다는 인과나 다음 주 예측으로 읽으면 안 됩니다. 순위권 밖으로 떨어진 브랜드는 이번 주 데이터에 없어 변동 폭이 잘려 보이는 한계도 있습니다.</p>
+    </div>
+  </section>
+
+  <section id="auc" aria-label="지표 판별력 AUC">
+    <div class="sec-head">
+      <h2>버팀 점수는 흔들린 브랜드를 동전 던지기보다 ${Math.round((aucRows[0].auc - 0.5) * 100)}%p 더 잘 가릅니다 (AUC ${aucRows[0].auc.toFixed(3)})</h2>
+      <p>지난주 순위가 있는 브랜드 ${withPrev.length.toLocaleString('ko-KR')}개 중 3계단 이상 흔들린 브랜드 ${aucPos}개와 그렇지 않은 ${aucNeg.toLocaleString('ko-KR')}개를, 지표 하나로 얼마나 가를 수 있는지 AUC로 쟀습니다. AUC는 흔들린 브랜드와 안 흔들린 브랜드를 무작위로 한 쌍 뽑았을 때 지표가 흔들린 쪽을 더 위험하게 찍을 확률입니다(0.5면 동전 던지기, 1.0이면 완전 분리). 합성 점수인 버팀 점수가 <strong>${aucRows[0].auc.toFixed(3)}</strong>으로 가장 높고, 단일 지표 중에서는 ${esc(aucRows[1].label.split(' (')[0])} ${aucRows[1].auc.toFixed(3)}이 뒤를 잇습니다. 합의도 하나만으로는 ${aucRows.find(r => r.label.startsWith('합의도')).auc.toFixed(3)}이라, 영수증에서 합의도만 보고 판단하면 흔들릴 브랜드를 놓칩니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>지표 (흔들릴 방향)</th><th>AUC</th><th>동전 던지기(0.5) 대비</th></tr>
+        ${aucRows.map(r => `<tr><th>${esc(r.label)}</th><td>${r.auc.toFixed(3)}</td><td>+${((r.auc - 0.5) * 100).toFixed(1)}%p</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">같은 측정 주의 지표로 지난주 대비 변동을 가른 사후 일관성 검사라, 다음 주 변동을 이 확률로 예측한다는 뜻은 아닙니다. 순위권 밖으로 떨어진 브랜드는 이번 주 데이터에 없어 가장 크게 흔들린 경우가 빠져 있고, 그래서 AUC는 실제보다 낮게 나올 수 있습니다. 그래도 버팀 점수가 단일 지표보다 낫다는 순서 자체는 합성 점수를 쓰는 근거가 됩니다.</p>
     </div>
   </section>
 
