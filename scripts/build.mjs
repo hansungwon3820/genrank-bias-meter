@@ -1286,6 +1286,27 @@ const supportMoveRows = [0, 1, 2, 3, 4, 5, 6].map(k => {
 });
 const supportMove0 = supportMoveRows[0], supportMove6 = supportMoveRows[6];
 
+
+// 가족 내 갈림: 같은 제공자 가족(Google·Naver 각 2화면)은 상관이 높지만,
+// 브랜드 단위로는 언급률 차이가 30%p 이상 벌어지는 경우가 있다. 가족
+// 평균으로 접으면 이 갈림이 숨으므로, 가족 쌍의 언급률 차이 분포와
+// 다른 가족 쌍 평균을 나란히 재어 "같은 회사 화면끼리도 갈린다"를 보인다.
+const familyPairs = [];
+for (let i = 0; i < MODELS.length; i++) for (let j = i + 1; j < MODELS.length; j++)
+  if (MODELS[i].provider === MODELS[j].provider) familyPairs.push([i, j]);
+const familyGapRows = familyPairs.map(([i, j]) => {
+  const gaps = ALL.map(x => Math.abs(x.m.rates[i] - x.m.rates[j]));
+  return { a: MODELS[i], b: MODELS[j], mean: avg(gaps), median: median(gaps),
+    over30: gaps.filter(g => g >= 0.30).length, over50: gaps.filter(g => g >= 0.50).length };
+});
+const nonFamilyGaps = [];
+for (let i = 0; i < MODELS.length; i++) for (let j = i + 1; j < MODELS.length; j++)
+  if (MODELS[i].provider !== MODELS[j].provider)
+    for (const x of ALL) nonFamilyGaps.push(Math.abs(x.m.rates[i] - x.m.rates[j]));
+const familyGapMean = avg(familyGapRows.map(r => r.mean));
+const nonFamilyGapMean = avg(nonFamilyGaps);
+const familyOver30 = familyGapRows.reduce((a, r) => a + r.over30, 0);
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1298,7 +1319,7 @@ const CHAPTERS = [
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
-    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리']] },
+    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡']] },
@@ -1772,6 +1793,19 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
       <h2>여섯 AI 합의, 사실은 네 가족의 합의일 수 있습니다</h2>
       <p>패널 여섯 화면의 제공자는 ${familyNamesAll.join('·')} 네 곳뿐입니다. Google은 Gemini와 AI 개요, Naver는 AI 브리핑과 AI탭으로 각각 두 화면을 차지하고, 실제로 같은 가족끼리의 언급률 상관이 가장 높습니다(Gemini–Google AI 개요 ${corr(series[3], series[4]).toFixed(2)}, Naver AI 브리핑–Naver AI Tab ${corr(series[1], series[5]).toFixed(2)}). 그래서 이 계기판은 같은 가족을 평균으로 접은 <strong>가족 합의도</strong>(전체 평균 ${avgFamilyConsensus})와 <strong>가족 지지</strong>를 영수증에 따로 찍습니다. 가족 지지가 4/4인 브랜드는 ${famSupportDist[4].toLocaleString('ko-KR')}개, 1곳 이하인 브랜드는 ${(famSupportDist[0] + famSupportDist[1]).toLocaleString('ko-KR')}개입니다.</p>
       <p>또 언급 비중의 허핀달 역수인 <strong>실효 AI 수</strong>는 "여섯 곳이라지만 실제로는 몇 곳만큼의 목소리인가"를 보여줍니다. 중앙값은 ${effMedian.toFixed(1)}곳이고, ${effUnder3}개 브랜드는 3곳도 안 되는 목소리에 기대고 있습니다. 합의 숫자만 보지 말고 독립된 목소리가 몇 개인지 같이 보세요.</p>
+    </div>
+  </section>
+
+
+  <section id="family-gap" aria-label="같은 가족 AI끼리의 갈림">
+    <div class="sec-head">
+      <h2>같은 회사 화면끼리도, 브랜드마다는 갈립니다</h2>
+      <p>같은 제공자 가족 쌍의 브랜드별 언급률 차이는 평균 <strong>${(familyGapMean * 100).toFixed(1)}%p</strong>로 다른 가족 쌍 평균 ${(nonFamilyGapMean * 100).toFixed(1)}%p보다 작지만, 차이가 30%p 이상 벌어지는 경우가 두 가족 쌍을 합쳐 <strong>${familyOver30}건</strong> 있습니다. 가족 평균으로 접은 가족 합의도만 보면 이 갈림이 숨습니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>같은 가족 쌍</th><th>평균 언급률 차이</th><th>중앙값</th><th>30%p 이상 갈린 브랜드</th><th>50%p 이상</th></tr>
+        ${familyGapRows.map(r => `<tr><th>${esc(r.a.name)} – ${esc(r.b.name)}</th><td>${(r.mean * 100).toFixed(1)}%p</td><td>${(r.median * 100).toFixed(1)}%p</td><td>${r.over30}개</td><td>${r.over50}개</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">같은 가족의 다른 화면으로 교차 확인하면 평균적으로는 닮은 답이 오지만, 특정 브랜드에서는 정반대일 수 있습니다. 영수증의 AI별 언급률 막대에서 가족 안 두 화면이 갈리는지 직접 확인하고, 독립적인 확인은 다른 가족 AI로 하세요.</p>
     </div>
   </section>
 
