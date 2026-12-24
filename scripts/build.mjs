@@ -53,9 +53,12 @@ function metrics(row) {
   const familySupport = familyRates.filter(r => r >= 0.10).length;
   const effectiveAIs = hhi > 0 ? 1 / hhi : 0;
   const weightedMean = rates.reduce((a, r, i) => a + r * (MODELS[i].weight || 0), 0);
+  // 합의 보정 점수: 평균 언급률에 버팀 점수를 곱한다. 많이 언급돼도 한 AI 독주면 깎이고,
+  // 고르게 언급될수록 공식 순위와 가까워진다. 카테고리 안에서 다시 줄 세우는 데 쓴다.
+  const adjScore = mean * robustScore / 100;
   return { rates, mentions, totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
     consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore,
-    familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean };
+    familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean, adjScore };
 }
 function verdict(m) {
   if (m.topShare >= 0.5 && m.support <= 2) return ['한 AI만 밉니다', 'b-red'];
@@ -65,6 +68,20 @@ function verdict(m) {
   return ['의견 갈림', 'b-amber'];
 }
 const ALL = DATA.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
+// 합의 보정 재순위: 공식 순위(언급 총량 중심)를 합의 보정 점수로 다시 줄 세우면
+// 카테고리 1위가 몇 곳에서 바뀌고, 몇 개 브랜드가 크게 밀려나는지 잰다.
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => b.m.adjScore - a.m.adjScore || b.m.mean - a.m.mean);
+  items.forEach((x, i) => { x.adjRank = i + 1; x.adjGap = x.adjRank - x.row.rank; });
+}
+const rerankTop1Changed = DATA.categories.filter(cat =>
+  ALL.find(x => x.cat.key === cat.key && x.adjRank === 1)?.row.rank !== 1).length;
+const rerankGap5 = ALL.filter(x => Math.abs(x.adjGap) >= 5).length;
+const rerankMeanGap = ALL.reduce((a, x) => a + Math.abs(x.adjGap), 0) / ALL.length;
+const rerankDemoted = ALL.filter(x => x.row.rank <= 10 && x.m.totalM >= 8)
+  .sort((a, b) => b.adjGap - a.adjGap).slice(0, 6);
+const rerankPromoted = ALL.filter(x => x.row.rank >= 11 && x.m.totalM >= 8)
+  .sort((a, b) => a.adjGap - b.adjGap).slice(0, 6);
 const solo = ALL.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8)
   .sort((a, b) => b.m.topShare - a.m.topShare);
 const consensusList = ALL.filter(x => x.m.consensus >= 80 && x.m.support === 6 && Math.min(...x.m.rates) >= 0.3)
@@ -292,7 +309,7 @@ const indexHTML = `<!doctype html>
   name: 'AI 추천 편향 계기판', url: BASE, applicationCategory: 'UtilitiesApplication',
   description: desc, inLanguage: 'ko',
   creator: { '@type': 'Person', name: '한승원' },
-  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급'],
+  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -500,6 +517,20 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
     </div>
   </section>
 
+
+  <section id="rerank" aria-label="합의 보정 재순위">
+    <div class="sec-head">
+      <h2>합의로 다시 줄 세우면, 1위가 ${rerankTop1Changed}곳에서 바뀝니다</h2>
+      <p>공식 순위는 언급 총량에 가깝습니다. 평균 언급률에 버팀 점수(합의도·지지·편향·무너짐)를 곱한 <strong>합의 보정 점수</strong>로 카테고리마다 다시 줄 세우면, 카테고리 ${DATA.categories.length}개 중 <strong>${rerankTop1Changed}개(${Math.round(rerankTop1Changed / DATA.categories.length * 100)}%)에서 1위가 바뀝니다</strong>. 전체 ${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는 공식 순위와 보정 순위가 5계단 이상 벌어지고, 평균 이동 폭은 ${rerankMeanGap.toFixed(1)}계단입니다. 순위표 맨 위 이름이 "여섯 AI가 가장 고르게 미는 이름"은 아니라는 뜻입니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>구분</th><th>브랜드 (카테고리)</th><th>공식 순위</th><th>합의 보정 순위</th><th>합의도·지지</th></tr>
+        ${rerankDemoted.map(x=>`<tr><th>보정하면 밀림</th><td><a href="?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a> (${esc(x.cat.name)})</td><td>${x.row.rank}위</td><td>${x.adjRank}위</td><td>${x.m.consensus} · ${x.m.support}/6</td></tr>`).join('\n')}
+        ${rerankPromoted.map(x=>`<tr><th>보정하면 오름</th><td><a href="?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a> (${esc(x.cat.name)})</td><td>${x.row.rank}위</td><td>${x.adjRank}위</td><td>${x.m.consensus} · ${x.m.support}/6</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">영수증에도 공식 순위와 합의 보정 순위를 나란히 찍습니다. 둘이 크게 벌어지면, 그 추천은 언급량으로 올라온 것인지 고른 합의로 올라온 것인지 구분해서 보세요. 보정 순위는 품질 순위가 아니라 합의까지 반영한 참고 순위입니다.</p>
+    </div>
+  </section>
+
   <section id="context" aria-label="같은 브랜드 다른 판정">
     <div class="sec-head">
       <h2>같은 브랜드도, 묻는 맥락이 바뀌면 판정이 바뀝니다</h2>
@@ -585,6 +616,7 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       <dt>실효 AI 수</dt><dd>언급 비중 허핀달 지수의 역수입니다. 여섯 AI가 똑같이 밀면 6.0, 한 AI가 전부 밀면 1.0입니다. "몇 곳만큼의 목소리에 기대는 추천인가"를 한 숫자로 보여줍니다.</dd>
       <dt>패널 가중 언급률</dt><dd>GenRank.com이 공개한 AI별 패널 가중치(models API)를 반영한 평균 언급률입니다. 단순 평균과 크게 다르면 가중치가 큰 AI 쪽으로 쏠린 추천입니다.</dd>
       <dt>동반자 그늘 지수</dt><dd>브랜드가 등장한 답변 중 동시언급 1위 파트너도 함께 등장한 비율(graph API)입니다. 90 이상이면 거의 항상 다른 이름 옆에 끼어 나오는 브랜드라 단독 추천인지 구분해야 합니다.</dd>
+      <dt>합의 보정 순위</dt><dd>평균 언급률에 버팀 점수를 곱한 합의 보정 점수로 같은 카테고리 안에서 다시 줄 세운 순위입니다. 공식 순위와 크게 벌어지면 언급 총량과 고른 합의가 서로 다른 이야기를 하고 있다는 뜻입니다.</dd>
       <dt>백분위</dt><dd>합의도가 전체 브랜드 중, 버팀 점수가 같은 카테고리 안에서 어느 위치인지입니다. 순위(언급 총량)와 합의(고름)가 다르다는 것을 보여줍니다.</dd>
       <dt>증거 등급</dt><dd>답변 횟수와 카테고리 질문 수로 나눈 높음·보통·낮음입니다. 질문이 6개 이하이거나 답변이 120회 미만이면 낮음으로 표시해, 표본이 적은 판정을 과장하지 않습니다.</dd>
       <dt>AI 제외 시뮬레이터</dt><dd>영수증에서 특정 AI를 끄면 남은 AI만으로 합의도·지지·평균 언급률을 즉시 다시 계산합니다. 한 AI를 믿지 않을 때 판정이 유지되는지 직접 확인할 수 있습니다.</dd>

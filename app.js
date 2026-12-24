@@ -49,9 +49,10 @@ function metrics(row) {
   const familySupport = familyRates.filter(r => r >= 0.10).length;
   const effectiveAIs = hhi > 0 ? 1 / hhi : 0;
   const weightedMean = rates.reduce((a, r, i) => a + r * (MODELS[i].weight || 0), 0);
+  const adjScore = mean * robustScore / 100; // 합의 보정 점수 (build.mjs와 동일 정의)
   return { rates, mentions, totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
     consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore,
-    familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean };
+    familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean, adjScore };
 }
 
 function verdict(m) {
@@ -155,6 +156,7 @@ function receiptText(item) {
     `판정: ${verdictSentence(item)}`,
     `합의도 ${m.consensus} · 편향도 ${m.bias} · 지지 AI ${m.support}/6 · 버팀 점수 ${m.robustScore} · 무너짐 지수 ${m.fragility}`,
     `독립 목소리: 가족 지지 ${m.familySupport}/4 · 가족 합의도 ${m.familyConsensus} · 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳`,
+    `합의 보정 순위 ${item.adjRank}위 (공식 ${item.row.rank}위와 ${Math.abs(item.adjGap)}계단 차이)`,
     MODELS.map((model, i) => `${model.name} ${pct(m.rates[i])}`).join(' / '),
     `측정 ${w.from_week}~${w.to_week} · 출처: GenRank.com`,
     `${location.origin}${location.pathname}?brand=${encodeURIComponent(item.row.name)}`,
@@ -291,7 +293,8 @@ function receiptHTML(item, seenIdx = -1) {
     ${(() => { const pctile = (arr, v) => Math.round(100 * arr.filter(x => x <= v).length / arr.length);
       const overall = pctile(ALL.map(x => x.m.consensus), m.consensus);
       const inCat = pctile(ALL.filter(x => x.cat.key === item.cat.key).map(x => x.m.robustScore), m.robustScore);
-      return `<p class="rank-move">상대 위치: 합의도 ${m.consensus}은 전체 ${ALL.length.toLocaleString()}개 브랜드 중 상위 ${100 - overall}% 수준이고, 버팀 점수 ${m.robustScore}은 ${esc(item.cat.name)} 안에서 상위 ${100 - inCat}% 수준입니다. 순위 ${item.row.rank}위와 합의 순위는 다를 수 있습니다.</p>`; })()}
+      return `<p class="rank-move">합의 보정 순위 <strong>${item.adjRank}위</strong>: 평균 언급률에 버팀 점수를 곱해 다시 줄 세우면 공식 ${item.row.rank}위와 ${Math.abs(item.adjGap)}계단 ${item.adjGap > 0 ? '밀립니다. 언급 총량으로 올라온 순위에 가깝습니다' : item.adjGap < 0 ? '오릅니다. 고른 합의가 순위보다 강합니다' : '같습니다. 언급량과 합의가 같은 이야기를 합니다'}.</p>
+      <p class="rank-move">상대 위치: 합의도 ${m.consensus}은 전체 ${ALL.length.toLocaleString()}개 브랜드 중 상위 ${100 - overall}% 수준이고, 버팀 점수 ${m.robustScore}은 ${esc(item.cat.name)} 안에서 상위 ${100 - inCat}% 수준입니다. 순위 ${item.row.rank}위와 합의 순위는 다를 수 있습니다.</p>`; })()}
     ${(() => { const top = item.row.partners?.[0];
       if (!top || !item.row.answers) return '';
       const shadow = top.answers / item.row.answers;
@@ -440,8 +443,8 @@ document.addEventListener('click', e => {
   if (kind === 'csv') {
     const item = findBrand(btn.dataset.brand)[0];
     if (item) {
-      const rows = [['brand','category','rank','consensus','bias','support','robustScore','fragility','familySupport','familyConsensus','effectiveAIs','model','mentionRate'],
-        ...MODELS.map((model, i) => [item.row.name, item.cat.name, item.row.rank, item.m.consensus, item.m.bias, item.m.support, item.m.robustScore, item.m.fragility, item.m.familySupport, item.m.familyConsensus, item.m.effectiveAIs.toFixed(2), model.name, item.m.rates[i].toFixed(4)])];
+      const rows = [['brand','category','rank','adjRank','consensus','bias','support','robustScore','fragility','familySupport','familyConsensus','effectiveAIs','model','mentionRate'],
+        ...MODELS.map((model, i) => [item.row.name, item.cat.name, item.row.rank, item.adjRank, item.m.consensus, item.m.bias, item.m.support, item.m.robustScore, item.m.fragility, item.m.familySupport, item.m.familyConsensus, item.m.effectiveAIs.toFixed(2), model.name, item.m.rates[i].toFixed(4)])];
       const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -591,6 +594,10 @@ function loadData() {
         throw new Error('unexpected data shape');
       DATA = d; MODELS = d.models;
       ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
+      for (const cat of d.categories) {
+        const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => b.m.adjScore - a.m.adjScore || b.m.mean - a.m.mean);
+        items.forEach((x, i) => { x.adjRank = i + 1; x.adjGap = x.adjRank - x.row.rank; });
+      }
       if (status) status.textContent = '';
       render();
     })
