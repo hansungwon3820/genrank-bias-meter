@@ -218,6 +218,22 @@ for (const item of ALL) {
   checks++;
   if (!html.includes(`상대 지지 ${item.m.rates.filter(r => r >= catMeanV).length}/6:`))
     mismatches.push(`${id}: 상대 지지 문구 없음`);
+  // 행동 가이드 단계·추천 유효기간 스탬프: app.js decisionGuide 임계값을
+  // 원본 재계산 지표로 다시 적용해 착지 페이지 표시와 대조한다.
+  const failsV = (item.m.support <= 2) + (item.m.familySupport <= 1)
+    + (item.m.fragility >= 30 || item.m.topShare >= 0.5);
+  const levelV = (item.m.support <= 1 || (item.m.topShare >= 0.5 && item.m.support <= 2) || failsV >= 2) ? 'hold'
+    : (item.m.support >= 5 && item.m.familySupport >= 3 && item.m.fragility < 25 && item.m.robustScore >= 65 && failsV === 0) ? 'go'
+    : (item.m.support >= 4 && item.m.familySupport >= 2 && item.m.fragility < 30) ? 'compare' : 'check';
+  eq(`${id} 가이드 단계`, attr('guide-level'), levelV);
+  const expiryV = levelV === 'go'
+    ? '다음 주 측정까지 — 지지 5곳 이상이라 한 주 뒤에도 남아 있을 가능성이 큽니다. 보관함에 넣고 새 측정에서 다시 찍으세요.'
+    : levelV === 'hold'
+      ? '이미 만료에 가깝습니다 — 지지가 약해 다음 측정에서 사라질 수 있는 추천입니다. 지금 결제 근거로 쓰지 마세요.'
+      : '다음 측정 전까지만 — 판정이 경계에 있어 한 주 뒤 순위가 흔들릴 수 있습니다. 급하지 않다면 보관함에서 재검사하세요.';
+  checks++;
+  if (!html.includes(`<p class="expiry-stamp"><strong>추천 유효기간:</strong> ${expiryV}</p>`))
+    mismatches.push(`${id}: 추천 유효기간 스탬프 어긋남`);
   checks++;
   const promptV = [
     item.cat.questionTexts?.[0] ? `먼저 이 질문에 답해 주세요: ${item.cat.questionTexts[0]}` : '먼저, 제가 사려는 종류에서 추천할 만한 브랜드를 순위 없이 몇 개만 꼽아 주세요.',
@@ -276,6 +292,19 @@ eq('화면 index 계기: 전체 평균 합의도', gauges[0], avgConsensus);
 eq('화면 index 계기: 한 AI만 미는 브랜드', gauges[1], solo.length);
 eq('화면 index 계기: 여섯 AI 합의 브랜드', gauges[2], consensusList.length);
 eq('화면 index 계기: 잰 카테고리', gauges[3], DATA.categories.length);
+// 첫 화면·검색 미리보기 차별점 문구: 반품 가능성 재정의와 유효기간이
+// 제목·설명·히어로에 살아 있는지 고정한다(조용히 옛 문구로 돌아가지 않게).
+for (const [label, needle] of [
+  ['제목 반품 가능성', '<title>AI 추천 편향 계기판 — 순위표가 아닙니다, AI 추천 반품 가능성 검사</title>'],
+  ['설명 반품 가능성·유효기간', '순위표가 아닙니다. AI 추천의 반품 가능성 검사'],
+  ['설명 유효기간', '추천 유효기간을 찍어줍니다'],
+  ['히어로 재정의', '순위표가 아닙니다. AI 추천의 반품 가능성 검사입니다.'],
+  ['히어로 상황 카드', '결제 직전'],
+  ['GenRank 연결 흐름', 'GenRank가 재고, 계기판이 감사하고, 원본으로 돌아갑니다.'],
+]) {
+  checks++;
+  if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label} 문구 없음`);
+}
 // 본문 집계 문장 몇 개도 원시값에서 다시 세어 대조한다.
 const rerankTop1Changed = DATA.categories.filter(cat =>
   ALL.find(x => x.cat.key === cat.key && x.adjRank === 1)?.row.rank !== 1).length;

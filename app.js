@@ -229,6 +229,7 @@ function receiptText(item, { includeUrl = true } = {}) {
     '',
     `${guide.question} → ${guide.label}`,
     `다음 행동: ${guide.next}`,
+    `추천 유효기간: ${guide.expiry}`,
     '',
     `판정: ${verdictSentence(item)}`,
     `신호 6개: 통과 ${guide.passes} · 주의 ${guide.warns} · 위험 ${guide.fails}${signalNote ? ` (${signalNote})` : ''}`,
@@ -265,6 +266,7 @@ function compareText(a, b, { includeUrl = true } = {}) {
     '',
     `결론: ${conclusion}`,
     `행동 가이드: ${a.row.name} — ${guideA.label} / ${b.row.name} — ${guideB.label}`,
+    `추천 유효기간: ${a.row.name} — ${guideA.expiryShort} / ${b.row.name} — ${guideB.expiryShort}`,
     '',
     `합의도 ${a.m.consensus} vs ${b.m.consensus} · 지지 AI ${a.m.support}/6 vs ${b.m.support}/6 · 버팀 점수 ${a.m.robustScore} vs ${b.m.robustScore}`,
     `편향도 ${a.m.bias} vs ${b.m.bias} (낮을수록 고름) · 무너짐 지수 ${a.m.fragility} vs ${b.m.fragility} (낮을수록 버팀)`,
@@ -396,12 +398,12 @@ function receiptImageCanvas(item) {
   nameLines = wrapLines(ctx, item.row.name, CW, 2);
   ctx.fillStyle = ink;
   for (const l of nameLines) { y += nameSize * 1.18; ctx.fillText(l, M, y); }
-  y += 38;
+  y += 32;
   ctx.fillStyle = muted; ctx.font = `500 29px ${IMG_FONT}`;
   ctx.fillText(wrapLines(ctx, `${item.cat.rootName} · ${item.cat.name} ${item.row.rank}위`, CW, 1)[0], M, y);
 
   // 판정 한 문장 (왼쪽 색 막대 = 판정 색)
-  y += 28;
+  y += 22;
   ctx.font = `700 31px ${IMG_FONT}`;
   const verdictLines = wrapLines(ctx, `${vText} — ${verdictSentence(item).replace(/^[^—]+— /, '')}`, CW - 36, 2);
   ctx.fillStyle = CLS_COLOR[vCls] || ink;
@@ -410,20 +412,24 @@ function receiptImageCanvas(item) {
   verdictLines.forEach((l, i) => ctx.fillText(l, M + 28, y + 36 + i * 42));
   y += verdictLines.length * 42;
 
-  // 행동 가이드 상자
-  y += 24;
+  // 행동 가이드 상자: 다음 행동과 추천 유효기간 스탬프를 함께 넣어,
+  // 이미지만 공유돼도 "언제까지 믿을 추천인가"가 남게 한다.
+  y += 18;
   ctx.font = `500 27px ${IMG_FONT}`;
   const nextLines = wrapLines(ctx, guide.next, CW - 56, 3);
-  const boxH = 70 + nextLines.length * 37 + 20;
+  const expiryLines = wrapLines(ctx, `추천 유효기간: ${guide.expiryShort}`, CW - 56, 1);
+  const boxH = 70 + nextLines.length * 37 + expiryLines.length * 40 + 16;
   ctx.fillStyle = '#f1ead9'; roundRectPath(ctx, M, y, CW, boxH, 14); ctx.fill();
   ctx.fillStyle = CLS_COLOR[guide.cls] || ink; ctx.font = `800 37px ${IMG_FONT}`;
   ctx.fillText(`${guide.question} → ${guide.label}`, M + 28, y + 54);
   ctx.fillStyle = ink; ctx.font = `500 27px ${IMG_FONT}`;
   nextLines.forEach((l, i) => ctx.fillText(l, M + 28, y + 102 + i * 37));
+  ctx.font = `700 27px ${IMG_FONT}`;
+  expiryLines.forEach((l, i) => ctx.fillText(l, M + 28, y + 102 + nextLines.length * 37 + 40 + i * 40));
   y += boxH;
 
   // 핵심 숫자 4칸
-  y += 26;
+  y += 20;
   const cells = [['합의도', m.consensus], ['편향도', m.bias], ['지지 AI', `${m.support}/6`], ['버팀 점수', m.robustScore]];
   const cellW = CW / cells.length;
   cells.forEach(([lab, val], i) => {
@@ -436,7 +442,7 @@ function receiptImageCanvas(item) {
       ctx.beginPath(); ctx.moveTo(M + cellW * i, y + 8); ctx.lineTo(M + cellW * i, y + 92); ctx.stroke(); }
   });
   ctx.textAlign = 'left';
-  y += 110;
+  y += 102;
   ctx.fillStyle = muted; ctx.font = `500 26px ${IMG_FONT}`;
   const flagged = guide.signals.filter(x => x.state !== 'pass').map(x => x.label).join(', ');
   const subLines = wrapLines(ctx,
@@ -448,7 +454,7 @@ function receiptImageCanvas(item) {
   // AI별 언급률 막대 (화면과 같은 색 규칙: 혼자 미는 AI는 빨강, 합의는 초록)
   const solo = m.topShare >= 0.5;
   MODELS.forEach((model, i) => {
-    y += 38;
+    y += 37;
     ctx.fillStyle = muted; ctx.font = `500 25px ${IMG_FONT}`;
     ctx.fillText(wrapLines(ctx, model.name, 288, 1)[0], M, y);
     const bx = M + 306, bw = CW - 306 - 150;
@@ -461,7 +467,7 @@ function receiptImageCanvas(item) {
   });
 
   if (alt) {
-    y += 48;
+    y += 42;
     ctx.fillStyle = ink; ctx.font = `600 28px ${IMG_FONT}`;
     const altLines = wrapLines(ctx,
       `${altInfo.stronger ? '더 버티는 대안' : '같이 볼 대안'}: ${alt.row.name} (${alt.cat.name} ${alt.row.rank}위, 버팀 ${alt.m.robustScore} · 이 브랜드 ${m.robustScore})`,
@@ -695,7 +701,18 @@ function decisionGuide(item, altInfo = alternativesFor(item), seenIdx = -1) {
       ? `${MODELS[seenIdx].name}에서 본 추천이라면, 그 AI를 뺀 나머지 지지 ${otherSupport}/5곳부터 보세요. 다른 AI 답변 2곳${alt ? `과 ${alt.row.name} 비교` : ''}까지 확인하고 정하세요.`
       : `가장 많이 민 ${MODELS[m.topIdx].name} 말고 다른 AI 답변 2곳을 확인하고${alt ? `, ${alt.row.name}${waParticle(alt.row.name)} 비교한 뒤` : ''} 정하세요.`;
   }
-  return { level, label, cls, next, signals, passes, warns, fails, buy,
+  // 추천 유효기간: 판정을 "언제까지 믿을 수 있나"로 번역한 스탬프.
+  // 화면 영수증·공유 텍스트·공유 이미지·비교 영수증이 모두 이 한 원본을
+  // 쓰게 해, 영수증이 화면을 떠나도 차별점(다음 행동+유효기간)이 남는다.
+  // 브랜드 착지 페이지(scripts/build.mjs)도 같은 문구를 찍고 verify가 대조한다.
+  const expiryShort = level === 'go' ? '다음 주 측정까지'
+    : level === 'hold' ? '이미 만료에 가까움' : '다음 측정 전까지만';
+  const expiry = level === 'go'
+    ? '다음 주 측정까지 — 지지 5곳 이상이라 한 주 뒤에도 남아 있을 가능성이 큽니다. 보관함에 넣고 새 측정에서 다시 찍으세요.'
+    : level === 'hold'
+      ? '이미 만료에 가깝습니다 — 지지가 약해 다음 측정에서 사라질 수 있는 추천입니다. 지금 결제 근거로 쓰지 마세요.'
+      : '다음 측정 전까지만 — 판정이 경계에 있어 한 주 뒤 순위가 흔들릴 수 있습니다. 급하지 않다면 보관함에서 재검사하세요.';
+  return { level, label, cls, next, signals, passes, warns, fails, buy, expiry, expiryShort,
     question: buy ? '사도 되나?' : '선택해도 되나?' };
 }
 function decisionGuideHTML(item, altInfo, guide) {
@@ -706,7 +723,7 @@ function decisionGuideHTML(item, altInfo, guide) {
     <span class="badge ${guide.cls}">${guide.label}</span>
     <span class="evidence">신호 통과 ${guide.passes} · 주의 ${guide.warns} · 위험 ${guide.fails} — 아래 분석을 사기 전에 할 행동으로 줄인 것입니다.</span>
     <p style="margin:8px 0"><strong>다음 행동:</strong> ${esc(guide.next)}</p>
-    <p class="expiry-stamp"><strong>추천 유효기간:</strong> ${guide.level === 'go' ? '다음 주 측정까지 — 지지 5곳 이상이라 한 주 뒤에도 남아 있을 가능성이 큽니다. 보관함에 넣고 새 측정에서 다시 찍으세요.' : guide.level === 'hold' ? '이미 만료에 가깝습니다 — 지지가 약해 다음 측정에서 사라질 수 있는 추천입니다. 지금 결제 근거로 쓰지 마세요.' : '다음 측정 전까지만 — 판정이 경계에 있어 한 주 뒤 순위가 흔들릴 수 있습니다. 급하지 않다면 보관함에서 재검사하세요.'}</p>
+    <p class="expiry-stamp"><strong>추천 유효기간:</strong> ${esc(guide.expiry)}</p>
     <div>${guide.signals.map(s => `<div><span class="badge ${stateBadge[s.state][1]}">${stateBadge[s.state][0]}</span> <strong>${s.label}</strong> — ${esc(s.detail)}</div>`).join('')}</div>
     <div class="receipt-actions">
       ${alt ? `<button type="button" class="share-btn" data-share="vs-alt" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" data-alt="${esc(alt.row.name)}" data-alt-cat="${esc(alt.cat.key)}">대안 ${esc(alt.row.name)}${waParticle(alt.row.name)} 1:1 비교</button>` : ''}

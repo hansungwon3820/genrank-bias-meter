@@ -1110,7 +1110,7 @@ const catIndex = roots.map(([rootName, cats]) =>
 
 const topSoloNames = solo.slice(0, 3).map(x => `${x.row.name}(${MODELS[x.m.topIdx].name} ${pct(x.m.topShare)})`).join(', ');
 const topConsNames = consensusList.slice(0, 3).map(x => x.row.name).join(', ');
-const desc = `AI가 추천한 브랜드, 사기 전에 10초 검사. ChatGPT·Claude·Gemini·네이버 AI 등 여섯 AI의 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개, 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개.`;
+const desc = `순위표가 아닙니다. AI 추천의 반품 가능성 검사 — 결제 직전, 여섯 AI의 합의인지 한 AI의 독주인지 재서 구매 전 검증 영수증·다음 행동·추천 유효기간을 찍어줍니다. GenRank.com 실측 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개, 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개.`;
 // 검색·공유 메타 공통 조각: og 이미지 크기·대체 텍스트, twitter 카드, 파비콘까지
 // 루트와 카테고리 72개 페이지가 같은 규칙으로 찍히게 한곳에서 만든다.
 const ogAlt = `AI 추천 편향 계기판 — 전체 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개, 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개`;
@@ -2043,13 +2043,13 @@ const indexHTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI 추천 편향 계기판 — AI가 추천한 브랜드, 사기 전에 10초 검사</title>
+<title>AI 추천 편향 계기판 — 순위표가 아닙니다, AI 추천 반품 가능성 검사</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${BASE}">
 <link rel="alternate" hreflang="ko" href="${BASE}">
 <link rel="alternate" hreflang="en" href="${BASE}en/">
 <link rel="alternate" hreflang="x-default" href="${BASE}">
-${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, BASE)}
+${socialMeta('AI 추천 편향 계기판 — AI 추천 반품 가능성 검사', desc, BASE)}
 <link rel="stylesheet" href="style.css?v=${ASSET_V}">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -2060,7 +2060,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   isAccessibleForFree: true, dateModified: DATA.collectedAt,
   creator: { '@type': 'Person', name: '한승원' },
   keywords: 'AI 추천, 브랜드 추천, 합의도, 편향도, ChatGPT, Claude, Gemini, 네이버 AI, GenRank',
-  featureList: ['구매 전 검증 영수증', 'AI 답변 붙여넣기 검사(답변 속 브랜드 일괄 판정, 브라우저 내 처리)', '내 AI 프로필(쓰는 AI별 교차 확인율·독주·킹메이커 개인 카드)', '순위권 밖 브랜드 교차검증 질문 생성기(다른 AI에 붙여넣을 중립 질문)', '브랜드 1440개 개별 착지 페이지', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)', '전체 1440개 브랜드 히트맵 조망', '전체 브랜드 탐색기(분야·판정·지지 필터와 정렬)', '원본 mentions/trials 병기·재현 검증'],
+  featureList: ['구매 전 검증 영수증(다음 행동·추천 유효기간 스탬프)', 'AI 답변 붙여넣기 검사(답변 속 브랜드 일괄 판정, 브라우저 내 처리)', '내 AI 프로필(쓰는 AI별 교차 확인율·독주·킹메이커 개인 카드)', '순위권 밖 브랜드 교차검증 질문 생성기(다른 AI에 붙여넣을 중립 질문)', '브랜드 1440개 개별 착지 페이지', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)', '전체 1440개 브랜드 히트맵 조망', '전체 브랜드 탐색기(분야·판정·지지 필터와 정렬)', '원본 mentions/trials 병기·재현 검증'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'WebSite',
@@ -2116,7 +2116,6 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
     <ul class="hero-findings" aria-label="핵심 발견 세 가지">
 ${heroFindings}
     </ul>
-    <p class="hero-cta"><a class="hero-btn" href="#checker">내 브랜드 검사하기 ↓</a><a class="hero-btn hero-btn-alt" href="#paste-audit">AI 답변 붙여넣기</a><span class="hero-cta-note">브랜드 이름 하나, 또는 받은 추천 답변 통째로 검사할 수 있습니다</span></p>
     <p class="genrank-loop"><strong>GenRank가 재고, 계기판이 감사하고, 원본으로 돌아갑니다.</strong> GenRank.com API의 matrix·rankings·graph·citations·questions·models 여섯 응답을 맞물려 원본에 없는 검사(반사실 무너짐·킹메이커·독립 목소리·통계적 동률)를 만들고, 영수증마다 <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com 원본 순위</a>로 되돌아가는 링크를 붙입니다. 측정이 새 주로 넘어가면 다시 수집해 영수증을 새로 찍습니다.</p>
     <p class="meta" id="metaLine">${stampText} · 카테고리 ${DATA.categories.length}개 · 브랜드 ${ALL.length}개</p>
   </div>
@@ -3510,6 +3509,20 @@ for (const x of ALL) {
   const robustCatRank = 1 + items.filter(y => y.m.robustScore > m.robustScore).length;
   const robustBarPct = Math.round((items.length - robustCatRank + 1) / items.length * 100);
   const prevText = row.prevRank == null ? '지난주 순위권 밖(신규 진입)' : `지난주 ${row.prevRank}위 → 이번 주 ${row.rank}위`;
+  // 행동 가이드 단계·추천 유효기간: 검색으로 착지한 방문자도 영수증까지
+  // 가지 않고 "언제까지 믿을 추천인가"를 먼저 보게 한다. 단계 판정은
+  // app.js decisionGuide와 같은 임계값이며(신호 위험은 지지·가족·한 AI
+  // 의존 세 신호만 fail이 될 수 있어 m 필드만으로 재현된다), 문구도
+  // app.js guide.expiry와 동일하게 유지하고 verify.mjs가 전수 대조한다.
+  const guideFails = (m.support <= 2) + (m.familySupport <= 1) + (m.fragility >= 30 || m.topShare >= 0.5);
+  const guideLevel = (m.support <= 1 || (m.topShare >= 0.5 && m.support <= 2) || guideFails >= 2) ? 'hold'
+    : (m.support >= 5 && m.familySupport >= 3 && m.fragility < 25 && m.robustScore >= 65 && guideFails === 0) ? 'go'
+    : (m.support >= 4 && m.familySupport >= 2 && m.fragility < 30) ? 'compare' : 'check';
+  const guideExpiry = guideLevel === 'go'
+    ? '다음 주 측정까지 — 지지 5곳 이상이라 한 주 뒤에도 남아 있을 가능성이 큽니다. 보관함에 넣고 새 측정에서 다시 찍으세요.'
+    : guideLevel === 'hold'
+      ? '이미 만료에 가깝습니다 — 지지가 약해 다음 측정에서 사라질 수 있는 추천입니다. 지금 결제 근거로 쓰지 마세요.'
+      : '다음 측정 전까지만 — 판정이 경계에 있어 한 주 뒤 순위가 흔들릴 수 있습니다. 급하지 않다면 보관함에서 재검사하세요.';
   let bdesc = `${row.name} AI 추천 합의도 ${m.consensus} · ${vText}. ${cat.name} 공식 ${row.rank}위, 지지 AI ${m.support}/6, 편향도 ${m.bias}, 가장 많이 민 AI는 ${MODELS[m.topIdx].name}(비중 ${pct(m.topShare)}). GenRank.com 실측 ${m.totalM}/${m.trials}회.`;
   if (bdesc.length > 170) bdesc = `${row.name} AI 추천 합의도 ${m.consensus} · ${vText}. ${cat.name} ${row.rank}위, 지지 AI ${m.support}/6, 편향도 ${m.bias}. 출처 GenRank.com`;
   const brandFaq = [
@@ -3567,11 +3580,12 @@ ${socialMeta(`${row.name} AI 추천 합의도 ${m.consensus} | AI 추천 편향 
 <h1>${esc(row.name)}, 여섯 AI는 같은 말을 하는가</h1>
 <p class="lede"><span class="badge ${vCls}">${vText}</span> <strong>합의도 ${m.consensus}</strong> · 지지 AI ${m.support}/6 · 편향도 ${m.bias} · ${esc(cat.name)} 공식 ${row.rank}위(합의 보정 ${x.adjRank}위). 가장 많이 민 AI는 ${esc(MODELS[m.topIdx].name)}로 전체 언급의 ${pct(m.topShare)}를 차지합니다.</p>
 <p class="meta">${stampText} · ${prevText} · 원본 언급 ${m.totalM}/${m.trials}회 · <a href="${esc(cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a></p>
-<p class="hero-cta"><a class="hero-btn" href="${receipt}">구매 전 검증 영수증 찍기 →</a><span class="hero-cta-note">행동 가이드·대안 비교·AI 제외 시뮬레이터까지 한 장으로</span></p>
+<p class="expiry-stamp"><strong>추천 유효기간:</strong> ${guideExpiry}</p>
+<p class="hero-cta"><a class="hero-btn" href="${receipt}">구매 전 검증 영수증 찍기 →</a><span class="hero-cta-note">다음 행동·위험 신호·대안 비교·AI 제외 시뮬레이터까지 한 장으로</span></p>
 </div></header>
 <main class="wrap" id="brand-main">
 <section aria-label="${esc(row.name)} 판정 근거">
-<article class="receipt brand-landing" data-brand="${esc(row.name)}" data-cat="${esc(cat.key)}" data-rank="${row.rank}" data-consensus="${m.consensus}" data-bias="${m.bias}" data-support="${m.support}" data-robust="${m.robustScore}" data-fragility="${m.fragility}" data-effective="${m.effectiveAIs.toFixed(1)}" data-family-support="${m.familySupport}" data-family-consensus="${m.familyConsensus}" data-adj-rank="${x.adjRank}" data-total-mentions="${m.totalM}" data-total-trials="${m.trials}" data-pickers="${pickers.length}" data-rel-support="${relSupportOf.get(x)}" data-robust-cat-rank="${robustCatRank}">
+<article class="receipt brand-landing" data-brand="${esc(row.name)}" data-cat="${esc(cat.key)}" data-rank="${row.rank}" data-consensus="${m.consensus}" data-bias="${m.bias}" data-support="${m.support}" data-robust="${m.robustScore}" data-fragility="${m.fragility}" data-effective="${m.effectiveAIs.toFixed(1)}" data-family-support="${m.familySupport}" data-family-consensus="${m.familyConsensus}" data-adj-rank="${x.adjRank}" data-total-mentions="${m.totalM}" data-total-trials="${m.trials}" data-pickers="${pickers.length}" data-rel-support="${relSupportOf.get(x)}" data-robust-cat-rank="${robustCatRank}" data-guide-level="${guideLevel}">
 <h2>판정 근거 — 원본 mentions/trials</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="AI별 언급 표 (좌우 스크롤 가능)"><table class="corr">
 <tr><th>AI</th><th>제공자</th><th>mentions/trials</th><th>언급률</th><th>지지(10% 이상)</th></tr>
@@ -3619,7 +3633,7 @@ ${sameName.length ? `<h2>같은 이름, 다른 카테고리</h2>
 
 // 영어 랜딩: GenRank는 글로벌 서비스라 영어 검색·공유 진입점을 만든다.
 // 숫자는 한국어 본문과 같은 실측 변수를 그대로 쓴다(번역본이 따로 놀지 않게).
-const enDesc = `Do six AIs agree on the brand they recommend, or is one AI pushing it alone? Measured on ${ALL.length.toLocaleString('ko-KR')} brands in ${DATA.categories.length} categories from GenRank.com API data. Average consensus ${avgConsensus}, ${solo.length} brands pushed by a single AI.`;
+const enDesc = `Not a ranking — a return-window check for AI recommendations. Before you pay, see whether six AIs agree or one AI is pushing alone, with a pre-purchase receipt, next action, and recommendation expiry. Measured on ${ALL.length.toLocaleString('ko-KR')} brands in ${DATA.categories.length} categories from GenRank.com API data. Average consensus ${avgConsensus}, ${solo.length} brands pushed by a single AI.`;
 const enHTML = `<!doctype html>
 <html lang="en">
 <head>
@@ -3647,7 +3661,7 @@ ${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BA
 <header class="top"><div class="wrap">
 <p class="kicker">GENRANK.COM · Source: GenRank.com · <a href="../">한국어</a></p>
 <h1>AI Recommendation Bias Meter</h1>
-<p class="lede"><strong>An AI recommended a brand. Do the other five agree?</strong> We measure agreement and bias across six AIs (${MODELS.map(m => esc(m.name)).join(', ')}) for ${ALL.length.toLocaleString('ko-KR')} brands in ${DATA.categories.length} categories, using GenRank.com API data (${W.from_week} to ${W.to_week}).</p>
+<p class="lede"><strong>Not a ranking. A return-window check for AI recommendations.</strong> An AI recommended a brand — do the other five agree, is it one AI pushing alone, or an echo from the same company? We measure agreement and bias across six AIs (${MODELS.map(m => esc(m.name)).join(', ')}) for ${ALL.length.toLocaleString('ko-KR')} brands in ${DATA.categories.length} categories, using GenRank.com API data (${W.from_week} to ${W.to_week}), and answer with a pre-purchase receipt, a next action, and a recommendation expiry.</p>
 <form class="hero-check" action="../" method="get" role="search">
 <label class="sr-only" for="enBrand">Brand name to check</label>
 <input id="enBrand" name="brand" type="search" placeholder="Brand name — e.g. Lego" autocomplete="off" enterkeyhint="search">

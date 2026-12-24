@@ -31,7 +31,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(code + `
-;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport, explorerRows, explorerRowHTML, explorerCSV, explorerStateFromParams, explorerParamsFromState, worksheetLines,
+;globalThis.__api = { metrics, verdict, decisionGuide, decisionGuideHTML, receiptText, compareText, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport, explorerRows, explorerRowHTML, explorerCSV, explorerStateFromParams, explorerParamsFromState, worksheetLines,
   setData(d) { DATA = d; MODELS = d.models;
     ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
     for (const cat of d.categories) {
@@ -67,15 +67,39 @@ for (const cat of data.categories) for (const row of cat.rows) {
   checked++;
 }
 // 행동 가이드·2축 요약이 전 브랜드에서 예외 없이 생성되는지
+const expiryShortByLevel = { go: '다음 주 측정까지', hold: '이미 만료에 가까움',
+  check: '다음 측정 전까지만', compare: '다음 측정 전까지만' };
+const guideLevelsSeen = new Set();
 for (const item of ALL) {
   const guide = api.decisionGuide(item);
+  guideLevelsSeen.add(guide.level);
   assert.ok(['hold', 'check', 'compare', 'go'].includes(guide.level), `${item.row.name} 가이드 단계`);
+  // 추천 유효기간: 단계와 문구가 맞물리고 화면 영수증 HTML에도 찍히는지
+  assert.equal(guide.expiryShort, expiryShortByLevel[guide.level], `${item.row.name} 유효기간 짧은 문구`);
+  assert.ok(guide.expiry.startsWith(guide.expiryShort.replace('이미 만료에 가까움', '이미 만료에 가깝습니다')),
+    `${item.row.name} 유효기간 긴 문구`);
+  const guideHTML = api.decisionGuideHTML(item, { alts: [], stronger: false }, guide);
+  assert.ok(guideHTML.includes(`추천 유효기간:</strong> ${guide.expiry}`), `${item.row.name} 영수증 유효기간 스탬프`);
   const html = api.twoAxisHTML(item, guide);
   assert.ok(html.includes('언급 수준') && html.includes('합의 수준'), `${item.row.name} 2축 요약`);
   assert.ok(!html.includes('NaN') && !html.includes('undefined'), `${item.row.name} 2축 NaN 없음`);
   const prompt = api.crossCheckPrompt(item.row.name, item.cat);
   assert.ok(prompt.includes(item.row.name) && !prompt.includes('undefined'), `${item.row.name} 교차검증 질문 생성`);
   if (item.cat.questionTexts?.[0]) assert.ok(prompt.includes(item.cat.questionTexts[0]), `${item.row.name} 카테고리 실제 질문 포함`);
+}
+assert.equal(guideLevelsSeen.size, 4, '가이드 단계 네 가지 모두 등장');
+// 공유 텍스트에도 다음 행동·추천 유효기간이 남는지 (카테고리마다 첫 브랜드 표본)
+for (const cat of data.categories) {
+  const item = ALL.find(x => x.cat.key === cat.key);
+  const guide = api.decisionGuide(item);
+  const text = api.receiptText(item);
+  assert.ok(text.includes(`다음 행동: ${guide.next}`), `${item.row.name} 공유 텍스트 다음 행동`);
+  assert.ok(text.includes(`추천 유효기간: ${guide.expiry}`), `${item.row.name} 공유 텍스트 유효기간`);
+  assert.ok(!text.includes('NaN') && !text.includes('undefined'), `${item.row.name} 공유 텍스트 NaN 없음`);
+  const other = ALL.filter(x => x.cat.key === cat.key)[1];
+  const cmp = api.compareText(item, other);
+  assert.ok(cmp.includes('추천 유효기간:') && cmp.includes(guide.expiryShort)
+    && cmp.includes(api.decisionGuide(other).expiryShort), `${cat.name} 비교 텍스트 유효기간`);
 }
 // 상대 지지: 카테고리 평균 언급률 기준 독립 재계산과 전 브랜드 대조
 for (const item of ALL) {

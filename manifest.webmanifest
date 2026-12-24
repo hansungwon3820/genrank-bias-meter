@@ -2,7 +2,7 @@
   "name": "AI 추천 편향 계기판",
   "short_name": "편향 계기판",
   "lang": "ko",
-  "description": "AI가 추천한 브랜드, 사기 전에 10초 검사. ChatGPT·Claude·Gemini·네이버 AI 등 여섯 AI의 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 72개·브랜드 1,440개, 평균 합의도 40, 한 AI만 미는 브랜드 18개.",
+  "description": "순위표가 아닙니다. AI 추천의 반품 가능성 검사 — 결제 직전, 여섯 AI의 합의인지 한 AI의 독주인지 재서 구매 전 검증 영수증·다음 행동·추천 유효기간을 찍어줍니다. GenRank.com 실측 카테고리 72개·브랜드 1,440개, 평균 합의도 40, 한 AI만 미는 브랜드 18개.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
