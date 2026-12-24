@@ -1011,7 +1011,7 @@ const heatCats = DATA.categories.map(cat=>{
   return {cat, items, avgC: Math.round(avg(items.map(x=>x.m.consensus)))};
 }).sort((a,b)=>b.avgC-a.avgC);
 const heatColor = c => c>=80?'#2e7d4f':c>=60?'#7fb069':c>=40?'#e0b34c':c>=20?'#d97b4f':'#b3372a';
-const heatRows = heatCats.map(({cat,items,avgC})=>`<tr data-heat-cat="${esc(cat.key)}" data-avg-consensus="${avgC}" data-root="${esc(cat.rootName)}" data-name="${esc(cat.name)}"><th scope="row"><a href="c/${esc(cat.key)}/">${esc(cat.name)}</a> <span class="cat-avg">${avgC}</span></th>${items.map(x=>`<td data-verdict="${esc(verdict(x.m)[0])}" style="background:${heatColor(x.m.consensus)}"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(cat.key)}#checker" title="${esc(x.row.name)} (${esc(cat.name)} ${x.row.rank}위) 합의도 ${x.m.consensus} · 지지 ${x.m.support}/6 · 원본 ${x.m.totalM}/${x.m.trials}" aria-label="${esc(x.row.name)} 합의도 ${x.m.consensus} 검사하기">${x.m.consensus}</a></td>`).join('')}</tr>`).join('\n');
+const heatRows = heatCats.map(({cat,items,avgC})=>`<tr data-heat-cat="${esc(cat.key)}" data-avg-consensus="${avgC}" data-root="${esc(cat.rootName)}" data-name="${esc(cat.name)}"><th scope="row"><a href="c/${esc(cat.key)}/">${esc(cat.name)}</a> <span class="cat-avg">${avgC}</span></th>${items.map(x=>`<td data-verdict="${esc(verdict(x.m)[0])}" style="background:${heatColor(x.m.consensus)}"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(cat.key)}#checker" title="${esc(x.row.name)} (${esc(cat.name)} ${x.row.rank}위) 합의도 ${x.m.consensus} · 지지 ${x.m.support}/6 · 유효기간 ${expiryShortOf(x.m)}" aria-label="${esc(x.row.name)} 합의도 ${x.m.consensus} 검사하기">${x.m.consensus}</a></td>`).join('')}</tr>`).join('\n');
 const overviewHTML = `<p>판정 분포: ${Object.entries(verdictCounts).sort((a,b)=>b[1]-a[1]).map(([v,n])=>`<strong>${esc(v)} ${n}개</strong> (${Math.round(n/ALL.length*100)}%)`).join(' · ')}. 합의도 중앙값은 ${[...ALL].sort((a,b)=>a.m.consensus-b.m.consensus)[Math.floor(ALL.length/2)].m.consensus}, 합의도 80 이상은 ${ALL.filter(x=>x.m.consensus>=80).length}개, 20 미만은 ${ALL.filter(x=>x.m.consensus<20).length}개입니다.</p>
 <div class="bars" role="img" aria-label="합의도 구간별 브랜드 수: ${consensusBands.map(b=>`${b.lo}~${b.hi} ${b.n}개`).join(', ')}">${consensusBands.map(b=>`<div class="bar-row"><span class="m">합의도 ${b.lo}~${b.hi}</span><span class="bar-track"><span class="bar-fill calm" style="width:${Math.round(b.n/bandMax*100)}%"></span></span><span class="v">${b.n}개</span></div>`).join('')}</div>
 <p class="hint">아래 히트맵은 72개 카테고리(행, 평균 합의도 높은 순) × 공식 순위 1~20위(열) 전체 ${ALL.length}개 브랜드입니다. 칸 숫자는 합의도, 색이 초록일수록 여섯 AI가 고르게, 빨갈수록 갈립니다. 칸을 누르면 그 브랜드 영수증으로 갑니다. 행 정렬 버튼으로 합의가 낮은 카테고리부터, 또는 분야·이름 순으로 다시 줄 세울 수 있습니다.</p>
@@ -3387,7 +3387,7 @@ for (const [catIdx, cat] of DATA.categories.entries()) {
   const rows = items.map(x => {
     const m = x.m, [vText, vCls] = verdict(m);
     const mv = x.row.prevRank == null ? '신규' : (x.row.prevRank - x.row.rank > 0 ? `▲${x.row.prevRank - x.row.rank}` : x.row.prevRank - x.row.rank < 0 ? `▼${x.row.rank - x.row.prevRank}` : '—');
-    return `<tr><td>${x.row.rank}</td><td>${mv}</td><td class="bname"><a href="../../${brandPath(x)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${m.robustScore}</td><td>${m.fragility}</td><td>${m.effectiveAIs.toFixed(1)}</td><td>${m.familySupport}/4</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
+    return `<tr><td>${x.row.rank}</td><td>${mv}</td><td class="bname"><a href="../../${brandPath(x)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${m.robustScore}</td><td>${expiryShortOf(m)}</td><td>${m.fragility}</td><td>${m.effectiveAIs.toFixed(1)}</td><td>${m.familySupport}/4</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
   }).join('\n');
   const related = DATA.categories.filter(c => c.rootName === cat.rootName && c.key !== cat.key);
   // 내부링크: 같은 분야만이 아니라 평균 합의도가 비슷한 다른 분야 카테고리와
@@ -3453,7 +3453,7 @@ ${catFindingsHTML(cat, items, avg, soloInCat)}
 <h2>${esc(cat.name)} 상위 브랜드 합의도·편향도</h2>
 <p class="hint">브랜드 이름을 누르면 그 브랜드의 합의도 착지 페이지로 갑니다(영수증 검사·대안 비교 링크 포함). AI별 언급률은 ${MODELS.map(m => esc(m.name)).join(' · ')} 순서입니다.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr cat-table">
-<tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>버팀 점수</th><th>무너짐 지수</th><th>실효 AI 수</th><th>가족 지지</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
+<tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>버팀 점수</th><th>추천 유효기간</th><th>무너짐 지수</th><th>실효 AI 수</th><th>가족 지지</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
 ${rows}
 </table></div>
 ${(() => { const pc = topPickCats.find(c => c.cat.key === cat.key); return `<h2 style="margin-top:26px">AI마다 1위로 미는 브랜드</h2>
@@ -3655,7 +3655,7 @@ ${sameName.length ? `<h2>같은 이름, 다른 카테고리</h2>
 
 // 영어 랜딩: GenRank는 글로벌 서비스라 영어 검색·공유 진입점을 만든다.
 // 숫자는 한국어 본문과 같은 실측 변수를 그대로 쓴다(번역본이 따로 놀지 않게).
-const enDesc = `Not a ranking — a return-window check for AI recommendations. Before you pay, see whether six AIs agree or one AI is pushing alone, with a pre-purchase receipt, next action, and recommendation expiry. Measured on ${ALL.length.toLocaleString('ko-KR')} brands in ${DATA.categories.length} categories from GenRank.com API data. Average consensus ${avgConsensus}, ${solo.length} brands pushed by a single AI.`;
+const enDesc = `Not a ranking — a return-window check for AI recommendations. Before you pay, see whether six AIs agree or one AI is pushing alone, with a pre-purchase receipt, next action, and recommendation expiry. Measured on ${ALL.length.toLocaleString('ko-KR')} brands in ${DATA.categories.length} categories from GenRank.com API data. ${Math.round((expiryDistOf(ALL).hold + expiryDistOf(ALL).mid) / ALL.length * 100)}% of ranked recommendations do not survive a full week (expiry: ${expiryDistOf(ALL).hold} near expiry, ${expiryDistOf(ALL).mid} until next measurement, ${expiryDistOf(ALL).go} until next week).`;
 const enHTML = `<!doctype html>
 <html lang="en">
 <head>
@@ -3667,7 +3667,7 @@ const enHTML = `<!doctype html>
 <link rel="alternate" hreflang="ko" href="${BASE}">
 <link rel="alternate" hreflang="en" href="${BASE}en/">
 <link rel="alternate" hreflang="x-default" href="${BASE}">
-${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BASE + 'en/', 'website', '', { locale: 'en_US', siteName: 'AI Recommendation Bias Meter', alt: `AI Recommendation Bias Meter — average consensus ${avgConsensus}, ${solo.length} single-AI brands, ${DATA.categories.length} categories and ${ALL.length.toLocaleString('ko-KR')} brands` })}
+${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BASE + 'en/', 'website', '', { locale: 'en_US', siteName: 'AI Recommendation Bias Meter', alt: `AI Recommendation Bias Meter — not a ranking, a return-window check. ${Math.round((expiryDistOf(ALL).hold + expiryDistOf(ALL).mid) / ALL.length * 100)}% of ${ALL.length.toLocaleString('ko-KR')} brands do not survive a full week; source GenRank.com` })}
 <link rel="stylesheet" href="../style.css?v=${ASSET_V}">
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -3690,12 +3690,13 @@ ${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BA
 <button type="submit">Check in 10s</button>
 </form>
 <p class="hero-cta"><a class="hero-btn" href="../#checker">Check a brand (Korean UI) →</a><a class="hero-btn hero-btn-alt" href="../#paste-audit">Paste an AI answer</a></p>
-<p class="meta">Average consensus ${avgConsensus} · ${solo.length} brands pushed by a single AI · measurement ${W.from_week} ~ ${W.to_week} · methodology v${DATA.methodology}</p>
+<p class="meta">${Math.round((expiryDistOf(ALL).hold + expiryDistOf(ALL).mid) / ALL.length * 100)}% of recommendations expire within a week · average consensus ${avgConsensus} · ${solo.length} brands pushed by a single AI · measurement ${W.from_week} ~ ${W.to_week} · methodology v${DATA.methodology}</p>
 </div></header>
 <main class="wrap">
 <section aria-label="Key findings">
 <h2>Key findings (measured, not invented)</h2>
 <ul class="brand-facts">
+<li><strong>Most recommendations expire within a week.</strong> Of ${ALL.length.toLocaleString('ko-KR')} ranked brands, ${expiryDistOf(ALL).hold} are already near expiry, ${expiryDistOf(ALL).mid} last only until the next measurement, and just ${expiryDistOf(ALL).go} (${Math.round(expiryDistOf(ALL).go / ALL.length * 100)}%) hold until next week's measurement. Every receipt stamps this expiry next to the next action — a ranking never tells you that.</li>
 <li><strong>Single-AI pushes wobble about 8x more.</strong> Brands pushed by one AI moved ${soloAbs.toFixed(1)} ranks on average the next week, versus ${consAbs.toFixed(2)} ranks for six-AI consensus brands.</li>
 <li><strong>#1 and #2 are usually a statistical tie.</strong> In ${tie12} of ${DATA.categories.length} categories, the top two brands are indistinguishable within measurement error.</li>
 <li><strong>The official rank is not a mention count.</strong> In ${mentionInversions.length} of ${scorePairs.length.toLocaleString('ko-KR')} adjacent pairs (${Math.round(mentionInversions.length / scorePairs.length * 100)}%), the higher-ranked brand was mentioned fewer times. Which AI pushes a brand changes its score.</li>
@@ -3710,7 +3711,7 @@ ${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BA
 <li><strong>The official rank is a mention-volume rank, not a consensus rank.</strong> Within categories, the Spearman correlation between official rank and mean mention rate averages ${spearmanRows[0].mean.toFixed(2)}, but only ${spearmanRows[3].mean.toFixed(2)} for consensus; in ${Math.round(consInvPairs / consAllPairs * 100)}% of same-category brand pairs, the higher-ranked brand has the lower consensus.</li>
 <li><strong>Evidence comes from few kinds of sources.</strong> The Shannon diversity of citation source types has a median of ${citeEntropyMedian.norm.toFixed(2)} (normalized), an effective ${citeEffMedian.toFixed(1)} source types per category, and it is essentially uncorrelated with consensus (r = ${citeEntropyCorr.toFixed(2)}).</li>
 </ul>
-<p>Every brand gets a "pre-purchase verification receipt": per-AI mention rates with raw mentions/trials, consensus, bias, supporting AIs, a counterfactual fragility index (what happens if the loudest AI is removed), stronger alternatives, and a plain-language next action. Consensus is not quality — this meter only checks whether AIs say the same thing.</p>
+<p>Every brand gets a "pre-purchase verification receipt": per-AI mention rates with raw mentions/trials, consensus, bias, supporting AIs, a counterfactual fragility index (what happens if the loudest AI is removed), stronger alternatives, a plain-language next action, and a recommendation expiry stamp. Consensus is not quality — this meter only checks whether AIs say the same thing.</p>
 <h2>Frequently asked questions</h2>
 <dl>
 <dt>Does high consensus mean a good product?</dt>

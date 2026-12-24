@@ -126,7 +126,7 @@ for (const cat of DATA.categories) {
 // ── 2) 화면값 대조: 카테고리 정적 페이지 표 (전 브랜드) ────────────────────
 const unesc = s => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&gt;/g, '>')
   .replace(/&lt;/g, '<').replace(/&amp;/g, '&');
-const catRowRe = /<tr><td>(\d+)<\/td><td>(.*?)<\/td><td class="bname"><a href="\.\.\/\.\.\/b\/[^"]*">(.*?)<\/a><\/td><td><span class="badge [^"]*">(.*?)<\/span><\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>(\d+)\/6<\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>([\d.]+)<\/td><td>(\d+)\/4<\/td><td>(\d+)%<\/td><td class="rates">([^<]+)<\/td><\/tr>/g;
+const catRowRe = /<tr><td>(\d+)<\/td><td>(.*?)<\/td><td class="bname"><a href="\.\.\/\.\.\/b\/[^"]*">(.*?)<\/a><\/td><td><span class="badge [^"]*">(.*?)<\/span><\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>(\d+)\/6<\/td><td>(\d+)<\/td><td>([^<]+)<\/td><td>(\d+)<\/td><td>([\d.]+)<\/td><td>(\d+)\/4<\/td><td>(\d+)%<\/td><td class="rates">([^<]+)<\/td><\/tr>/g;
 let catPageRows = 0;
 for (const cat of DATA.categories) {
   const file = join(root, 'c', cat.key, 'index.html');
@@ -136,7 +136,7 @@ for (const cat of DATA.categories) {
   eq(`${cat.key} 화면 표 행 수`, found.length, cat.rows.length);
   for (const f of found) {
     catPageRows++;
-    const [, rank, , name, verdict, consensus, bias, support, robust, fragility, eff, famSup, meanPct, rates] = f;
+    const [, rank, , name, verdict, consensus, bias, support, robust, expiry, fragility, eff, famSup, meanPct, rates] = f;
     const item = ALL.find(x => x.cat.key === cat.key && x.row.rank === Number(rank));
     if (!item) { mismatches.push(`${cat.key} 화면 ${rank}위: 원본에 없는 순위`); continue; }
     const id = `화면 c/${cat.key} ${rank}위 ${item.row.name}`;
@@ -146,6 +146,7 @@ for (const cat of DATA.categories) {
     eq(`${id} 편향도`, bias, item.m.bias);
     eq(`${id} 지지`, support, item.m.support);
     eq(`${id} 버팀 점수`, robust, item.m.robustScore);
+    eq(`${id} 유효기간`, expiry, guideLevelOfV(item.m) === 'go' ? '다음 주 측정까지' : guideLevelOfV(item.m) === 'hold' ? '이미 만료에 가까움' : '다음 측정 전까지만');
     eq(`${id} 무너짐 지수`, fragility, item.m.fragility);
     eq(`${id} 실효 AI 수`, eff, item.m.effectiveAIs.toFixed(1));
     eq(`${id} 가족 지지`, famSup, item.m.familySupport);
@@ -1146,6 +1147,8 @@ for (const [label, needle] of [
       ['EN 스피어만', `averages ${spearmanRowsV[0].mean.toFixed(2)}, but only ${spearmanRowsV[3].mean.toFixed(2)} for consensus`],
       ['EN 합의 역전 비율', `in ${Math.round(consInvV / consAllV * 100)}% of same-category brand pairs`],
       ['EN 인용 유형 다양성', `median of ${citeEntropyMedianV.norm.toFixed(2)} (normalized), an effective ${citeEffMedianV.toFixed(1)} source types`],
+      ['EN 유효기간 분포', `${ALL.filter(x => guideLevelOfV(x.m) === 'hold').length} are already near expiry, ${ALL.length - ALL.filter(x => guideLevelOfV(x.m) === 'hold').length - ALL.filter(x => guideLevelOfV(x.m) === 'go').length} last only until the next measurement, and just ${ALL.filter(x => guideLevelOfV(x.m) === 'go').length}`],
+      ['EN 유효기간 제목', 'Most recommendations expire within a week.'],
       ['EN FAQ 구조화 데이터', '"@type":"FAQPage"'],
       ['EN 데이터셋 링크', 'href="../data/categories.json"'],
     ]) {

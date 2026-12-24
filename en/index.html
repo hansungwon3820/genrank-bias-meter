@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Recommendation Bias Meter — check before you buy</title>
-<meta name="description" content="Not a ranking — a return-window check for AI recommendations. Before you pay, see whether six AIs agree or one AI is pushing alone, with a pre-purchase receipt, next action, and recommendation expiry. Measured on 1,440 brands in 72 categories from GenRank.com API data. Average consensus 40, 18 brands pushed by a single AI.">
+<meta name="description" content="Not a ranking — a return-window check for AI recommendations. Before you pay, see whether six AIs agree or one AI is pushing alone, with a pre-purchase receipt, next action, and recommendation expiry. Measured on 1,440 brands in 72 categories from GenRank.com API data. 72% of ranked recommendations do not survive a full week (expiry: 571 near expiry, 459 until next measurement, 410 until next week).">
 <link rel="canonical" href="https://hansungwon3820.github.io/genrank-bias-meter/en/">
 <link rel="alternate" hreflang="ko" href="https://hansungwon3820.github.io/genrank-bias-meter/">
 <link rel="alternate" hreflang="en" href="https://hansungwon3820.github.io/genrank-bias-meter/en/">
@@ -14,19 +14,19 @@
 <meta property="og:site_name" content="AI Recommendation Bias Meter">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="AI Recommendation Bias Meter — check before you buy">
-<meta property="og:description" content="Not a ranking — a return-window check for AI recommendations. Before you pay, see whether six AIs agree or one AI is pushing alone, with a pre-purchase receipt, next action, and recommendation expiry. Measured on 1,440 brands in 72 categories from GenRank.com API data. Average consensus 40, 18 brands pushed by a single AI.">
+<meta property="og:description" content="Not a ranking — a return-window check for AI recommendations. Before you pay, see whether six AIs agree or one AI is pushing alone, with a pre-purchase receipt, next action, and recommendation expiry. Measured on 1,440 brands in 72 categories from GenRank.com API data. 72% of ranked recommendations do not survive a full week (expiry: 571 near expiry, 459 until next measurement, 410 until next week).">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://hansungwon3820.github.io/genrank-bias-meter/en/">
 <meta property="og:image" content="https://hansungwon3820.github.io/genrank-bias-meter/og.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="AI Recommendation Bias Meter — average consensus 40, 18 single-AI brands, 72 categories and 1,440 brands">
+<meta property="og:image:alt" content="AI Recommendation Bias Meter — not a ranking, a return-window check. 72% of 1,440 brands do not survive a full week; source GenRank.com">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AI Recommendation Bias Meter — check before you buy">
-<meta name="twitter:description" content="Not a ranking — a return-window check for AI recommendations. Before you pay, see whether six AIs agree or one AI is pushing alone, with a pre-purchase receipt, next action, and recommendation expiry. Measured on 1,440 brands in 72 categories from GenRank.com API data. Average consensus 40, 18 brands pushed by a single AI.">
+<meta name="twitter:description" content="Not a ranking — a return-window check for AI recommendations. Before you pay, see whether six AIs agree or one AI is pushing alone, with a pre-purchase receipt, next action, and recommendation expiry. Measured on 1,440 brands in 72 categories from GenRank.com API data. 72% of ranked recommendations do not survive a full week (expiry: 571 near expiry, 459 until next measurement, 410 until next week).">
 <meta name="twitter:image" content="https://hansungwon3820.github.io/genrank-bias-meter/og.png">
-<meta name="twitter:image:alt" content="AI Recommendation Bias Meter — average consensus 40, 18 single-AI brands, 72 categories and 1,440 brands">
+<meta name="twitter:image:alt" content="AI Recommendation Bias Meter — not a ranking, a return-window check. 72% of 1,440 brands do not survive a full week; source GenRank.com">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1a15'/%3E%3Cpath d='M10 44 A24 24 0 0 1 54 44' fill='none' stroke='%23f7f3ea' stroke-width='7'/%3E%3Cline x1='32' y1='44' x2='44' y2='28' stroke='%23c47b12' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../style.css?v=45b2732e">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does high consensus mean a good product?","acceptedAnswer":{"@type":"Answer","text":"No. Consensus only measures whether the six AIs say the same thing; it is not a quality or sales ranking. Average consensus is 40, and only 23 brands are pushed by all six AIs at 30% or more."}},{"@type":"Question","name":"Where does the data come from?","acceptedAnswer":{"@type":"Answer","text":"Every number comes from the GenRank.com API v2 (models, categories, matrix, rankings, graph, citations, questions), collected into static data so no API key reaches the browser. Measurement window 2026-11-29 to 2026-12-20, methodology v7.2."}}]}</script>
@@ -42,12 +42,13 @@
 <button type="submit">Check in 10s</button>
 </form>
 <p class="hero-cta"><a class="hero-btn" href="../#checker">Check a brand (Korean UI) →</a><a class="hero-btn hero-btn-alt" href="../#paste-audit">Paste an AI answer</a></p>
-<p class="meta">Average consensus 40 · 18 brands pushed by a single AI · measurement 2026-11-29 ~ 2026-12-20 · methodology v7.2</p>
+<p class="meta">72% of recommendations expire within a week · average consensus 40 · 18 brands pushed by a single AI · measurement 2026-11-29 ~ 2026-12-20 · methodology v7.2</p>
 </div></header>
 <main class="wrap">
 <section aria-label="Key findings">
 <h2>Key findings (measured, not invented)</h2>
 <ul class="brand-facts">
+<li><strong>Most recommendations expire within a week.</strong> Of 1,440 ranked brands, 571 are already near expiry, 459 last only until the next measurement, and just 410 (28%) hold until next week's measurement. Every receipt stamps this expiry next to the next action — a ranking never tells you that.</li>
 <li><strong>Single-AI pushes wobble about 8x more.</strong> Brands pushed by one AI moved 2.5 ranks on average the next week, versus 0.31 ranks for six-AI consensus brands.</li>
 <li><strong>#1 and #2 are usually a statistical tie.</strong> In 57 of 72 categories, the top two brands are indistinguishable within measurement error.</li>
 <li><strong>The official rank is not a mention count.</strong> In 473 of 1,368 adjacent pairs (35%), the higher-ranked brand was mentioned fewer times. Which AI pushes a brand changes its score.</li>
@@ -62,7 +63,7 @@
 <li><strong>The official rank is a mention-volume rank, not a consensus rank.</strong> Within categories, the Spearman correlation between official rank and mean mention rate averages -0.89, but only -0.46 for consensus; in 26% of same-category brand pairs, the higher-ranked brand has the lower consensus.</li>
 <li><strong>Evidence comes from few kinds of sources.</strong> The Shannon diversity of citation source types has a median of 0.57 (normalized), an effective 3.5 source types per category, and it is essentially uncorrelated with consensus (r = -0.02).</li>
 </ul>
-<p>Every brand gets a "pre-purchase verification receipt": per-AI mention rates with raw mentions/trials, consensus, bias, supporting AIs, a counterfactual fragility index (what happens if the loudest AI is removed), stronger alternatives, and a plain-language next action. Consensus is not quality — this meter only checks whether AIs say the same thing.</p>
+<p>Every brand gets a "pre-purchase verification receipt": per-AI mention rates with raw mentions/trials, consensus, bias, supporting AIs, a counterfactual fragility index (what happens if the loudest AI is removed), stronger alternatives, a plain-language next action, and a recommendation expiry stamp. Consensus is not quality — this meter only checks whether AIs say the same thing.</p>
 <h2>Frequently asked questions</h2>
 <dl>
 <dt>Does high consensus mean a good product?</dt>
