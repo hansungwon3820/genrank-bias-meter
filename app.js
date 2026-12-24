@@ -1465,7 +1465,12 @@ function loadData() {
         const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => b.m.adjScore - a.m.adjScore || b.m.mean - a.m.mean);
         items.forEach((x, i) => { x.adjRank = i + 1; x.adjGap = x.adjRank - x.row.rank; });
       }
-      if (status) status.textContent = '';
+      if (status) {
+        const ageDays = Math.floor((Date.now() - new Date(d.collectedAt)) / 864e5);
+        status.textContent = ageDays > 14
+          ? `주의: 이 데이터는 ${ageDays}일 전에 수집됐습니다. 최신 추천과 다를 수 있으니 수집일을 확인하세요.`
+          : '';
+      }
       try { render(); }
       catch { if (status) status.textContent = '데이터는 불러왔지만 화면 일부를 그리지 못했습니다. 새로고침해 주세요.'; }
       if (pendingAction) { const run = pendingAction; pendingAction = null; run(); }
