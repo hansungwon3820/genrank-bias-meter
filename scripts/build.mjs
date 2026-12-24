@@ -1194,6 +1194,30 @@ const selfCiteConsCorr = corr(selfCiteCatRows.map(c => c.share), selfCiteCatRows
 const selfCiteModelsMax = Math.max(0, ...DATA.categories.flatMap(cat =>
   (cat.citations?.domains || []).filter(d => d.domain === 'genrank.com').map(d => d.models || 0)));
 
+
+// 합의 프리미엄 검사: 공식 점수가 언급량만이 아니라 "고르게 미는 정도"에도
+// 점수를 주는지 잰다. 카테고리 평균을 뺀(같은 카테고리 안 비교) 점수·평균
+// 언급률·합의도의 상관과, 언급량을 통제한 부분상관을 계산한다. 부분상관이
+// 0에 가까우면 공식 순위는 합의와 무관하게 언급량만으로 정해진다는 뜻이다.
+const demeanedPremium = pick => DATA.categories.flatMap(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const mu = avg(items.map(pick));
+  return items.map(x => pick(x) - mu);
+});
+const dmScore = demeanedPremium(x => x.row.score);
+const dmMean = demeanedPremium(x => x.m.mean);
+const dmCons = demeanedPremium(x => x.m.consensus);
+const corrScoreMean = corr(dmScore, dmMean);
+const corrScoreCons = corr(dmScore, dmCons);
+const corrMeanCons = corr(dmMean, dmCons);
+const partialScoreCons = (corrScoreCons - corrScoreMean * corrMeanCons)
+  / Math.sqrt((1 - corrScoreMean ** 2) * (1 - corrMeanCons ** 2));
+// 합의도 구간별 평균 공식 순위(카테고리 안 순위라 그대로 비교 가능)
+const consBandRank = [[0, 19], [20, 39], [40, 59], [60, 79], [80, 100]].map(([lo, hi]) => {
+  const g = ALL.filter(x => x.m.consensus >= lo && x.m.consensus <= hi);
+  return { lo, hi, n: g.length, rank: avg(g.map(x => x.row.rank)), mean: avg(g.map(x => x.m.mean)) };
+});
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1209,7 +1233,7 @@ const CHAPTERS = [
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
-    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡']] },
+    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프']] },
@@ -1714,6 +1738,19 @@ ${chapterDivider('chapter-rank')}
         ${MODELS.map((model, i)=>`<tr><th>${esc(model.name)}</th><td>${model.weight}</td><td>${scoreOls.coef[i].toFixed(2)}점</td><td>${coefPerWeight[i].toFixed(1)}</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">회귀는 근사입니다. 실제 점수 공식은 수집한 데이터에 없고, 답변 안에서 브랜드가 등장한 순서처럼 data.json에 없는 요소가 남은 오차를 설명할 수 있어 계수를 공식으로 단정하지 않습니다. 총 언급 20회 이상 브랜드 ${scoreOls20.n.toLocaleString('ko-KR')}개만으로 다시 역산해도 R² ${scoreOls20.r2.toFixed(3)}, 최고·최저 AI의 언급 1회 추정 점수 비율은 ${(Math.max(...scoreOls20.coef) / Math.min(...scoreOls20.coef)).toFixed(2)}배로 결론이 유지됐습니다. "AI가 1위로 추천했다"는 말은 언급량 1위도 합의 1위도 아닌 점수 1위라는 뜻이니, 영수증의 총 언급 횟수와 합의도를 순위와 나란히 보세요.</p>
+    </div>
+  </section>
+
+
+  <section id="consensus-premium" aria-label="합의 프리미엄 검사">
+    <div class="sec-head">
+      <h2>공식 점수는 합의를 보상하지 않습니다</h2>
+      <p>점수 감사가 "어느 AI의 언급이 몇 점인가"를 봤다면, 이번에는 공식 점수가 고르게 미는 브랜드에 따로 점수를 주는지 봤습니다. 같은 카테고리 안에서만 비교하려고 카테고리 평균을 뺀 값으로 상관을 재면, 공식 점수와 평균 언급률의 상관은 ${corrScoreMean.toFixed(2)}, 합의도와의 상관은 ${corrScoreCons.toFixed(2)}입니다. 그런데 언급량을 통제하면 합의도와의 <strong>부분상관은 ${partialScoreCons.toFixed(2)}로 사실상 0</strong>입니다. 합의도가 점수와 함께 움직여 보이는 것은 합의한 브랜드가 언급도 많기 때문이지, 점수 공식이 합의를 따로 보상해서가 아닙니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>합의도 구간</th><th>브랜드</th><th>평균 공식 순위</th><th>평균 언급률</th></tr>
+        ${consBandRank.map(b => `<tr><th>${b.lo}~${b.hi}</th><td>${b.n}개</td><td>${b.rank.toFixed(1)}위</td><td>${(b.mean * 100).toFixed(1)}%</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">합의도 80 이상 브랜드의 평균 공식 순위가 높은 것도 평균 언급률이 함께 높기 때문입니다. 그래서 이 작품은 공식 순위 옆에 합의 보정 순위를 따로 찍습니다. "1위"는 언급량의 1위이지 합의의 1위가 아니며, 사기 전에는 두 순위를 나란히 봐야 합니다. 부분상관은 카테고리 평균 제거 후의 선형 관계만 재므로, 비선형 보상까지 없다고 단정하지는 않습니다.</p>
     </div>
   </section>
 

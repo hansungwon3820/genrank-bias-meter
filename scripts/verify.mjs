@@ -505,6 +505,22 @@ const catCiteV = DATA.categories.map(cat => {
     cons: avgOf(ALL.filter(x => x.cat.key === cat.key).map(x => x.m.consensus)) };
 });
 const citeCorrV = corrOf(catCiteV.map(x => x.rate), catCiteV.map(x => x.cons));
+// 합의 프리미엄: 카테고리 평균 제거 후 상관·부분상관을 원시값에서 재계산한다.
+const demeanedV = pick => DATA.categories.flatMap(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const mu = avgOf(items.map(pick));
+  return items.map(x => pick(x) - mu);
+});
+const rSM = corrOf(demeanedV(x => x.row.score), demeanedV(x => x.m.mean));
+const rSC = corrOf(demeanedV(x => x.row.score), demeanedV(x => x.m.consensus));
+const rMC = corrOf(demeanedV(x => x.m.mean), demeanedV(x => x.m.consensus));
+const partialV = (rSC - rSM * rMC) / Math.sqrt((1 - rSM ** 2) * (1 - rMC ** 2));
+const consBandRowsV = [[0, 19], [20, 39], [40, 59], [60, 79], [80, 100]].map(([lo, hi]) => {
+  const g = ALL.filter(x => x.m.consensus >= lo && x.m.consensus <= hi);
+  return `<tr><th>${lo}~${hi}</th><td>${g.length}개</td><td>${avgOf(g.map(x => x.row.rank)).toFixed(1)}위</td><td>${(avgOf(g.map(x => x.m.mean)) * 100).toFixed(1)}%</td></tr>`;
+});
+
+
 // 자기인용 루프: 도메인 합산과 genrank.com 순위를 citations 원시값에서 재계산한다.
 const domAggV = new Map();
 for (const cat of DATA.categories) for (const d of cat.citations?.domains || []) {
@@ -622,6 +638,9 @@ for (const [label, needle] of [
   ['자기인용 1위 카테고리', `인용 1위 도메인이 genrank.com인 곳도 ${selfTopCatsV.length}곳`],
   ['자기인용 합의 상관', `평균 합의도의 상관은 ${selfCorrV.toFixed(2)}로`],
   ['인용 도메인 총수', `고유 도메인은 ${domRankV.length}개이고`],
+  ['합의 프리미엄 부분상관', `부분상관은 ${partialV.toFixed(2)}로 사실상 0`],
+  ['합의 프리미엄 상관 쌍', `평균 언급률의 상관은 ${rSM.toFixed(2)}, 합의도와의 상관은 ${rSC.toFixed(2)}입니다`],
+  ...consBandRowsV.map((row, i) => [`합의도 구간 순위 표 ${i + 1}행`, row]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
