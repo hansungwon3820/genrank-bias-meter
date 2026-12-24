@@ -2882,6 +2882,10 @@ for (const x of ALL) {
     const best = Math.max(...items.map(y => y.m.rates[i]));
     return items.filter(y => y.m.rates[i] === best).sort((a, b) => a.row.rank - b.row.rank)[0] === x;
   });
+  // 카테고리 안 버팀 위치: 공식 순위와 나란히 놓아 "순위는 높은데 버팀은
+  // 아래" 같은 어긋남을 막대 하나로 보이게 한다(동점은 같은 위치).
+  const robustCatRank = 1 + items.filter(y => y.m.robustScore > m.robustScore).length;
+  const robustBarPct = Math.round((items.length - robustCatRank + 1) / items.length * 100);
   const prevText = row.prevRank == null ? '지난주 순위권 밖(신규 진입)' : `지난주 ${row.prevRank}위 → 이번 주 ${row.rank}위`;
   let bdesc = `${row.name} AI 추천 합의도 ${m.consensus} · ${vText}. ${cat.name} 공식 ${row.rank}위, 지지 AI ${m.support}/6, 편향도 ${m.bias}, 가장 많이 민 AI는 ${MODELS[m.topIdx].name}(비중 ${pct(m.topShare)}). GenRank.com 실측 ${m.totalM}/${m.trials}회.`;
   if (bdesc.length > 170) bdesc = `${row.name} AI 추천 합의도 ${m.consensus} · ${vText}. ${cat.name} ${row.rank}위, 지지 AI ${m.support}/6, 편향도 ${m.bias}. 출처 GenRank.com`;
@@ -2944,12 +2948,13 @@ ${socialMeta(`${row.name} AI 추천 합의도 ${m.consensus} | AI 추천 편향 
 </div></header>
 <main class="wrap" id="brand-main">
 <section aria-label="${esc(row.name)} 판정 근거">
-<article class="receipt brand-landing" data-brand="${esc(row.name)}" data-cat="${esc(cat.key)}" data-rank="${row.rank}" data-consensus="${m.consensus}" data-bias="${m.bias}" data-support="${m.support}" data-robust="${m.robustScore}" data-fragility="${m.fragility}" data-effective="${m.effectiveAIs.toFixed(1)}" data-family-support="${m.familySupport}" data-family-consensus="${m.familyConsensus}" data-adj-rank="${x.adjRank}" data-total-mentions="${m.totalM}" data-total-trials="${m.trials}" data-pickers="${pickers.length}" data-rel-support="${relSupportOf.get(x)}">
+<article class="receipt brand-landing" data-brand="${esc(row.name)}" data-cat="${esc(cat.key)}" data-rank="${row.rank}" data-consensus="${m.consensus}" data-bias="${m.bias}" data-support="${m.support}" data-robust="${m.robustScore}" data-fragility="${m.fragility}" data-effective="${m.effectiveAIs.toFixed(1)}" data-family-support="${m.familySupport}" data-family-consensus="${m.familyConsensus}" data-adj-rank="${x.adjRank}" data-total-mentions="${m.totalM}" data-total-trials="${m.trials}" data-pickers="${pickers.length}" data-rel-support="${relSupportOf.get(x)}" data-robust-cat-rank="${robustCatRank}">
 <h2>판정 근거 — 원본 mentions/trials</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="AI별 언급 표 (좌우 스크롤 가능)"><table class="corr">
 <tr><th>AI</th><th>제공자</th><th>mentions/trials</th><th>언급률</th><th>지지(10% 이상)</th></tr>
 ${aiRows}
 </table></div>
+<div class="pos-bar-wrap"><p class="pos-bar-label">카테고리 안 버팀 위치 <strong>${robustCatRank}/${items.length}번째</strong> (공식 순위 ${row.rank}위와 나란히 보세요 — 어긋날수록 순위가 합의보다 앞선 경우입니다)</p><div class="pos-bar" role="img" aria-label="${esc(cat.name)} 상위 ${items.length}개 중 버팀 점수 ${robustCatRank}번째"><span style="width:${robustBarPct}%"></span></div></div>
 <ul class="brand-facts">
 <li>평균 언급률 ${pct(m.mean)} · 통합 언급률 ${pct(m.pooledRate)}(Wilson 95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)}) · 답변 ${row.answers}회에 등장</li>
 <li>버팀 점수 ${m.robustScore} · 무너짐 지수 ${m.fragility}(${esc(MODELS[m.topIdx].name)}를 빼면 평균 언급률 ${pct(m.mean)} → ${pct(m.restMean)}, 지지 ${m.restSupport}/5)</li>

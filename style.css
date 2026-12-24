@@ -870,3 +870,10 @@ table.heatmap td.heat-dim{opacity:.15}
    한 번 그린 실제 높이를 기억해 앵커 이동 시 흔들림을 줄인다. */
 main>section:not(.checker){content-visibility:auto;contain-intrinsic-size:auto 720px}
 @media print{main>section:not(.checker){content-visibility:visible}}
+
+/* 브랜드 페이지 카테고리 내 버팀 위치 막대 */
+.pos-bar-wrap{margin:14px 0}
+.pos-bar-label{margin:0 0 6px;font-size:14px}
+.pos-bar{height:12px;border:1px solid var(--line);border-radius:6px;background:var(--track,#eee);overflow:hidden}
+.pos-bar span{display:block;height:100%;background:var(--green,#2e7d4f)}
+@media print{.pos-bar span{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

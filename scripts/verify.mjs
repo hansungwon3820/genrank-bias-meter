@@ -182,6 +182,8 @@ for (const item of ALL) {
   eq(`${id} 지지`, attr('support'), item.m.support);
   eq(`${id} 버팀 점수`, attr('robust'), item.m.robustScore);
   eq(`${id} 무너짐 지수`, attr('fragility'), item.m.fragility);
+  eq(`${id} 카테고리 내 버팀 위치`, attr('robust-cat-rank'),
+    1 + ALL.filter(y => y.cat.key === item.cat.key && y.m.robustScore > item.m.robustScore).length);
   eq(`${id} 실효 AI 수`, attr('effective'), item.m.effectiveAIs.toFixed(1));
   eq(`${id} 가족 지지`, attr('family-support'), item.m.familySupport);
   eq(`${id} 가족 합의도`, attr('family-consensus'), item.m.familyConsensus);

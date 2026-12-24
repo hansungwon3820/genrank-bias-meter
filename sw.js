@@ -1,7 +1,7 @@
 // 오프라인 캐시: 화면·데이터는 네트워크 우선, 자산은 캐시 우선.
 // 버전은 자산 해시라 app.js/style.css가 바뀌면 캐시가 새로 만들어진다.
-const CACHE = 'bias-meter-80633d89';
-const CORE = ['./', './style.css?v=80633d89', './app.js?v=80633d89', './data/data.json', './manifest.webmanifest', './icon-512.png'];
+const CACHE = 'bias-meter-1bef2516';
+const CORE = ['./', './style.css?v=1bef2516', './app.js?v=1bef2516', './data/data.json', './manifest.webmanifest', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
