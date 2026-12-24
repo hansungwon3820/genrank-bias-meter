@@ -605,6 +605,7 @@ function renderWatchlist() {
       ${entry.snap && Number.isFinite(entry.snap.consensus) ? `<div class="verdict">저장 시점(${esc(entry.snap.window || '')}) 합의도 ${entry.snap.consensus} · ${entry.snap.rank}위 · ${esc(entry.snap.verdict || '')} → 지금 합의도 ${m.consensus} (${m.consensus - entry.snap.consensus >= 0 ? '+' : ''}${m.consensus - entry.snap.consensus}) · ${item.row.rank}위${entry.snap.verdict && entry.snap.verdict !== verdict(m)[0] ? ` · 판정 변경: ${esc(entry.snap.verdict)} → ${verdict(m)[0]}` : ''}</div>` : ''}
       <div class="verdict"><span class="badge ${guide.cls}">${guide.question} ${guide.label}</span>
       <span class="badge ${verdict(m)[1]}">${verdict(m)[0]}</span> 합의도 ${m.consensus} · 편향도 ${m.bias} · 체크 ${checked}/${tasks.length}</div>
+      ${expiryStampHTML([item])}
       <div class="receipt-actions">
         <button type="button" class="share-btn" data-share="recheck" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">다시 검사</button>
         <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">보관함에서 빼기</button>
@@ -714,6 +715,16 @@ function decisionGuide(item, altInfo = alternativesFor(item), seenIdx = -1) {
       : '다음 측정 전까지만 — 판정이 경계에 있어 한 주 뒤 순위가 흔들릴 수 있습니다. 급하지 않다면 보관함에서 재검사하세요.';
   return { level, label, cls, next, signals, passes, warns, fails, buy, expiry, expiryShort,
     question: buy ? '사도 되나?' : '선택해도 되나?' };
+}
+// 유효기간 스탬프 한 줄: 비교·붙여넣기·보관함이 영수증과 같은 문구를 쓰게 한다.
+function expiryStampHTML(items) {
+  return `<p class="expiry-stamp"><strong>추천 유효기간:</strong> ${items.map(x =>
+    `${esc(x.row.name)} — ${decisionGuide(x).expiryShort}`).join(' · ')}</p>`;
+}
+function expiryCounts(items) {
+  const c = { hold: 0, mid: 0, go: 0 };
+  for (const x of items) { const l = decisionGuide(x).level; c[l === 'go' ? 'go' : l === 'hold' ? 'hold' : 'mid']++; }
+  return c;
 }
 function decisionGuideHTML(item, altInfo, guide) {
   const alt = altInfo.alts[0];
@@ -1064,6 +1075,7 @@ function multiCompareHTML(items) {
         ? `<strong>${esc(winner.row.name)}</strong> 쪽이 여섯 AI 사이에서 가장 고르게 지지받습니다(버팀 ${winner.m.robustScore}). 그래도 품질 보증은 아닙니다.`
         : '상위 후보들의 지지 양상이 비슷합니다. 가격·용도 같은 AI 밖 조건으로 정하세요.'}
       ${weak.length ? ` 지지 AI가 2곳 이하인 후보(${weak.map(x => esc(x.row.name)).join(', ')})는 한 AI의 취향일 수 있어 뒤로 미루세요.` : ''}</p>
+      ${expiryStampHTML(items)}
       <div class="receipt-actions">
         ${items.map(x => `<button type="button" class="share-btn" data-share="open-receipt" data-brand="${esc(x.row.name)}" data-cat="${esc(x.cat.key)}">${esc(x.row.name)} 영수증 열기</button>`).join('')}
       </div>
@@ -1165,6 +1177,7 @@ function compareBrands(catA, catB, { silent = false, catC, catD } = {}) {
         한 AI를 빼도 버티는 쪽은 ${steadyWinner ? `<strong>${esc(steadyWinner.row.name)}</strong>(무너짐 ${steadyWinner.m.fragility})` : '비슷합니다'}.
         ${meanWinner && winner && meanWinner !== winner ? '많이 언급되는 쪽과 고르게 지지받는 쪽이 다르니, 유명세와 합의를 나눠 보세요.' : ''}</div>
       <p style="margin:8px 0"><strong>다음 행동:</strong> 고른 쪽 영수증을 열어 가격·후기·반품 조건 체크리스트까지 마치고 정하세요.</p>
+      ${expiryStampHTML([a, b])}
       <div class="receipt-actions">
         <button type="button" class="share-btn" data-share="open-receipt" data-brand="${esc(a.row.name)}" data-cat="${esc(a.cat.key)}">${esc(a.row.name)} 영수증 열기</button>
         <button type="button" class="share-btn" data-share="open-receipt" data-brand="${esc(b.row.name)}" data-cat="${esc(b.cat.key)}">${esc(b.row.name)} 영수증 열기</button>
@@ -1223,9 +1236,11 @@ function extractBrandsFromText(text) {
 let lastPasteHits = [];
 function pasteAuditText(hits) {
   const avg = Math.round(hits.reduce((a, h) => a + h.item.m.consensus, 0) / hits.length);
+  const ec = expiryCounts(hits.map(h => h.item));
   return [
     `[AI 답변 검사] 브랜드 ${hits.length}개 · 평균 합의도 ${avg}`,
-    ...hits.map((h, i) => `${i + 1}. ${h.item.row.name} (${h.item.cat.name} ${h.item.row.rank}위) — ${verdict(h.item.m)[0]} · 합의도 ${h.item.m.consensus} · 지지 ${h.item.m.support}/6 · 버팀 ${h.item.m.robustScore}`),
+    `추천 유효기간: 이미 만료에 가까움 ${ec.hold}개 · 다음 측정 전까지만 ${ec.mid}개 · 다음 주 측정까지 ${ec.go}개`,
+    ...hits.map((h, i) => `${i + 1}. ${h.item.row.name} (${h.item.cat.name} ${h.item.row.rank}위) — ${verdict(h.item.m)[0]} · 합의도 ${h.item.m.consensus} · 지지 ${h.item.m.support}/6 · 버팀 ${h.item.m.robustScore} · 유효기간 ${decisionGuide(h.item).expiryShort}`),
     '',
     '합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI들이 같은 말을 하는지만 잽니다.',
     '출처: GenRank.com 데이터 · AI 추천 편향 계기판',
@@ -1253,6 +1268,7 @@ function runPasteAudit() {
   const avg = Math.round(hits.reduce((a, h) => a + h.item.m.consensus, 0) / hits.length);
   const soloN = hits.filter(h => verdict(h.item.m)[0] === '한 AI만 밉니다').length;
   const agreeN = hits.filter(h => h.item.m.support >= 5).length;
+  const ec = expiryCounts(hits.map(h => h.item));
   const weakest = [...hits].sort((a, b) => a.item.m.robustScore - b.item.m.robustScore)[0].item;
   const strongest = [...hits].sort((a, b) => b.item.m.robustScore - a.item.m.robustScore)[0].item;
   const headline = soloN
@@ -1265,10 +1281,11 @@ function runPasteAudit() {
     <p>가장 버티는 쪽: <strong>${esc(strongest.row.name)}</strong> (버팀 ${strongest.m.robustScore}) ·
        가장 약한 쪽: <strong>${esc(weakest.row.name)}</strong> (버팀 ${weakest.m.robustScore}) ·
        지지 5곳 이상 ${agreeN}/${hits.length}개</p>
+    <p class="expiry-stamp"><strong>추천 유효기간:</strong> 이미 만료에 가까움 ${ec.hold}개 · 다음 측정 전까지만 ${ec.mid}개 · 다음 주 측정까지 ${ec.go}개${ec.hold ? ' — 만료에 가까운 추천부터 결제 근거에서 빼세요.' : ''}</p>
     <ol class="paste-list">${shown.map(h => { const x = h.item, [v, cls] = verdict(x.m); return `<li>
       <span class="paste-name">${esc(x.row.name)}</span>
       <span class="badge ${cls}">${v}</span>
-      <span class="paste-meta">${esc(x.cat.name)} ${x.row.rank}위 · 합의도 ${x.m.consensus} · 지지 ${x.m.support}/6 · 버팀 ${x.m.robustScore}${h.dup > 1 ? ` · 같은 이름 ${h.dup}개 카테고리 중 언급 최다` : ''}</span>
+      <span class="paste-meta">${esc(x.cat.name)} ${x.row.rank}위 · 합의도 ${x.m.consensus} · 지지 ${x.m.support}/6 · 버팀 ${x.m.robustScore} · 유효기간 ${decisionGuide(x).expiryShort}${h.dup > 1 ? ` · 같은 이름 ${h.dup}개 카테고리 중 언급 최다` : ''}</span>
       <button type="button" class="alt-btn" data-brand="${esc(x.row.name)}" data-cat="${esc(x.cat.key)}">영수증</button></li>`; }).join('')}</ol>
     ${hits.length > shown.length ? `<p class="hint">등장 순서 앞 ${shown.length}개만 표시했습니다 (전부 ${hits.length}개).</p>` : ''}
     <div class="receipt-actions">

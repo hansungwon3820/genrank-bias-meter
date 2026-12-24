@@ -330,6 +330,20 @@ const stampText = `측정 구간 ${DATA.window.from_week} ~ ${DATA.window.to_wee
 }
 
 const ALL = DATA.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
+// 행동 가이드 단계: app.js decisionGuide와 같은 임계값(신호 위험은 지지·가족·
+// 한 AI 의존 세 신호만 fail이라 m 필드만으로 재현). 브랜드 착지·카테고리
+// 핵심발견·og 대체텍스트가 같은 유효기간 분포를 쓰게 한곳에서 계산한다.
+const guideLevelOf = m => {
+  const fails = (m.support <= 2) + (m.familySupport <= 1) + (m.fragility >= 30 || m.topShare >= 0.5);
+  return (m.support <= 1 || (m.topShare >= 0.5 && m.support <= 2) || fails >= 2) ? 'hold'
+    : (m.support >= 5 && m.familySupport >= 3 && m.fragility < 25 && m.robustScore >= 65 && fails === 0) ? 'go'
+    : (m.support >= 4 && m.familySupport >= 2 && m.fragility < 30) ? 'compare' : 'check';
+};
+const expiryShortOf = m => { const l = guideLevelOf(m);
+  return l === 'go' ? '다음 주 측정까지' : l === 'hold' ? '이미 만료에 가까움' : '다음 측정 전까지만'; };
+const expiryDistOf = items => ({ hold: items.filter(x => guideLevelOf(x.m) === 'hold').length,
+  go: items.filter(x => guideLevelOf(x.m) === 'go').length,
+  get mid() { return items.length - this.hold - this.go; } });
 // 합의 보정 재순위: 공식 순위(공식 점수 순서)를 합의 보정 점수로 다시 줄 세우면
 // 카테고리 1위가 몇 곳에서 바뀌고, 몇 개 브랜드가 크게 밀려나는지 잰다.
 for (const cat of DATA.categories) {
@@ -1113,7 +1127,7 @@ const topConsNames = consensusList.slice(0, 3).map(x => x.row.name).join(', ');
 const desc = `순위표가 아닙니다. AI 추천의 반품 가능성 검사 — 결제 직전, 여섯 AI의 합의인지 한 AI의 독주인지 재서 구매 전 검증 영수증·다음 행동·추천 유효기간을 찍어줍니다. GenRank.com 실측 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개, 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개.`;
 // 검색·공유 메타 공통 조각: og 이미지 크기·대체 텍스트, twitter 카드, 파비콘까지
 // 루트와 카테고리 72개 페이지가 같은 규칙으로 찍히게 한곳에서 만든다.
-const ogAlt = `AI 추천 편향 계기판 — 전체 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개, 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개`;
+const ogAlt = `AI 추천 편향 계기판 — 순위표가 아닙니다, AI 추천 반품 가능성 검사. 브랜드 ${ALL.length.toLocaleString('ko-KR')}개 중 추천 유효기간이 이미 만료에 가까운 브랜드 ${expiryDistOf(ALL).hold}개, 다음 주 측정까지 버티는 브랜드 ${expiryDistOf(ALL).go}개. 카테고리 ${DATA.categories.length}개, 출처 GenRank.com`;
 const favicon = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1a15'/%3E%3Cpath d='M10 44 A24 24 0 0 1 54 44' fill='none' stroke='%23f7f3ea' stroke-width='7'/%3E%3Cline x1='32' y1='44' x2='44' y2='28' stroke='%23c47b12' stroke-width='6'/%3E%3C/svg%3E">`;
 const socialMeta = (title, description, url, type = 'website', extra = '', opts = {}) => `<meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#f7f3ea">
@@ -3303,6 +3317,8 @@ function catFindingsHTML(cat, items, avg, soloInCat) {
     : top1.adjRank !== 1 ? `합의로 다시 세우면 ${top1.adjRank}위`
     : '이 1위는 비교적 단단합니다';
   const rankSolid = rankHeadline === '이 1위는 비교적 단단합니다';
+  const expDist = expiryDistOf(items);
+  const expShortPct = Math.round((expDist.hold + expDist.mid) / items.length * 100);
   const rankChecks = [
     tied12
       ? `2위 <a href="${receipt(second)}">${esc(second.row.name)}</a>와는 언급률 차이가 측정 오차 안이라 통계적 동률(z=${z12.toFixed(2)})입니다`
@@ -3316,7 +3332,7 @@ function catFindingsHTML(cat, items, avg, soloInCat) {
   ].join('. ') + '.';
   return `<section id="key-findings" aria-label="${esc(cat.name)} 핵심 발견">
 <h2>이 카테고리 핵심 발견</h2>
-<p class="hint">표 전체를 읽기 전에 독주·합의·1위 착시 세 가지만 먼저 봅니다. 브랜드 이름을 누르면 검증 영수증으로 갑니다.</p>
+<p class="hint">표 전체를 읽기 전에 독주·합의·1위 착시·추천 유효기간 네 가지만 먼저 봅니다. 브랜드 이름을 누르면 검증 영수증으로 갑니다.</p>
 <div class="solo-list">
 <article class="solo" data-finding="solo"><div class="name">독주: ${soloInCat.length ? `${soloInCat.length}개 브랜드` : '기준을 넘는 브랜드 없음'}</div>
 <div class="cat">기준: 한 AI 비중 50% 이상 · 지지 AI 2/6 이하 · 총 언급 8회 이상</div>
@@ -3327,6 +3343,9 @@ function catFindingsHTML(cat, items, avg, soloInCat) {
 <article class="solo" data-finding="rank1"><div class="name">1위 착시: ${rankHeadline}</div>
 <div class="cat">공식 1위 <a href="${receipt(top1)}">${esc(top1.row.name)}</a> · 합의도 ${top1.m.consensus} · 지지 AI ${top1.m.support}/6 · 편향도 ${top1.m.bias}</div>
 <div class="verdict"><span class="badge ${rankSolid ? 'b-green' : 'b-amber'}">${rankSolid ? '비교적 단단' : '착시 주의'}</span> ${rankChecks}</div></article>
+<article class="solo" data-finding="expiry" data-expiry-hold="${expDist.hold}" data-expiry-mid="${expDist.mid}" data-expiry-go="${expDist.go}"><div class="name">유효기간: 상위 ${items.length}개 중 ${expDist.hold}개가 이미 만료에 가까움</div>
+<div class="cat">추천 유효기간 분포 — 이미 만료에 가까움 ${expDist.hold}개 · 다음 측정 전까지만 ${expDist.mid}개 · 다음 주 측정까지 ${expDist.go}개</div>
+<div class="verdict"><span class="badge ${expDist.hold >= items.length / 2 ? 'b-red' : expDist.go >= items.length / 2 ? 'b-green' : 'b-amber'}">${expShortPct}%는 한 주를 온전히 못 버팀</span> 공식 1위 <a href="${receipt(top1)}">${esc(top1.row.name)}</a>의 유효기간은 ${expiryShortOf(top1.m)}입니다. 순위표에 올랐다는 것과 다음 주 측정에도 남아 있을 추천이라는 것은 다릅니다 — 결제 근거로 쓰기 전에 영수증의 유효기간 스탬프부터 보세요.</div></article>
 </div>
 </section>`;
 }
@@ -3514,10 +3533,7 @@ for (const x of ALL) {
   // app.js decisionGuide와 같은 임계값이며(신호 위험은 지지·가족·한 AI
   // 의존 세 신호만 fail이 될 수 있어 m 필드만으로 재현된다), 문구도
   // app.js guide.expiry와 동일하게 유지하고 verify.mjs가 전수 대조한다.
-  const guideFails = (m.support <= 2) + (m.familySupport <= 1) + (m.fragility >= 30 || m.topShare >= 0.5);
-  const guideLevel = (m.support <= 1 || (m.topShare >= 0.5 && m.support <= 2) || guideFails >= 2) ? 'hold'
-    : (m.support >= 5 && m.familySupport >= 3 && m.fragility < 25 && m.robustScore >= 65 && guideFails === 0) ? 'go'
-    : (m.support >= 4 && m.familySupport >= 2 && m.fragility < 30) ? 'compare' : 'check';
+  const guideLevel = guideLevelOf(m);
   const guideExpiry = guideLevel === 'go'
     ? '다음 주 측정까지 — 지지 5곳 이상이라 한 주 뒤에도 남아 있을 가능성이 큽니다. 보관함에 넣고 새 측정에서 다시 찍으세요.'
     : guideLevel === 'hold'

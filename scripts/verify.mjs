@@ -30,6 +30,14 @@ function near(label, shown, recomputed, eps = 1e-9) {
     mismatches.push(`${label}: 저장/화면=${shown} vs 재계산=${recomputed}`);
 }
 const pct = r => Math.round(r * 100) + '%'; // 화면 표기 규칙 (app.js·build.mjs와 동일)
+// 행동 가이드 단계 독립 재계산(app.js decisionGuide 임계값): 카테고리 핵심발견
+// 유효기간 분포·og 대체텍스트·브랜드 착지 스탬프가 같은 분포인지 대조한다.
+const guideLevelOfV = m => {
+  const fails = (m.support <= 2) + (m.familySupport <= 1) + (m.fragility >= 30 || m.topShare >= 0.5);
+  return (m.support <= 1 || (m.topShare >= 0.5 && m.support <= 2) || fails >= 2) ? 'hold'
+    : (m.support >= 5 && m.familySupport >= 3 && m.fragility < 25 && m.robustScore >= 65 && fails === 0) ? 'go'
+    : (m.support >= 4 && m.familySupport >= 2 && m.fragility < 30) ? 'compare' : 'check';
+};
 
 // ── 독립 재계산 (원시 cells + models의 provider/weight만 사용) ──────────────
 function recompute(row) {
@@ -171,6 +179,23 @@ for (const cat of DATA.categories) {
   checks++;
   if (!html.includes('href="../../data/manifest.json"'))
     mismatches.push(`${cat.key}: 매니페스트 링크 없음`);
+  // 카테고리 핵심발견 유효기간 카드: 분포를 원본 재계산으로 대조한다.
+  {
+    const itemsV = ALL.filter(x => x.cat.key === cat.key);
+    const holdV = itemsV.filter(x => guideLevelOfV(x.m) === 'hold').length;
+    const goV = itemsV.filter(x => guideLevelOfV(x.m) === 'go').length;
+    const midV = itemsV.length - holdV - goV;
+    const card = html.match(/data-finding="expiry" data-expiry-hold="(\d+)" data-expiry-mid="(\d+)" data-expiry-go="(\d+)"/);
+    eq(`${cat.key} 유효기간 카드 존재`, !!card, true);
+    if (card) {
+      eq(`${cat.key} 유효기간 만료 임박`, card[1], holdV);
+      eq(`${cat.key} 유효기간 다음 측정 전`, card[2], midV);
+      eq(`${cat.key} 유효기간 다음 주까지`, card[3], goV);
+    }
+    checks++;
+    if (!html.includes(`유효기간: 상위 ${itemsV.length}개 중 ${holdV}개가 이미 만료에 가까움`))
+      mismatches.push(`${cat.key}: 유효기간 카드 제목 어긋남`);
+  }
   pickRows.forEach((f, i) => {
     const items = ALL.filter(x => x.cat.key === cat.key);
     const best = Math.max(...items.map(x => x.m.rates[i]));
@@ -301,6 +326,8 @@ for (const [label, needle] of [
   ['히어로 재정의', '순위표가 아닙니다. AI 추천의 반품 가능성 검사입니다.'],
   ['히어로 상황 카드', '결제 직전'],
   ['GenRank 연결 흐름', 'GenRank가 재고, 계기판이 감사하고, 원본으로 돌아갑니다.'],
+  ['og 대체텍스트 반품 가능성', 'og:image:alt" content="AI 추천 편향 계기판 — 순위표가 아닙니다, AI 추천 반품 가능성 검사.'],
+  ['og 대체텍스트 유효기간 분포', `이미 만료에 가까운 브랜드 ${ALL.filter(x => guideLevelOfV(x.m) === 'hold').length}개, 다음 주 측정까지 버티는 브랜드 ${ALL.filter(x => guideLevelOfV(x.m) === 'go').length}개`],
 ]) {
   checks++;
   if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label} 문구 없음`);

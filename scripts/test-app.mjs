@@ -31,7 +31,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(code + `
-;globalThis.__api = { metrics, verdict, decisionGuide, decisionGuideHTML, receiptText, compareText, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport, explorerRows, explorerRowHTML, explorerCSV, explorerStateFromParams, explorerParamsFromState, worksheetLines,
+;globalThis.__api = { metrics, verdict, decisionGuide, decisionGuideHTML, receiptText, compareText, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, expiryStampHTML, expiryCounts, pasteAuditText, watchExportJSON, parseWatchImport, mergeWatchImport, explorerRows, explorerRowHTML, explorerCSV, explorerStateFromParams, explorerParamsFromState, worksheetLines,
   setData(d) { DATA = d; MODELS = d.models;
     ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
     for (const cat of d.categories) {
@@ -117,6 +117,23 @@ for (const cat of data.categories) {
   if (winner) assert.ok(items.every(x => winner.m.robustScore >= x.m.robustScore), `${cat.name} 비교 승자 버팀 최대`);
   const html3 = api.multiCompareHTML(items.slice(0, 3));
   assert.ok(html3.includes('후보 3개 비교 영수증'), `${cat.name} 3개 비교`);
+  // 화면 비교 영수증에도 유효기간 스탬프가 후보마다 찍히는지
+  for (const x of items.slice(0, 3))
+    assert.ok(html3.includes(`${x.row.name} — ${api.decisionGuide(x).expiryShort}`),
+      `${cat.name} ${x.row.name} 비교 화면 유효기간`);
+  const stamp = api.expiryStampHTML(items.slice(0, 2));
+  assert.ok(stamp.includes('추천 유효기간:') && items.slice(0, 2).every(x =>
+    stamp.includes(`${x.row.name} — ${api.decisionGuide(x).expiryShort}`)), `${cat.name} 유효기간 스탬프 헬퍼`);
+  const ec = api.expiryCounts(items);
+  assert.equal(ec.hold + ec.mid + ec.go, items.length, `${cat.name} 유효기간 분포 합`);
+  assert.equal(ec.hold, items.filter(x => api.decisionGuide(x).level === 'hold').length,
+    `${cat.name} 유효기간 만료 임박 수`);
+  // 붙여넣기 결과 텍스트에도 분포와 브랜드별 유효기간이 남는지
+  const pasteText = api.pasteAuditText(items.slice(0, 3).map(item => ({ item, dup: 1 })));
+  assert.ok(pasteText.includes('추천 유효기간: 이미 만료에 가까움'), `${cat.name} 붙여넣기 텍스트 분포`);
+  for (const x of items.slice(0, 3))
+    assert.ok(pasteText.includes(`유효기간 ${api.decisionGuide(x).expiryShort}`),
+      `${cat.name} ${x.row.name} 붙여넣기 텍스트 유효기간`);
 }
 // 보관함 내보내기·가져오기: 왕복, 깨진 입력 거부, 중복 병합, 스냅샷 정제
 {
