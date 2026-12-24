@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 58개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 59개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -196,7 +196,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
       <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#list-length">답변 목록 길이</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li><li><a href="#family-gap">가족 내 갈림</a></li><li><a href="#strong-rec">강한 추천의 희소성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
-      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#hidden-consensus">숨은 합의 후보</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#consensus-premium">합의 프리미엄</a></li><li><a href="#score-concentration">점수 집중도</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li><li><a href="#mention-gap">언급 격차</a></li></ul></div>
+      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#hidden-consensus">숨은 합의 후보</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#consensus-premium">합의 프리미엄</a></li><li><a href="#score-concentration">점수 집중도</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li><li><a href="#mention-gap">언급 격차</a></li><li><a href="#support-consensus">지지·합의 괴리</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
       <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#name-length">이름 길이</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#reciprocity">파트너 상호성</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#polarization">카테고리 양극화</a></li><li><a href="#gini">언급 지니계수</a></li><li><a href="#sources">근거 출처</a></li><li><a href="#self-citation">자기인용 루프</a></li><li><a href="#citation-types">인용 유형별 단독 인용</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
@@ -1080,6 +1080,21 @@
 <tr><th>35%p 이상</th><td>99개</td><td>16.8</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">격차가 가장 큰 사례: 러시안 블루(고양이, 75%p) · 뱅갈고무나무(식물 및 가드닝, 75%p) · 샴(고양이, 69%p) · Catholic Church(종교 단체, 67%p) · 메인쿤(고양이, 63%p). 언급률이 낮은 브랜드는 1~2회 차이로도 합의도가 크게 움직이므로, 절대 격차와 원본 mentions/trials를 함께 읽으세요.</p>
+    </div>
+  </section>
+
+
+  <section id="support-consensus" aria-label="지지 AI 수와 합의도의 괴리">
+    <div class="sec-head">
+      <h2>지지 6/6이어도 세기는 갈리고, 합의도가 높아도 전부 드물 수 있습니다</h2>
+      <p>지지 AI 수는 언급률 10% 기준선을 넘은 개수, 합의도는 언급 세기가 고른 정도라 서로 다른 질문입니다. 지지 6/6인데 합의도 50 미만인 브랜드가 <strong>25개</strong>(전부 언급은 하지만 세기가 갈림), 지지 2곳 이하인데 합의도 80 이상인 브랜드가 <strong>33개</strong>(전부 드물게만 언급해 고르게 낮음, 평균 언급률 5%) 있습니다. 영수증에서 지지와 합의도를 한 숫자로 뭉개지 말고 따로 읽으세요.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>조합</th><th>브랜드 수</th><th>평균 언급률</th></tr>
+        <tr><th>지지 6/6 · 합의도 50 미만</th><td>25개</td><td>31%</td></tr>
+<tr><th>지지 6/6 · 합의도 80 이상</th><td>107개</td><td>25%</td></tr>
+<tr><th>지지 2곳 이하 · 합의도 80 이상</th><td>33개</td><td>5%</td></tr>
+<tr><th>지지 2곳 이하 · 합의도 30 미만</th><td>221개</td><td>5%</td></tr>
+      </table></div>
     </div>
   </section>
 

@@ -731,6 +731,14 @@ const strongRowsV = MODELS.map((model, i) => ({ model,
   n: ALL.filter(x => x.m.rates[i] >= 0.5).length }));
 const strongAllV = ALL.filter(x => Math.min(...x.m.rates) >= 0.5);
 
+// 지지·합의 괴리: 지지/합의도 조합별 개수와 평균 언급률을 재계산한다.
+const supConsRowsV = [
+  { label: '지지 6/6 · 합의도 50 미만', g: ALL.filter(x => x.m.support === 6 && x.m.consensus < 50) },
+  { label: '지지 6/6 · 합의도 80 이상', g: ALL.filter(x => x.m.support === 6 && x.m.consensus >= 80) },
+  { label: '지지 2곳 이하 · 합의도 80 이상', g: ALL.filter(x => x.m.support <= 2 && x.m.consensus >= 80) },
+  { label: '지지 2곳 이하 · 합의도 30 미만', g: ALL.filter(x => x.m.support <= 2 && x.m.consensus < 30) },
+].map(r => ({ ...r, meanRate: avgOf(r.g.map(x => x.m.mean)) }));
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -832,6 +840,8 @@ for (const [label, needle] of [
   ['강한 추천 희소성', `어느 한 AI에서라도 언급률 50% 이상인 브랜드는 <strong>${ALL.filter(x => Math.max(...x.m.rates) >= 0.5).length}개(${Math.round(ALL.filter(x => Math.max(...x.m.rates) >= 0.5).length / ALL.length * 100)}%)</strong>, 여섯 AI 모두 50% 이상인 브랜드는 <strong>${strongAllV.length}개</strong>뿐입니다. 카테고리 1위 ${DATA.categories.length}개 중에서도 한 AI 이상이 절반 넘게 언급하는 경우는 ${ALL.filter(x => x.row.rank === 1 && Math.max(...x.m.rates) >= 0.5).length}개라`],
   ...strongRowsV.map((r, i) => [`강한 추천 표 ${MODELS[i].name} 행`, `<tr><th>${r.model.name}</th><td>${r.n}개</td></tr>`]),
   ['강한 추천 전원 목록', `여섯 AI 모두 50% 이상인 브랜드: ${strongAllV.map(x => `${escHtml(x.row.name)}(${escHtml(x.cat.name)})`).join(' · ')}.`],
+  ['지지·합의 괴리 양쪽', `지지 6/6인데 합의도 50 미만인 브랜드가 <strong>${supConsRowsV[0].g.length}개</strong>(전부 언급은 하지만 세기가 갈림), 지지 2곳 이하인데 합의도 80 이상인 브랜드가 <strong>${supConsRowsV[2].g.length}개</strong>(전부 드물게만 언급해 고르게 낮음, 평균 언급률 ${pct(supConsRowsV[2].meanRate)}) 있습니다`],
+  ...supConsRowsV.map((r, i) => [`지지·합의 괴리 표 ${i + 1}행`, `<tr><th>${r.label}</th><td>${r.g.length}개</td><td>${pct(r.meanRate)}</td></tr>`]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;

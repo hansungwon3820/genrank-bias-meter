@@ -1422,6 +1422,19 @@ const strongAny = ALL.filter(x => Math.max(...x.m.rates) >= 0.5).length;
 const strongAll = ALL.filter(x => Math.min(...x.m.rates) >= 0.5);
 const strongTop1 = ALL.filter(x => x.row.rank === 1 && Math.max(...x.m.rates) >= 0.5).length;
 
+// 지지·합의 괴리: 지지 AI 수(10% 기준선을 넘은 개수)와 합의도(고른 정도)는
+// 같은 말이 아니다. 지지 6/6인데 합의도가 낮은 브랜드는 "전부 언급은
+// 하지만 세기가 갈리는" 경우이고, 지지 2곳 이하인데 합의도가 높은
+// 브랜드는 "전부 드물게만 언급해 고르게 낮은" 경우다. 두 괴리를 세어
+// 영수증에서 두 숫자를 따로 읽어야 하는 이유를 보인다.
+const supConsRows = [
+  { label: '지지 6/6 · 합의도 50 미만', g: ALL.filter(x => x.m.support === 6 && x.m.consensus < 50) },
+  { label: '지지 6/6 · 합의도 80 이상', g: ALL.filter(x => x.m.support === 6 && x.m.consensus >= 80) },
+  { label: '지지 2곳 이하 · 합의도 80 이상', g: ALL.filter(x => x.m.support <= 2 && x.m.consensus >= 80) },
+  { label: '지지 2곳 이하 · 합의도 30 미만', g: ALL.filter(x => x.m.support <= 2 && x.m.consensus < 30) },
+].map(r => ({ ...r, meanRate: avg(r.g.map(x => x.m.mean)) }));
+const supFullLow = supConsRows[0], supLowHigh = supConsRows[2];
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1437,7 +1450,7 @@ const CHAPTERS = [
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림'], ['#strong-rec', '강한 추천의 희소성']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
-    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차']] },
+    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용']] },
@@ -2110,6 +2123,18 @@ ${chapterDivider('chapter-context')}
         ${gapBands.map(r => `<tr><th>${r.label}</th><td>${r.n.toLocaleString()}개</td><td>${r.cons.toFixed(1)}</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">격차가 가장 큰 사례: ${gapTop.map(r => `${esc(r.x.row.name)}(${esc(r.x.cat.name)}, ${(r.gap * 100).toFixed(0)}%p)`).join(' · ')}. 언급률이 낮은 브랜드는 1~2회 차이로도 합의도가 크게 움직이므로, 절대 격차와 원본 mentions/trials를 함께 읽으세요.</p>
+    </div>
+  </section>
+
+
+  <section id="support-consensus" aria-label="지지 AI 수와 합의도의 괴리">
+    <div class="sec-head">
+      <h2>지지 6/6이어도 세기는 갈리고, 합의도가 높아도 전부 드물 수 있습니다</h2>
+      <p>지지 AI 수는 언급률 10% 기준선을 넘은 개수, 합의도는 언급 세기가 고른 정도라 서로 다른 질문입니다. 지지 6/6인데 합의도 50 미만인 브랜드가 <strong>${supFullLow.g.length}개</strong>(전부 언급은 하지만 세기가 갈림), 지지 2곳 이하인데 합의도 80 이상인 브랜드가 <strong>${supLowHigh.g.length}개</strong>(전부 드물게만 언급해 고르게 낮음, 평균 언급률 ${pct(supLowHigh.meanRate)}) 있습니다. 영수증에서 지지와 합의도를 한 숫자로 뭉개지 말고 따로 읽으세요.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>조합</th><th>브랜드 수</th><th>평균 언급률</th></tr>
+        ${supConsRows.map(r => `<tr><th>${r.label}</th><td>${r.g.length}개</td><td>${pct(r.meanRate)}</td></tr>`).join('\n')}
+      </table></div>
     </div>
   </section>
 
