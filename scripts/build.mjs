@@ -490,6 +490,23 @@ const dupSpread50 = dupBrands.filter(x => x.spread >= 50).length;
 const shadowRows = ALL.filter(x => x.row.partners?.length && x.row.answers)
   .map(x => ({ x, shadow: x.row.partners[0].answers / x.row.answers }));
 const shadow90 = shadowRows.filter(r => r.shadow >= 0.9).length;
+// 이름 표기: 영문 이름 브랜드의 합의도가 높아 보여도, 카테고리 구성이 다르면
+// 착시다. 카테고리 평균을 뺀 편차로 다시 재면 한글·영문 차이는 사라지고
+// 한글+영문 혼합 표기만 낮게 남는지 확인한다(표기 자체의 인과로 단정하지 않음).
+const nameScript = name => /[가-힣]/.test(name) && /[A-Za-z]/.test(name) ? '한글+영문 혼합'
+  : /[가-힣]/.test(name) ? '한글만' : /[A-Za-z]/.test(name) ? '영문만' : '기타';
+const catConsAvg = new Map(DATA.categories.map(c => [c.key,
+  avg(ALL.filter(x => x.cat.key === c.key).map(x => x.m.consensus))]));
+const catSupAvg = new Map(DATA.categories.map(c => [c.key,
+  avg(ALL.filter(x => x.cat.key === c.key).map(x => x.m.support))]));
+const scriptGroups = ['한글만', '영문만', '한글+영문 혼합'].map(label => {
+  const items = ALL.filter(x => nameScript(x.row.name) === label);
+  return { label, n: items.length, cons: avg(items.map(x => x.m.consensus)),
+    consDev: avg(items.map(x => x.m.consensus - catConsAvg.get(x.cat.key))),
+    sup: avg(items.map(x => x.m.support)),
+    supDev: avg(items.map(x => x.m.support - catSupAvg.get(x.cat.key))),
+    mean: avg(items.map(x => x.m.mean)) };
+});
 // 출처 유형: 인용이 포털·소셜·쇼핑에 얼마나 몰리고 공공·레퍼런스는 얼마나 적은가.
 const typeLabels = { portal: '포털', social: '소셜', shopping: '쇼핑', community: '커뮤니티', directory: '디렉터리', reference: '레퍼런스', media: '언론', public: '공공', other: '기타' };
 const typeAgg = new Map();
@@ -954,7 +971,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#sensitivity', '기준 민감도 검증'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -962,7 +979,7 @@ const CHAPTERS = [
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
 const tocHTML = `<details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 32개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 33개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
 ${CHAPTERS.map(c => `    <div class="toc-chapter"><a class="toc-chapter-title" href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>
@@ -1417,6 +1434,18 @@ ${chapterDivider('chapter-context')}
     </div>
   </section>
 
+
+  <section id="name-script" aria-label="이름 표기와 합의도">
+    <div class="sec-head">
+      <h2>영문 이름이 유리해 보이지만, 대부분 카테고리 구성의 착시입니다</h2>
+      <p>이름 표기만으로 나누면 영문만인 브랜드의 평균 합의도가 한글만인 브랜드보다 높습니다. 그런데 영문 이름은 소프트웨어처럼 원래 합의가 높은 카테고리에 몰려 있습니다. 그래서 <strong>같은 카테고리 평균을 뺀 편차</strong>로 다시 쟀습니다. 한글만 ${scriptGroups[0].consDev >= 0 ? '+' : ''}${scriptGroups[0].consDev.toFixed(1)}, 영문만 ${scriptGroups[1].consDev >= 0 ? '+' : ''}${scriptGroups[1].consDev.toFixed(1)}로 차이는 사실상 사라집니다. 남는 건 <strong>한글+영문 혼합 표기 ${scriptGroups[2].n}개</strong>뿐으로, 합의도 편차 ${scriptGroups[2].consDev.toFixed(1)}, 지지 AI 편차 ${scriptGroups[2].supDev.toFixed(2)}곳입니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="이름 표기별 합의도 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>이름 표기</th><th>브랜드</th><th>평균 합의도</th><th>카테고리 평균 대비 합의도</th><th>평균 지지 AI</th><th>카테고리 평균 대비 지지</th><th>평균 언급률</th></tr>
+      ${scriptGroups.map(g => `<tr><th>${g.label}</th><td>${g.n}개</td><td>${g.cons.toFixed(1)}</td><td>${g.consDev >= 0 ? '+' : ''}${g.consDev.toFixed(1)}</td><td>${g.sup.toFixed(2)}/6</td><td>${g.supDev >= 0 ? '+' : ''}${g.supDev.toFixed(2)}</td><td>${pct(g.mean)}</td></tr>`).join('\n')}
+    </table></div>
+    <p class="hint" style="margin-top:12px">혼합 표기가 낮은 이유를 표기 자체로 단정할 수는 없습니다. 한글 이름과 영문 이름을 함께 적는 브랜드는 해외 브랜드의 한국 표기처럼 맥락이 갈리는 경우가 섞여 있을 수 있습니다. 다만 "영문 이름이라 AI가 더 민다"는 식의 단순한 해석은 이 데이터에서 성립하지 않습니다.</p>
+  </section>
 
   <section id="density" aria-label="카테고리 밀도">
     <div class="sec-head">

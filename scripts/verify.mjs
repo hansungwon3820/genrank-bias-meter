@@ -359,6 +359,19 @@ const moveBandText = [[1, 5], [6, 10], [11, 20]].map(([lo, hi]) => {
   return `${lo}~${hi}위 유지 ${avgOf(kept.map(x => x.m.consensus)).toFixed(1)} 대 3계단 이상 변동 ${avgOf(moved.map(x => x.m.consensus)).toFixed(1)}`;
 }).join(' · ');
 
+// 이름 표기별 합의도: 표기 분류와 카테고리 평균 편차를 독립 재계산한다.
+const scriptOf = name => /[가-힣]/.test(name) && /[A-Za-z]/.test(name) ? '한글+영문 혼합'
+  : /[가-힣]/.test(name) ? '한글만' : /[A-Za-z]/.test(name) ? '영문만' : '기타';
+const catAvgOf = get => new Map(DATA.categories.map(c => [c.key,
+  avgOf(ALL.filter(x => x.cat.key === c.key).map(get))]));
+const catConsAvgV = catAvgOf(x => x.m.consensus), catSupAvgV = catAvgOf(x => x.m.support);
+const scriptRows = ['한글만', '영문만', '한글+영문 혼합'].map(label => {
+  const items = ALL.filter(x => scriptOf(x.row.name) === label);
+  const consDev = avgOf(items.map(x => x.m.consensus - catConsAvgV.get(x.cat.key)));
+  const supDev = avgOf(items.map(x => x.m.support - catSupAvgV.get(x.cat.key)));
+  return `<tr><th>${label}</th><td>${items.length}개</td><td>${avgOf(items.map(x => x.m.consensus)).toFixed(1)}</td><td>${consDev >= 0 ? '+' : ''}${consDev.toFixed(1)}</td><td>${avgOf(items.map(x => x.m.support)).toFixed(2)}/6</td><td>${supDev >= 0 ? '+' : ''}${supDev.toFixed(2)}</td><td>${pct(avgOf(items.map(x => x.m.mean)))}</td></tr>`;
+});
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -386,6 +399,7 @@ for (const [label, needle] of [
   ['점수 역산 민감도(언급 20회 이상)', `총 언급 20회 이상 브랜드 ${auditOls20.n.toLocaleString()}개만으로 다시 역산해도 R² ${auditOls20.r2.toFixed(3)}, 최고·최저 AI의 언급 1회 추정 점수 비율은 ${(Math.max(...auditOls20.coef) / Math.min(...auditOls20.coef)).toFixed(2)}배`],
   ...moveGroupRows.map((row, i) => [`순위 변동 폭별 합의도 표 ${i + 1}행`, row]),
   ['순위 구간 안 변동·합의도', moveBandText],
+  ...scriptRows.map((row, i) => [`이름 표기별 합의도 표 ${i + 1}행`, row]),
 ]) {
   checks++;
   if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label}: 본문에 "${needle}" 없음 (빌드가 원본과 어긋남)`);

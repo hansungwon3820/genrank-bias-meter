@@ -184,7 +184,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 32개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 33개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -196,7 +196,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
       <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#silence">합의도 0의 함정</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
-      <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#sources">근거 출처</a></li></ul></div>
+      <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#sources">근거 출처</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
       <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#sensitivity">기준 민감도 검증</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
   </div>
@@ -793,6 +793,20 @@
     </div>
   </section>
 
+
+  <section id="name-script" aria-label="이름 표기와 합의도">
+    <div class="sec-head">
+      <h2>영문 이름이 유리해 보이지만, 대부분 카테고리 구성의 착시입니다</h2>
+      <p>이름 표기만으로 나누면 영문만인 브랜드의 평균 합의도가 한글만인 브랜드보다 높습니다. 그런데 영문 이름은 소프트웨어처럼 원래 합의가 높은 카테고리에 몰려 있습니다. 그래서 <strong>같은 카테고리 평균을 뺀 편차</strong>로 다시 쟀습니다. 한글만 +0.2, 영문만 +0.2로 차이는 사실상 사라집니다. 남는 건 <strong>한글+영문 혼합 표기 95개</strong>뿐으로, 합의도 편차 -2.3, 지지 AI 편차 -0.27곳입니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="이름 표기별 합의도 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>이름 표기</th><th>브랜드</th><th>평균 합의도</th><th>카테고리 평균 대비 합의도</th><th>평균 지지 AI</th><th>카테고리 평균 대비 지지</th><th>평균 언급률</th></tr>
+      <tr><th>한글만</th><td>983개</td><td>38.2</td><td>+0.2</td><td>3.05/6</td><td>+0.00</td><td>14%</td></tr>
+<tr><th>영문만</th><td>361개</td><td>44.2</td><td>+0.2</td><td>2.98/6</td><td>+0.07</td><td>12%</td></tr>
+<tr><th>한글+영문 혼합</th><td>95개</td><td>35.9</td><td>-2.3</td><td>2.32/6</td><td>-0.27</td><td>10%</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:12px">혼합 표기가 낮은 이유를 표기 자체로 단정할 수는 없습니다. 한글 이름과 영문 이름을 함께 적는 브랜드는 해외 브랜드의 한국 표기처럼 맥락이 갈리는 경우가 섞여 있을 수 있습니다. 다만 "영문 이름이라 AI가 더 민다"는 식의 단순한 해석은 이 데이터에서 성립하지 않습니다.</p>
+  </section>
 
   <section id="density" aria-label="카테고리 밀도">
     <div class="sec-head">
