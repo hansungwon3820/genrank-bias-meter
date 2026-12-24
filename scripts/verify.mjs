@@ -1233,6 +1233,20 @@ for (const [label, needle] of [
       readFileSync(join(root, 'b', item.cat.key, item.row.slug, 'index.html'), 'utf8'));
 }
 
+// ── 3i) 성능·접근성 CSS 규칙 존재 확인 ───────────────────────────────────
+{
+  const css = readFileSync(join(root, 'style.css'), 'utf8');
+  for (const [label, needle] of [
+    ['화면 밖 섹션 렌더링 건너뜀', 'main>section:not(.checker){content-visibility:auto'],
+    ['인쇄 시 섹션 전부 펼침', '@media print{main>section:not(.checker){content-visibility:visible}}'],
+    ['키보드 포커스 표시', ':focus-visible{outline:'],
+    ['모션 줄이기 존중', 'prefers-reduced-motion'],
+  ]) {
+    checks++;
+    if (!css.includes(needle)) mismatches.push(`style.css에 ${label} 규칙 없음`);
+  }
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];

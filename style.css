@@ -863,3 +863,10 @@ table.heatmap td.heat-dim{opacity:.15}
 .worksheet{margin:14px 0;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;background:var(--panel)}
 .worksheet summary{cursor:pointer;font-weight:700}
 .worksheet ol,.worksheet-lines{margin:10px 0;padding-left:22px;line-height:1.7;font-size:14px;overflow-wrap:anywhere}
+
+/* 성능: 본문이 60개 넘는 섹션이라 화면 밖 섹션의 레이아웃·페인트를
+   브라우저가 건너뛰게 한다. 검사기(.checker)는 영수증 높이가 동적이라
+   제외하고, 인쇄에서는 전부 펼친다. contain-intrinsic-size의 auto는
+   한 번 그린 실제 높이를 기억해 앵커 이동 시 흔들림을 줄인다. */
+main>section:not(.checker){content-visibility:auto;contain-intrinsic-size:auto 720px}
+@media print{main>section:not(.checker){content-visibility:visible}}
