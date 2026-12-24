@@ -27,7 +27,7 @@
 
 ```bash
 npm run build     # data/data.json → index.html + 카테고리 72개 페이지 생성
-npm run verify    # 원본 mentions/trials에서 전 지표 독립 재계산·대조 (114,099건, 불일치 0)
+npm run verify    # 원본 mentions/trials에서 전 지표 독립 재계산·대조 (115,947건, 불일치 0)
 npm test          # 단위·경계 테스트
 npm run serve     # http://localhost:8000
 ```
