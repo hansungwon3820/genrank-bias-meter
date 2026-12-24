@@ -1770,6 +1770,26 @@ const weekStarts = [...new Set(DATA.categories.map(c => c.weekStart))];
 const citeWeeks = [...new Set(DATA.categories.map(c => c.citations?.weekStart))];
 const prevWeeks = [...new Set(DATA.categories.map(c => c.previousWeek))];
 
+
+// 지표 중복 감사: 지표가 많다고 정보가 많은 것은 아니다. 언급 엔트로피
+// 같은 새 후보가 기존 지표와 얼마나 겹치는지 상관으로 재고, 겹치면
+// 만들지 않는다는 판단을 공개한다.
+const mentionEntropy = x => x.m.totalM
+  ? -x.m.shares.reduce((a, p) => p > 0 ? a + p * Math.log(p) : a, 0) / Math.log(6) : 0;
+const metricSeries = {
+  '합의도': ALL.map(x => x.m.consensus), '편향도': ALL.map(x => x.m.bias),
+  '지지 AI': ALL.map(x => x.m.support), '평균 언급률': ALL.map(x => x.m.mean),
+  '실효 AI 수': ALL.map(x => x.m.effectiveAIs), '언급 엔트로피(후보)': ALL.map(mentionEntropy),
+};
+const metricNames = Object.keys(metricSeries);
+const metricCorr = (a, b) => corr(metricSeries[a], metricSeries[b]);
+const entropyBiasCorr = metricCorr('언급 엔트로피(후보)', '편향도');
+const entropyEffCorr = metricCorr('언급 엔트로피(후보)', '실효 AI 수');
+const consEffCorr = metricCorr('합의도', '실효 AI 수');
+const consBiasCorr = metricCorr('합의도', '편향도');
+const supportMeanCorr = metricCorr('지지 AI', '평균 언급률');
+const entropyMedian = median(ALL.map(mentionEntropy));
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1791,7 +1811,7 @@ const CHAPTERS = [
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
-    links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#design-audit', '측정 설계 감사'], ['#sensitivity', '기준 민감도 검증'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
+    links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#design-audit', '측정 설계 감사'], ['#sensitivity', '기준 민감도 검증'], ['#metric-redundancy', '지표 중복 감사'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
 ];
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
@@ -2908,6 +2928,19 @@ ${chapterDivider('chapter-method')}
       <p>이 계기판은 카테고리별 상위 ${ALL.length / DATA.categories.length}개 브랜드만 검사합니다. 순위권 밖 브랜드는 없다고 단정하지 않고 "못 찾음"으로 표시합니다. 언급률은 추천의 품질이나 구매 만족도가 아니며, 합의가 높아도 같은 출처를 본 결과일 수 있어 한 우물 지수를 함께 표시합니다. 흔들림 검증은 한 주 구간(${prevWeek} → ${weekStart})의 관찰이라 인과를 증명하지 않습니다.</p>
       <p>재현 명령은 <code>node scripts/collect.mjs</code>, <code>node scripts/collect-rankings.mjs</code>, <code>node scripts/collect-graph.mjs</code>, <code>node scripts/collect-questions.mjs</code>, <code>node scripts/build.mjs</code>, <code>node scripts/test.mjs</code>, <code>node scripts/verify.mjs</code>(원본 mentions/trials에서 전 지표 독립 재계산·화면 대조)입니다. API 키는 <code>.env</code>에서만 읽고 브라우저와 저장소에 넣지 않습니다. 수집 시각은 ${esc(DATA.collectedAt)}입니다.</p>
     </div>
+  </section>
+
+
+  <section id="metric-redundancy" aria-label="지표 중복 감사">
+    <div class="sec-head">
+      <h2>새 지표를 안 늘린 이유 — 언급 엔트로피는 편향도와 상관 ${entropyBiasCorr.toFixed(2)}로 같은 정보입니다</h2>
+      <p>지표가 많다고 정보가 많은 것은 아닙니다. 언급 비중의 섀넌 엔트로피(0~1, 중앙값 ${entropyMedian.toFixed(2)})를 새 지표 후보로 계산해 기존 지표와 겹치는지 감사했더니, 편향도와 상관 <strong>${entropyBiasCorr.toFixed(2)}</strong>, 실효 AI 수와 <strong>${entropyEffCorr.toFixed(2)}</strong>로 사실상 같은 정보를 다른 이름으로 반복합니다. 그래서 이 작품은 엔트로피를 영수증에 추가하지 않았습니다. 기존 지표끼리도 합의도–실효 AI 수 ${consEffCorr.toFixed(2)}, 합의도–편향도 ${consBiasCorr.toFixed(2)}, 지지 AI–평균 언급률 ${supportMeanCorr.toFixed(2)}로 일부 겹치며, 버팀 점수는 이 겹침을 감안한 합성이라 단일 지표보다 판별력(AUC)이 높았던 것으로 읽습니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="지표 상관 행렬 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>지표 상관</th>${metricNames.map(n => `<th>${n}</th>`).join('')}</tr>
+      ${metricNames.map(a => `<tr><th>${a}</th>${metricNames.map(b => `<td>${a === b ? '1.00' : metricCorr(a, b).toFixed(2)}</td>`).join('')}</tr>`).join('\n')}
+    </table></div>
+    <p class="hint" style="margin-top:12px">상관은 브랜드 ${ALL.length.toLocaleString('ko-KR')}개 전체에서 계산한 피어슨 상관입니다. 상관이 높다고 두 지표가 완전히 같다는 뜻은 아니지만, 영수증에 나란히 찍을 만큼 다른 질문에 답하지 않으면 독자의 주의만 나눕니다. 새 분석을 추가할 때마다 이 감사를 먼저 거칩니다.</p>
   </section>
 
   <section class="method" id="faq" aria-label="자주 묻는 질문">

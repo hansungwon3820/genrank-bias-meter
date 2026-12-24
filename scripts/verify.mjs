@@ -1462,6 +1462,30 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3o) 화면값 대조: 지표 중복 감사 상관 행렬 (라운드139) ───────────────
+{
+  const ent = x => x.m.totalM
+    ? -x.m.shares.reduce((a, p) => p > 0 ? a + p * Math.log(p) : a, 0) / Math.log(N) : 0;
+  const series = {
+    '합의도': ALL.map(x => x.m.consensus), '편향도': ALL.map(x => x.m.bias),
+    '지지 AI': ALL.map(x => x.m.support), '평균 언급률': ALL.map(x => x.m.mean),
+    '실효 AI 수': ALL.map(x => x.m.effectiveAIs), '언급 엔트로피(후보)': ALL.map(ent),
+  };
+  const corr2 = (xs, ys) => {
+    const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
+    return xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) /
+      Math.sqrt(xs.reduce((a, x) => a + (x - mx) ** 2, 0) * ys.reduce((a, y) => a + (y - my) ** 2, 0));
+  };
+  const names = Object.keys(series);
+  for (const a of names) {
+    const row = `<tr><th scope="row">${a}</th>` +
+      names.map(b => `<td>${a === b ? '1.00' : corr2(series[a], series[b]).toFixed(2)}</td>`).join('') + '</tr>';
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`지표 중복 감사 ${a} 행이 재계산과 다름`);
+  }
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];

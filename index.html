@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 73개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 74개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -200,7 +200,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
       <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#name-length">이름 길이</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#reciprocity">파트너 상호성</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#polarization">카테고리 양극화</a></li><li><a href="#gini">언급 지니계수</a></li><li><a href="#sources">근거 출처</a></li><li><a href="#self-citation">자기인용 루프</a></li><li><a href="#citation-types">인용 유형별 단독 인용</a></li><li><a href="#citation-concentration">인용 집중도와 합의</a></li><li><a href="#citation-entropy">인용 유형 다양성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
-      <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#design-audit">측정 설계 감사</a></li><li><a href="#sensitivity">기준 민감도 검증</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
+      <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#design-audit">측정 설계 감사</a></li><li><a href="#sensitivity">기준 민감도 검증</a></li><li><a href="#metric-redundancy">지표 중복 감사</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
   </div>
 </details>
 
@@ -1707,6 +1707,24 @@
       <p>이 계기판은 카테고리별 상위 20개 브랜드만 검사합니다. 순위권 밖 브랜드는 없다고 단정하지 않고 "못 찾음"으로 표시합니다. 언급률은 추천의 품질이나 구매 만족도가 아니며, 합의가 높아도 같은 출처를 본 결과일 수 있어 한 우물 지수를 함께 표시합니다. 흔들림 검증은 한 주 구간(2026-12-13 → 2026-12-20)의 관찰이라 인과를 증명하지 않습니다.</p>
       <p>재현 명령은 <code>node scripts/collect.mjs</code>, <code>node scripts/collect-rankings.mjs</code>, <code>node scripts/collect-graph.mjs</code>, <code>node scripts/collect-questions.mjs</code>, <code>node scripts/build.mjs</code>, <code>node scripts/test.mjs</code>, <code>node scripts/verify.mjs</code>(원본 mentions/trials에서 전 지표 독립 재계산·화면 대조)입니다. API 키는 <code>.env</code>에서만 읽고 브라우저와 저장소에 넣지 않습니다. 수집 시각은 2026-12-22T22:11:51.696Z입니다.</p>
     </div>
+  </section>
+
+
+  <section id="metric-redundancy" aria-label="지표 중복 감사">
+    <div class="sec-head">
+      <h2>새 지표를 안 늘린 이유 — 언급 엔트로피는 편향도와 상관 -0.96로 같은 정보입니다</h2>
+      <p>지표가 많다고 정보가 많은 것은 아닙니다. 언급 비중의 섀넌 엔트로피(0~1, 중앙값 0.95)를 새 지표 후보로 계산해 기존 지표와 겹치는지 감사했더니, 편향도와 상관 <strong>-0.96</strong>, 실효 AI 수와 <strong>0.94</strong>로 사실상 같은 정보를 다른 이름으로 반복합니다. 그래서 이 작품은 엔트로피를 영수증에 추가하지 않았습니다. 기존 지표끼리도 합의도–실효 AI 수 0.84, 합의도–편향도 -0.55, 지지 AI–평균 언급률 0.75로 일부 겹치며, 버팀 점수는 이 겹침을 감안한 합성이라 단일 지표보다 판별력(AUC)이 높았던 것으로 읽습니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="지표 상관 행렬 표 (좌우 스크롤 가능)"><table class="corr"><caption class="sr-only">새 지표를 안 늘린 이유 — 언급 엔트로피는 편향도와 상관 -0.96로 같은 정보입니다 표</caption>
+      <tr><th scope="col">지표 상관</th><th scope="col">합의도</th><th scope="col">편향도</th><th scope="col">지지 AI</th><th scope="col">평균 언급률</th><th scope="col">실효 AI 수</th><th scope="col">언급 엔트로피(후보)</th></tr>
+      <tr><th scope="row">합의도</th><td>1.00</td><td>-0.55</td><td>0.18</td><td>0.25</td><td>0.84</td><td>0.69</td></tr>
+<tr><th scope="row">편향도</th><td>-0.55</td><td>1.00</td><td>-0.18</td><td>-0.18</td><td>-0.86</td><td>-0.96</td></tr>
+<tr><th scope="row">지지 AI</th><td>0.18</td><td>-0.18</td><td>1.00</td><td>0.75</td><td>0.21</td><td>0.17</td></tr>
+<tr><th scope="row">평균 언급률</th><td>0.25</td><td>-0.18</td><td>0.75</td><td>1.00</td><td>0.25</td><td>0.20</td></tr>
+<tr><th scope="row">실효 AI 수</th><td>0.84</td><td>-0.86</td><td>0.21</td><td>0.25</td><td>1.00</td><td>0.94</td></tr>
+<tr><th scope="row">언급 엔트로피(후보)</th><td>0.69</td><td>-0.96</td><td>0.17</td><td>0.20</td><td>0.94</td><td>1.00</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:12px">상관은 브랜드 1,440개 전체에서 계산한 피어슨 상관입니다. 상관이 높다고 두 지표가 완전히 같다는 뜻은 아니지만, 영수증에 나란히 찍을 만큼 다른 질문에 답하지 않으면 독자의 주의만 나눕니다. 새 분석을 추가할 때마다 이 감사를 먼저 거칩니다.</p>
   </section>
 
   <section class="method" id="faq" aria-label="자주 묻는 질문">
