@@ -20,8 +20,12 @@ def metrics(row):
     shares = [m/t if t else 0 for m in men]
     hhi = sum(p*p for p in shares)
     bias = round(100*max(0, (hhi-1/6)/(5/6)))
-    return dict(rates=rates, cons=cons, bias=bias, sup=sum(1 for r in rates if r >= .1),
-                top=max(shares), topIdx=shares.index(max(shares)), totalM=t)
+    sup=sum(1 for r in rates if r >= .1); mean=sum(rates)/6
+    topIdx=shares.index(max(shares)); rest=[r for i,r in enumerate(rates) if i!=topIdx]
+    frag=round(100*max(0,(mean-sum(rest)/5)/mean)) if mean else 0
+    robust=round(.4*cons+.3*(sup/6*100)+.2*(100-bias)+.1*(100-frag))
+    return dict(rates=rates, cons=cons, bias=bias, sup=sup,
+                top=max(shares), topIdx=topIdx, totalM=t, adj=mean*robust/100)
 ALL = [(cat, row, metrics(row)) for cat in DATA['categories'] for row in cat['rows']]
 solo = sorted([x for x in ALL if x[2]['top'] >= .5 and x[2]['sup'] <= 2 and x[2]['totalM'] >= 8], key=lambda x: -x[2]['top'])
 cons_list = [x for x in ALL if x[2]['cons'] >= 80 and x[2]['sup'] == 6]
@@ -38,6 +42,14 @@ for cat in DATA['categories']:
         cur = domains.setdefault(d['domain'], [0, 0]); cur[0] += d['responses']; cur[1] += 1
 top_domains = sorted(domains.items(), key=lambda kv: -kv[1][0])[:4]
 example = solo[0]
+# 합의 보정 재순위 실측 (build.mjs와 동일 정의)
+adj_rank = {}
+for cat in DATA['categories']:
+    items = sorted([x for x in ALL if x[0] is cat], key=lambda x: -x[2]['adj'])
+    for i, x in enumerate(items, 1): adj_rank[id(x[1])] = i
+top1_changed = sum(1 for cat in DATA['categories']
+                   if min((x for x in ALL if x[0] is cat), key=lambda x: adj_rank[id(x[1])])[1]['rank'] != 1)
+gap5 = sum(1 for c, r, m in ALL if abs(adj_rank[id(r)] - r['rank']) >= 5)
 
 def slide(title, lines, caption, accent=INK):
     img = Image.new('RGB', (W, H), PAPER); d = ImageDraw.Draw(img)
@@ -88,10 +100,16 @@ scenes = [
     slide('이번 주 가장 흔들린 브랜드',
           [f"{r['name']} ({c['name']}) {r['prevRank']}위 → {r['rank']}위" for c, r, m, mv in movers],
           '급등·급락을 매주 표시합니다', AMBER),
-    slide('AI 편향 지문',
-          ['AI마다 남들보다 더 미는 분야, 덜 미는 분야, 혼자 미는 브랜드가 다릅니다.',
-           '어느 AI 답변을 봤는지에 따라 추천이 달라지는 이유를 보여줍니다.'],
-          '여섯 AI의 성향을 지문으로', GREEN),
+    slide('여섯 AI 합의, 사실은 네 가족일 수 있습니다',
+          ['Google과 Naver가 각각 두 화면을 차지해, 같은 가족을 접은 가족 지지와',
+           '실효 AI 수(실제로 몇 곳만큼의 목소리인가)를 영수증에 따로 찍습니다.',
+           '믿지 않는 AI를 끄는 제외 시뮬레이터로 판정이 버티는지도 봅니다.'],
+          '독립 목소리 검사 · AI 제외 시뮬레이터', GREEN),
+    slide('합의로 다시 줄 세우면 1위가 바뀝니다',
+          [f"평균 언급률에 버팀 점수를 곱한 합의 보정 순위로 다시 세우면",
+           f"카테고리 72개 중 {top1_changed}개(25%)에서 1위가 바뀌고,",
+           f"브랜드 {gap5}개는 공식 순위와 5계단 이상 벌어집니다."],
+          '순위표 맨 위가 가장 고르게 미는 이름은 아닙니다', RED),
     slide('AI 답변의 근거는 어디서 오나',
           [f"{dom} — 인용 {v[0]:,}회 · {v[1]}개 카테고리" for dom, v in top_domains],
           '인용 출처까지 확인하는 영수증', AMBER),
@@ -109,7 +127,7 @@ for i, img in enumerate(scenes):
     img.save(f'/tmp/demo-scenes/{i}.png')
 with open('/tmp/demo-scenes/list.txt', 'w') as f:
     for i in range(len(scenes)):
-        f.write(f"file '/tmp/demo-scenes/{i}.png'\nduration 7.5\n")
+        f.write(f"file '/tmp/demo-scenes/{i}.png'\nduration 6.67\n")
     f.write(f"file '/tmp/demo-scenes/{len(scenes)-1}.png'\n")
 subprocess.run(['ffmpeg', '-y', '-f', 'concat', '-safe', '0', '-i', '/tmp/demo-scenes/list.txt',
                 '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-t', '60',
