@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 46개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 47개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -194,7 +194,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-shake"><span class="chapter-no">02</span>흔들림 검증</a>
       <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li><li><a href="#persistence">순위 지속성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
-      <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li></ul></div>
+      <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#list-length">답변 목록 길이</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
       <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#consensus-premium">합의 프리미엄</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
@@ -735,6 +735,24 @@
     </div>
   </section>
 
+
+
+  <section id="list-length" aria-label="AI 답변 목록 길이">
+    <div class="sec-head">
+      <h2>길게 나열하는 AI와, 짧게 추리는 AI가 다릅니다</h2>
+      <p>카테고리마다 상위 20개 브랜드의 언급 합을 그 AI의 답변 수로 나누면, 답변 한 개에 상위 브랜드가 평균 몇 개 등장하는지 나옵니다. 가장 길게 나열하는 AI는 <strong>Claude Haiku 5.5(답변당 3.05개)</strong>, 가장 짧게 추리는 AI는 <strong>Naver AI Tab(2.10개)</strong>로 약 1.45배 차이입니다. 같은 질문을 던져도 어느 AI는 후보를 길게 늘어놓고, 어느 AI는 짧은 목록으로 추립니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>AI</th><th>답변당 상위 브랜드 수(카테고리 평균)</th><th>카테고리 중앙값</th></tr>
+        <tr><th>Claude Haiku 5.5</th><td>3.05개</td><td>2.64개</td></tr>
+<tr><th>Gemini 3.5 Flash-Lite</th><td>3.03개</td><td>2.95개</td></tr>
+<tr><th>Google AI Overviews</th><td>2.83개</td><td>2.70개</td></tr>
+<tr><th>Naver AI Briefing</th><td>2.47개</td><td>2.42개</td></tr>
+<tr><th>GPT-6 Luna</th><td>2.11개</td><td>2.13개</td></tr>
+<tr><th>Naver AI Tab</th><td>2.10개</td><td>1.79개</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">상위 20개 브랜드만 수집돼 실제 답변의 목록 길이보다는 작은 하한값입니다. 그래도 같은 카테고리·같은 브랜드 풀에서 잰 값이라 AI끼리의 상대 비교는 유효합니다. 목록이 긴 AI에서 본 추천은 그만큼 덜 골라낸 추천일 수 있으니, 짧게 추리는 AI에서도 같은 이름이 나오는지 교차 확인하세요. 카테고리마다 질문 수가 달라 카테고리 평균으로 계산했습니다.</p>
+    </div>
+  </section>
 
   <section id="weight-paradox" aria-label="패널 가중치 역설">
     <div class="sec-head">

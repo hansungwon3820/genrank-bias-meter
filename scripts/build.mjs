@@ -1243,6 +1243,23 @@ const recipShare = avg(recipEdges.map(e => e.share));
 const onewayShare = avg(onewayEdges.map(e => e.share));
 const partnerTotalEdges = partnerEdges.length + partnerOutside;
 
+
+// AI 답변 목록 길이: 카테고리마다 (상위 20개 브랜드 언급 합 ÷ 그 AI의 답변
+// 수)는 답변 한 개에 상위 브랜드가 평균 몇 개 등장하는지다. 상위 20개만
+// 수집돼 실제 목록 길이의 하한이지만, 같은 카테고리·같은 브랜드 풀에서
+// AI끼리 비교하면 "길게 나열하는 AI"와 "짧게 추리는 AI"가 갈린다. 목록이
+// 긴 AI의 추천은 그만큼 덜 골라낸 추천일 수 있어, 교차 확인 때 감안한다.
+const listLenRows = MODELS.map((model, i) => {
+  const perCat = DATA.categories.map(cat => {
+    const items = ALL.filter(x => x.cat.key === cat.key);
+    const trials = items[0].m.cellTrials[i];
+    return trials ? items.reduce((a, x) => a + x.m.mentions[i], 0) / trials : 0;
+  });
+  return { model, mean: avg(perCat), median: median(perCat) };
+}).sort((a, b) => b.mean - a.mean);
+const listLenLong = listLenRows[0], listLenShort = listLenRows.at(-1);
+const listLenRatio = listLenShort.mean ? listLenLong.mean / listLenShort.mean : 0;
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1255,7 +1272,7 @@ const CHAPTERS = [
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
-    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리']] },
+    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡']] },
@@ -1685,6 +1702,19 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
     </div>
   </section>
 
+
+
+  <section id="list-length" aria-label="AI 답변 목록 길이">
+    <div class="sec-head">
+      <h2>길게 나열하는 AI와, 짧게 추리는 AI가 다릅니다</h2>
+      <p>카테고리마다 상위 20개 브랜드의 언급 합을 그 AI의 답변 수로 나누면, 답변 한 개에 상위 브랜드가 평균 몇 개 등장하는지 나옵니다. 가장 길게 나열하는 AI는 <strong>${esc(listLenLong.model.name)}(답변당 ${listLenLong.mean.toFixed(2)}개)</strong>, 가장 짧게 추리는 AI는 <strong>${esc(listLenShort.model.name)}(${listLenShort.mean.toFixed(2)}개)</strong>로 약 ${listLenRatio.toFixed(2)}배 차이입니다. 같은 질문을 던져도 어느 AI는 후보를 길게 늘어놓고, 어느 AI는 짧은 목록으로 추립니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>AI</th><th>답변당 상위 브랜드 수(카테고리 평균)</th><th>카테고리 중앙값</th></tr>
+        ${listLenRows.map(x => `<tr><th>${esc(x.model.name)}</th><td>${x.mean.toFixed(2)}개</td><td>${x.median.toFixed(2)}개</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">상위 20개 브랜드만 수집돼 실제 답변의 목록 길이보다는 작은 하한값입니다. 그래도 같은 카테고리·같은 브랜드 풀에서 잰 값이라 AI끼리의 상대 비교는 유효합니다. 목록이 긴 AI에서 본 추천은 그만큼 덜 골라낸 추천일 수 있으니, 짧게 추리는 AI에서도 같은 이름이 나오는지 교차 확인하세요. 카테고리마다 질문 수가 달라 카테고리 평균으로 계산했습니다.</p>
+    </div>
+  </section>
 
   <section id="weight-paradox" aria-label="패널 가중치 역설">
     <div class="sec-head">

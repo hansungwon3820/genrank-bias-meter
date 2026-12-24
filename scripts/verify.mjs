@@ -600,6 +600,18 @@ for (const cat of DATA.categories) {
 
 
 
+
+// AI 답변 목록 길이: 카테고리별 (상위 20개 언급 합 ÷ 답변 수)를 원시 cells에서 재계산한다.
+const listLenRowsV = MODELS.map((model, i) => {
+  const perCat = DATA.categories.map(cat => {
+    const items = ALL.filter(x => x.cat.key === cat.key);
+    const trials = items[0].row.cells[i].trials;
+    return trials ? items.reduce((a, x) => a + x.row.cells[i].mentions, 0) / trials : 0;
+  });
+  return { model, mean: avgOf(perCat), median: medianUp(perCat) };
+}).sort((a, b) => b.mean - a.mean);
+const listLenTableV = listLenRowsV.map(x => `<tr><th>${x.model.name}</th><td>${x.mean.toFixed(2)}개</td><td>${x.median.toFixed(2)}개</td></tr>`);
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -667,6 +679,8 @@ for (const [label, needle] of [
   ['파트너 일방 상향', `${Math.round(onewayUpV.length / onewayV.length * 100)}%(${onewayUpV.length.toLocaleString()}건)는 하위권 브랜드가 상위권 브랜드를 지목`],
   ['파트너 순위 차이', `평균 순위 차이는 ${avgOf(onewayV.map(e => e.from.rank - e.to.rank)).toFixed(1)}계단입니다`],
   ['파트너 외부 지목', `나머지 ${pOutsideV.toLocaleString()}건은 상위 20개 밖`],
+  ['목록 길이 최장·최단', `가장 길게 나열하는 AI는 <strong>${listLenRowsV[0].model.name}(답변당 ${listLenRowsV[0].mean.toFixed(2)}개)</strong>, 가장 짧게 추리는 AI는 <strong>${listLenRowsV.at(-1).model.name}(${listLenRowsV.at(-1).mean.toFixed(2)}개)</strong>로 약 ${(listLenRowsV[0].mean / listLenRowsV.at(-1).mean).toFixed(2)}배 차이입니다`],
+  ...listLenTableV.map((row, i) => [`목록 길이 표 ${i + 1}행`, row]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
