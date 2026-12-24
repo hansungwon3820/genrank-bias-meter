@@ -311,7 +311,7 @@ for (const token of ['id="paste-audit"', 'id="pasteInput"', 'AI 답변을 통째
     assert.equal(r.status, 0, `${name}: 빌드 성공해야 함 (${r.stderr.slice(0, 300)})`);
     assert.ok(r.stdout.includes('built:'), `${name}: built 로그`);
     assert.equal(r.catDirs, data.categories.length, `${name}: 카테고리 페이지 수`);
-    assert.equal((r.sitemap.match(/<url>/g) || []).length, data.categories.length + 1 + brands, `${name}: sitemap URL 수`);
+    assert.equal((r.sitemap.match(/<url>/g) || []).length, data.categories.length + 2 + brands, `${name}: sitemap URL 수`);
     assert.ok(!/(?:^|[\s>(])NaN(?:[\s<)%]|$)/.test(r.index), `${name}: NaN 값 없음`);
     assert.ok(!/(?:^|[\s>(])undefined(?:[\s<)]|$)/.test(r.index), `${name}: undefined 값 없음`);
     if (name.includes('HTML 특수문자'))
