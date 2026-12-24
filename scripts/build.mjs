@@ -1007,7 +1007,17 @@ const overviewHTML = `<p>판정 분포: ${Object.entries(verdictCounts).sort((a,
 // app.js가 데이터 도착 후 같은 표를 조건대로 다시 그린다.
 const explorerTop = [...ALL].sort((a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean).slice(0, 20);
 const explorerRowHTML = x => `<tr><td class="bname"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></td><td>${esc(x.cat.rootName)} · ${esc(x.cat.name)}</td><td>${x.row.rank}위</td><td>${esc(verdict(x.m)[0])}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.m.cellTrials[0]}</td></tr>`;
-const explorerHTML = `<div class="explorer-controls">
+// 결정 프리셋: 조건 조합을 몰라도 구매 판단에 바로 쓰는 세 묶음을 한 번에 건다.
+// 안전 후보(지지 5곳 이상·무너짐 10 이하·합의도 50 이상), 숨은 합의(공식 11위
+// 아래인데 합의도 80 이상), 흔들릴 위험(가장 많이 민 AI를 빼면 평균 언급률이
+// 40% 이상 무너짐). 개수는 전부 실측 재계산값이다.
+const explorerPresets = [
+  ['safe', '안전 후보', '지지 5곳 이상 · 무너짐 10 이하 · 합의도 50 이상', x => x.m.support >= 5 && x.m.fragility <= 10 && x.m.consensus >= 50],
+  ['hidden', '숨은 합의', '공식 11위 아래인데 합의도 80 이상', x => x.row.rank >= 11 && x.m.consensus >= 80],
+  ['risk', '흔들릴 위험', '무너짐 지수 40 이상', x => x.m.fragility >= 40],
+].map(([key, label, desc, test]) => ({ key, label, desc, n: ALL.filter(test).length }));
+const explorerHTML = `<div class="heat-filters" role="group" aria-label="탐색기 결정 프리셋"><span class="hint">바로 좁히기</span>${explorerPresets.map(p => `<button type="button" class="alt-btn" data-explorer-preset="${p.key}" aria-pressed="false" title="${esc(p.desc)}">${p.label} ${p.n}개</button>`).join('')}<span class="hint">${explorerPresets.map(p => `${p.label}: ${esc(p.desc)}`).join(' · ')}</span></div>
+    <div class="explorer-controls">
       <label>이름 <input id="explorerQ" type="search" placeholder="브랜드 이름 일부" autocomplete="off"></label>
       <label>분야 <select id="explorerRoot"><option value="">전체 분야</option>${rootsList.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('')}</select></label>
       <label>판정 <select id="explorerVerdict"><option value="">전체 판정</option>${Object.keys(verdictCounts).map(v => `<option value="${esc(v)}">${esc(v)} ${verdictCounts[v]}개</option>`).join('')}</select></label>

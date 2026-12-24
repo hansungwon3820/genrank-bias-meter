@@ -830,6 +830,15 @@ for (const [label, needle] of [
     `<td>${x.row.rank}위</td><td>${pct(x.m.mean)}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td>`]),
   ['버팀 5분위 양끝', `하위 20%(버팀 ${robustQuintilesV[0].lo}~${robustQuintilesV[0].hi})는 평균 <strong>${robustQuintilesV[0].move.toFixed(2)}계단</strong> 움직였고 3계단 이상 변동이 ${pct(robustQuintilesV[0].big)}였지만, 상위 20%(버팀 ${robustQuintilesV[4].lo}~${robustQuintilesV[4].hi})는 평균 <strong>${robustQuintilesV[4].move.toFixed(2)}계단</strong>, 3계단 이상은 ${pct(robustQuintilesV[4].big)}뿐이었습니다`],
   ...robustQuintilesV.map(r => [`버팀 5분위 표 ${r.q + 1}행`, `<tr><th>${r.q === 0 ? '하위 20%' : r.q === 4 ? '상위 20%' : `중간 ${r.q + 1}/5`} (버팀 ${r.lo}~${r.hi})</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${pct(r.big)}</td></tr>`]),
+  ...[['safe', '안전 후보', ALL.filter(x => x.m.support >= 5 && x.m.fragility <= 10 && x.m.consensus >= 50).length],
+    ['hidden', '숨은 합의', ALL.filter(x => x.row.rank >= 11 && x.m.consensus >= 80).length],
+    ['risk', '흔들릴 위험', ALL.filter(x => x.m.fragility >= 40).length]]
+    .map(([key, label, n]) => [`탐색기 프리셋 ${label} 개수`,
+      `data-explorer-preset="${key}" aria-pressed="false" title="`, ]),
+  ...[['safe', '안전 후보', ALL.filter(x => x.m.support >= 5 && x.m.fragility <= 10 && x.m.consensus >= 50).length],
+    ['hidden', '숨은 합의', ALL.filter(x => x.row.rank >= 11 && x.m.consensus >= 80).length],
+    ['risk', '흔들릴 위험', ALL.filter(x => x.m.fragility >= 40).length]]
+    .map(([key, label, n]) => [`탐색기 프리셋 ${label} 표기`, `>${label} ${n}개</button>`]),
   ['탐색기 전체 수 문구', `전체 ${ALL.length.toLocaleString('ko-KR')}개 중 버팀 점수 상위 20개입니다`],
   ...explorerTopV.map((x, i) => [`탐색기 정적 ${i + 1}행 ${x.row.name}`,
     `<td>${escHtml(x.cat.rootName)} · ${escHtml(x.cat.name)}</td><td>${x.row.rank}위</td><td>${x.m.verdict}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.row.cells[0].trials}</td>`]),

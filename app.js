@@ -1552,13 +1552,19 @@ $('#brandInput')?.addEventListener('search', e => {
 
 // 전체 브랜드 탐색기: 조건 필터+정렬은 순수 함수로 분리해 테스트가
 // 전 브랜드에서 대조한다. 표시는 상위 50개까지만 그려 DOM을 가볍게 둔다.
-function explorerRows(items, { q = '', root = '', verdictText = '', minSupport = 0, sort = 'robust', limit = 50 } = {}) {
+const EXPLORER_PRESETS = {
+  safe: x => x.m.support >= 5 && x.m.fragility <= 10 && x.m.consensus >= 50,
+  hidden: x => x.row.rank >= 11 && x.m.consensus >= 80,
+  risk: x => x.m.fragility >= 40,
+};
+function explorerRows(items, { q = '', root = '', verdictText = '', minSupport = 0, sort = 'robust', limit = 50, preset = '' } = {}) {
   const query = normalizeName(q);
   const filtered = items.filter(x =>
     (!query || normalizeName(x.row.name).includes(query))
     && (!root || x.cat.rootName === root)
     && (!verdictText || verdict(x.m)[0] === verdictText)
-    && x.m.support >= minSupport);
+    && x.m.support >= minSupport
+    && (!EXPLORER_PRESETS[preset] || EXPLORER_PRESETS[preset](x)));
   const by = {
     robust: (a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean,
     consensus: (a, b) => b.m.consensus - a.m.consensus || b.m.mean - a.m.mean,
@@ -1579,6 +1585,7 @@ function renderExplorer() {
     verdictText: $('#explorerVerdict')?.value || '',
     minSupport: Number($('#explorerSupport')?.value || 0),
     sort: $('#explorerSort')?.value || 'robust',
+    preset: document.querySelector('[data-explorer-preset][aria-pressed="true"]')?.dataset.explorerPreset || '',
   });
   body.innerHTML = rows.length ? rows.map(explorerRowHTML).join('')
     : '<tr><td colspan="9">조건에 맞는 브랜드가 없습니다. 지지 AI나 판정 조건을 풀어 보세요.</td></tr>';
@@ -1589,6 +1596,16 @@ function renderExplorer() {
   const el = $(sel); if (!el) return;
   el.addEventListener('input', () => { if (ALL.length) renderExplorer(); else loadData(); });
   el.addEventListener('change', () => { if (ALL.length) renderExplorer(); else loadData(); });
+});
+
+// 탐색기 프리셋: 같은 버튼을 다시 누르면 풀리고, 다른 프리셋을 누르면 교체된다.
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-explorer-preset]');
+  if (!btn) return;
+  const was = btn.getAttribute('aria-pressed') === 'true';
+  document.querySelectorAll('[data-explorer-preset]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b === btn && !was)));
+  if (ALL.length) renderExplorer(); else loadData();
 });
 
 // 히트맵 판정 필터: 고른 판정의 칸만 남기고 나머지는 흐리게 해,

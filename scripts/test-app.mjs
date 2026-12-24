@@ -127,6 +127,15 @@ for (const cat of data.categories) {
   const rootName = ALL[0].cat.rootName;
   assert.equal(api.explorerRows(ALL, { root: rootName }).total,
     ALL.filter(x => x.cat.rootName === rootName).length, '탐색기 분야 필터');
+  // 결정 프리셋: 개수를 독립 조건으로 다시 세어 대조
+  assert.equal(api.explorerRows(ALL, { preset: 'safe' }).total,
+    ALL.filter(x => x.m.support >= 5 && x.m.fragility <= 10 && x.m.consensus >= 50).length, '프리셋 안전 후보');
+  assert.equal(api.explorerRows(ALL, { preset: 'hidden' }).total,
+    ALL.filter(x => x.row.rank >= 11 && x.m.consensus >= 80).length, '프리셋 숨은 합의');
+  const risk = api.explorerRows(ALL, { preset: 'risk' });
+  assert.equal(risk.total, ALL.filter(x => x.m.fragility >= 40).length, '프리셋 흔들릴 위험');
+  assert.ok(risk.rows.every(x => x.m.fragility >= 40), '프리셋 위험 조건');
+  assert.equal(api.explorerRows(ALL, { preset: '없는프리셋' }).total, 1440, '모르는 프리셋은 무시');
   const html = api.explorerRowHTML(all.rows[0]);
   assert.ok(html.includes(all.rows[0].m.mentions.join('·') + '/' + all.rows[0].row.cells[0].trials), '탐색기 원본 mentions 병기');
   assert.ok(!html.includes('NaN') && !html.includes('undefined'), '탐색기 NaN 없음');
