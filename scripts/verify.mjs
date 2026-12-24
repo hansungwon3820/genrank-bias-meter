@@ -812,6 +812,39 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3e) 화면값 대조: 인용 출처 CSV 전 행 ────────────────────────────────
+{
+  const csvFile = join(root, 'data/citations.csv');
+  if (!existsSync(csvFile)) mismatches.push('data/citations.csv 없음 (npm run build 필요)');
+  else {
+    const lines = readFileSync(csvFile, 'utf8').trimEnd().split('\n');
+    const expected = DATA.categories.flatMap(cat => {
+      const doms = cat.citations?.domains || [];
+      const total = doms.reduce((a, d) => a + d.responses, 0);
+      return doms.map(d => ({ cat, d, share: total ? (d.responses / total).toFixed(4) : '0' }));
+    });
+    eq('인용 CSV 행 수(머리글+도메인)', lines.length, expected.length + 1);
+    eq('인용 CSV 머리글', lines[0],
+      'category_key,category,root,domain,type,responses,models_citing,share_in_top_domains');
+    lines.slice(1).forEach((line, i) => {
+      const e = expected[i];
+      if (!e) return;
+      const cells = line.split(',');
+      const id = `인용 CSV ${e.cat.key}/${e.d.domain}`;
+      eq(`${id} 카테고리`, cells[0], e.cat.key);
+      eq(`${id} 도메인`, cells[3], e.d.domain);
+      eq(`${id} 유형`, cells[4], e.d.type);
+      eq(`${id} 인용 응답`, cells[5], e.d.responses);
+      eq(`${id} 인용한 AI 수`, cells[6], e.d.models);
+      eq(`${id} 비중`, cells[7], e.share);
+    });
+    checks++;
+    if (!indexHTML.includes('href="data/citations.csv"'))
+      mismatches.push('루트 본문에 인용 출처 CSV 다운로드 링크 없음');
+  }
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];

@@ -1,0 +1,361 @@
+category_key,category,root,domain,type,responses,models_citing,share_in_top_domains
+animals-dogs,강아지,동물 및 자연,blog.naver.com,portal,16,3,0.5000
+animals-dogs,강아지,동물 및 자연,akc.org,other,5,1,0.1563
+animals-dogs,강아지,동물 및 자연,youtube.com,social,5,2,0.1563
+animals-dogs,강아지,동물 및 자연,petnolza.com,other,3,2,0.0938
+animals-dogs,강아지,동물 및 자연,mypetlife.co.kr,other,3,2,0.0938
+content-books,도서 및 문학,콘텐츠 및 미디어,blog.naver.com,portal,109,3,0.4561
+content-books,도서 및 문학,콘텐츠 및 미디어,yes24.com,shopping,55,6,0.2301
+content-books,도서 및 문학,콘텐츠 및 미디어,reddit.com,community,26,2,0.1088
+content-books,도서 및 문학,콘텐츠 및 미디어,youtube.com,social,25,3,0.1046
+content-books,도서 및 문학,콘텐츠 및 미디어,product.shopping.naver.com,shopping,24,1,0.1004
+digital-crypto,암호화폐,디지털 및 가상 자산,blog.naver.com,portal,13,3,0.3824
+digital-crypto,암호화폐,디지털 및 가상 자산,coingecko.com,other,7,3,0.2059
+digital-crypto,암호화폐,디지털 및 가상 자산,coinmarketcap.com,other,5,2,0.1471
+digital-crypto,암호화폐,디지털 및 가상 자산,tangem.com,other,5,3,0.1471
+digital-crypto,암호화폐,디지털 및 가상 자산,tokenpost.kr,other,4,2,0.1176
+events-professional,전문 이벤트,이벤트 및 경험,blog.naver.com,portal,16,3,0.4848
+events-professional,전문 이벤트,이벤트 및 경험,coex.co.kr,other,7,5,0.2121
+events-professional,전문 이벤트,이벤트 및 경험,genrank.com,other,4,2,0.1212
+events-professional,전문 이벤트,이벤트 및 경험,instagram.com,social,3,1,0.0909
+events-professional,전문 이벤트,이벤트 및 경험,mice365.com,other,3,2,0.0909
+orgs-education,교육 기관,조직,blog.naver.com,portal,18,3,0.3673
+orgs-education,교육 기관,조직,community.linkareer.com,community,8,4,0.1633
+orgs-education,교육 기관,조직,veritas-a.com,other,8,4,0.1633
+orgs-education,교육 기관,조직,youtube.com,social,8,2,0.1633
+orgs-education,교육 기관,조직,news.unn.net,other,7,3,0.1429
+products-home,홈 및 리빙,제품,blog.naver.com,portal,260,3,0.3190
+products-home,홈 및 리빙,제품,youtube.com,social,195,4,0.2393
+products-home,홈 및 리빙,제품,product.shopping.naver.com,shopping,151,1,0.1853
+products-home,홈 및 리빙,제품,news.jkn.co.kr,media,113,4,0.1387
+products-home,홈 및 리빙,제품,nosearch.com,other,96,5,0.1178
+places-travel,여행지 및 관광,장소 및 위치,blog.naver.com,portal,77,3,0.4695
+places-travel,여행지 및 관광,장소 및 위치,kr.trip.com,directory,33,6,0.2012
+places-travel,여행지 및 관광,장소 및 위치,youtube.com,social,22,2,0.1341
+places-travel,여행지 및 관광,장소 및 위치,v.daum.net,portal,17,3,0.1037
+places-travel,여행지 및 관광,장소 및 위치,tourtoctoc.com,other,15,4,0.0915
+activities-learning,학습 및 스킬 개발,활동 및 실천,blog.naver.com,portal,8,3,0.4444
+activities-learning,학습 및 스킬 개발,활동 및 실천,news.jkn.co.kr,media,4,3,0.2222
+activities-learning,학습 및 스킬 개발,활동 및 실천,a-ha.io,community,2,2,0.1111
+activities-learning,학습 및 스킬 개발,활동 및 실천,lifeguide.news-click365.kr,other,2,2,0.1111
+activities-learning,학습 및 스킬 개발,활동 및 실천,work24.go.kr,public,2,2,0.1111
+content-music,음악 아티스트,인물,blog.naver.com,portal,94,3,0.2947
+content-music,음악 아티스트,인물,genrank.com,other,77,2,0.2414
+content-music,음악 아티스트,인물,youtube.com,social,59,4,0.1850
+content-music,음악 아티스트,인물,namu.wiki,reference,55,5,0.1724
+content-music,음악 아티스트,인물,reddit.com,community,34,2,0.1066
+services-health,의료 서비스,서비스,blog.naver.com,portal,302,3,0.4675
+services-health,의료 서비스,서비스,genrank.com,other,125,2,0.1935
+services-health,의료 서비스,서비스,youtube.com,social,93,4,0.1440
+services-health,의료 서비스,서비스,map.naver.com,directory,69,1,0.1068
+services-health,의료 서비스,서비스,cafe.naver.com,community,57,2,0.0882
+software-productivity,생산성 및 비즈니스,소프트웨어 및 디지털 제품,blog.naver.com,portal,87,3,0.5404
+software-productivity,생산성 및 비즈니스,소프트웨어 및 디지털 제품,clickup.com,other,24,6,0.1491
+software-productivity,생산성 및 비즈니스,소프트웨어 및 디지털 제품,daouoffice.com,other,19,6,0.1180
+software-productivity,생산성 및 비즈니스,소프트웨어 및 디지털 제품,larksuite.com,other,17,5,0.1056
+software-productivity,생산성 및 비즈니스,소프트웨어 및 디지털 제품,genrank.com,other,14,2,0.0870
+concepts-languages,언어,개념 및 지식,blog.naver.com,portal,5,3,0.3125
+concepts-languages,언어,개념 및 지식,a-ha.io,community,3,2,0.1875
+concepts-languages,언어,개념 및 지식,ef.co.kr,other,3,3,0.1875
+concepts-languages,언어,개념 및 지식,lingosive.com,other,3,2,0.1875
+concepts-languages,언어,개념 및 지식,50languages.com,other,2,1,0.1250
+animals-cats,고양이,동물 및 자연,blog.naver.com,portal,12,3,0.4138
+animals-cats,고양이,동물 및 자연,biteme.co.kr,other,6,2,0.2069
+animals-cats,고양이,동물 및 자연,mypetlife.co.kr,other,4,2,0.1379
+animals-cats,고양이,동물 및 자연,reddit.com,community,4,2,0.1379
+animals-cats,고양이,동물 및 자연,youtube.com,social,3,2,0.1034
+content-tv,TV 및 스트리밍,콘텐츠 및 미디어,blog.naver.com,portal,112,3,0.5022
+content-tv,TV 및 스트리밍,콘텐츠 및 미디어,youtube.com,social,34,3,0.1525
+content-tv,TV 및 스트리밍,콘텐츠 및 미디어,namu.wiki,reference,26,5,0.1166
+content-tv,TV 및 스트리밍,콘텐츠 및 미디어,netflix.com,other,26,5,0.1166
+content-tv,TV 및 스트리밍,콘텐츠 및 미디어,reddit.com,community,25,2,0.1121
+digital-nfts,NFT 및 디지털 수집품,디지털 및 가상 자산,onebullex.com,other,5,3,0.2778
+digital-nfts,NFT 및 디지털 수집품,디지털 및 가상 자산,blog.naver.com,portal,4,3,0.2222
+digital-nfts,NFT 및 디지털 수집품,디지털 및 가상 자산,bitkan.com,other,3,2,0.1667
+digital-nfts,NFT 및 디지털 수집품,디지털 및 가상 자산,coingecko.com,other,3,2,0.1667
+digital-nfts,NFT 및 디지털 수집품,디지털 및 가상 자산,changenow.io,other,3,3,0.1667
+events-cultural,문화 이벤트,이벤트 및 경험,blog.naver.com,portal,15,3,0.3750
+events-cultural,문화 이벤트,이벤트 및 경험,kr.trip.com,directory,7,2,0.1750
+events-cultural,문화 이벤트,이벤트 및 경험,tourtoctoc.com,other,7,4,0.1750
+events-cultural,문화 이벤트,이벤트 및 경험,korean.visitkorea.or.kr,public,6,3,0.1500
+events-cultural,문화 이벤트,이벤트 및 경험,youtube.com,social,5,2,0.1250
+orgs-communities,온라인 커뮤니티,조직,blog.naver.com,portal,11,2,0.3929
+orgs-communities,온라인 커뮤니티,조직,genrank.com,other,5,2,0.1786
+orgs-communities,온라인 커뮤니티,조직,cafe.naver.com,community,4,1,0.1429
+orgs-communities,온라인 커뮤니티,조직,namu.wiki,reference,4,2,0.1429
+orgs-communities,온라인 커뮤니티,조직,waffleboard.io,other,4,4,0.1429
+products-beauty,뷰티 및 퍼스널케어,제품,blog.naver.com,portal,237,3,0.2675
+products-beauty,뷰티 및 퍼스널케어,제품,glowpick.com,directory,221,5,0.2494
+products-beauty,뷰티 및 퍼스널케어,제품,youtube.com,social,171,4,0.1930
+products-beauty,뷰티 및 퍼스널케어,제품,product.shopping.naver.com,shopping,143,1,0.1614
+products-beauty,뷰티 및 퍼스널케어,제품,oliveyoung.co.kr,shopping,114,4,0.1287
+places-travel-countries,국가,장소 및 위치,blog.naver.com,portal,16,3,0.3636
+places-travel-countries,국가,장소 및 위치,kr.trip.com,directory,12,5,0.2727
+places-travel-countries,국가,장소 및 위치,v.daum.net,portal,6,3,0.1364
+places-travel-countries,국가,장소 및 위치,japan.travel,other,5,2,0.1136
+places-travel-countries,국가,장소 및 위치,a-ha.io,community,5,2,0.1136
+content-music-kpop,K-Pop,인물,blog.naver.com,portal,11,3,0.2821
+content-music-kpop,K-Pop,인물,youtube.com,social,9,3,0.2308
+content-music-kpop,K-Pop,인물,namu.wiki,reference,7,4,0.1795
+content-music-kpop,K-Pop,인물,genrank.com,other,6,2,0.1538
+content-music-kpop,K-Pop,인물,news1.kr,media,6,5,0.1538
+services-home,홈 서비스,서비스,blog.naver.com,portal,171,3,0.3631
+services-home,홈 서비스,서비스,soomgo.com,directory,96,6,0.2038
+services-home,홈 서비스,서비스,miso.kr,directory,80,6,0.1699
+services-home,홈 서비스,서비스,genrank.com,other,76,2,0.1614
+services-home,홈 서비스,서비스,youtube.com,social,48,3,0.1019
+software-ai,AI 및 자동화,소프트웨어 및 디지털 제품,blog.naver.com,portal,76,3,0.5891
+software-ai,AI 및 자동화,소프트웨어 및 디지털 제품,youtube.com,social,19,2,0.1473
+software-ai,AI 및 자동화,소프트웨어 및 디지털 제품,unite.ai,other,14,4,0.1085
+software-ai,AI 및 자동화,소프트웨어 및 디지털 제품,manus.im,other,10,5,0.0775
+software-ai,AI 및 자동화,소프트웨어 및 디지털 제품,zapier.com,other,10,4,0.0775
+animals-plants,식물 및 가드닝,동물 및 자연,blog.naver.com,portal,12,3,0.5217
+animals-plants,식물 및 가드닝,동물 및 자연,cafe.naver.com,community,4,2,0.1739
+animals-plants,식물 및 가드닝,동물 및 자연,youtube.com,social,3,2,0.1304
+animals-plants,식물 및 가드닝,동물 및 자연,botanical.house,other,2,1,0.0870
+animals-plants,식물 및 가드닝,동물 및 자연,momandius.com,other,2,2,0.0870
+content-film,영화 및 시네마,콘텐츠 및 미디어,blog.naver.com,portal,103,3,0.4928
+content-film,영화 및 시네마,콘텐츠 및 미디어,genrank.com,other,34,2,0.1627
+content-film,영화 및 시네마,콘텐츠 및 미디어,reddit.com,community,27,2,0.1292
+content-film,영화 및 시네마,콘텐츠 및 미디어,youtube.com,social,23,2,0.1100
+content-film,영화 및 시네마,콘텐츠 및 미디어,bfi.org.uk,other,22,4,0.1053
+events-entertainment,엔터테인먼트 이벤트,이벤트 및 경험,blog.naver.com,portal,16,3,0.4571
+events-entertainment,엔터테인먼트 이벤트,이벤트 및 경험,nol.yanolja.com,directory,7,4,0.2000
+events-entertainment,엔터테인먼트 이벤트,이벤트 및 경험,popga.co.kr,other,5,2,0.1429
+events-entertainment,엔터테인먼트 이벤트,이벤트 및 경험,genrank.com,other,4,2,0.1143
+events-entertainment,엔터테인먼트 이벤트,이벤트 및 경험,brunch.co.kr,portal,3,2,0.0857
+orgs-companies,기업 및 회사,조직,blog.naver.com,portal,15,3,0.4545
+orgs-companies,기업 및 회사,조직,community.linkareer.com,community,6,4,0.1818
+orgs-companies,기업 및 회사,조직,instagram.com,social,5,1,0.1515
+orgs-companies,기업 및 회사,조직,joongang.co.kr,media,4,2,0.1212
+orgs-companies,기업 및 회사,조직,fortunekorea.co.kr,other,3,2,0.0909
+products-food,식품 및 음료,제품,blog.naver.com,portal,222,3,0.3881
+products-food,식품 및 음료,제품,youtube.com,social,137,4,0.2395
+products-food,식품 및 음료,제품,product.shopping.naver.com,shopping,99,1,0.1731
+products-food,식품 및 음료,제품,a-ha.io,community,59,4,0.1031
+products-food,식품 및 음료,제품,genrank.com,other,55,3,0.0962
+places-cities,도시 및 도심,장소 및 위치,blog.naver.com,portal,17,3,0.4359
+places-cities,도시 및 도심,장소 및 위치,youtube.com,social,7,2,0.1795
+places-cities,도시 및 도심,장소 및 위치,getyourguide.com,directory,6,4,0.1538
+places-cities,도시 및 도심,장소 및 위치,kr.trip.com,directory,5,4,0.1282
+places-cities,도시 및 도심,장소 및 위치,v.daum.net,portal,4,1,0.1026
+people-creators,디지털 크리에이터,인물,blog.naver.com,portal,14,3,0.3590
+people-creators,디지털 크리에이터,인물,youtube.com,social,11,4,0.2821
+people-creators,디지털 크리에이터,인물,vling.net,other,5,3,0.1282
+people-creators,디지털 크리에이터,인물,gogumafarm.kr,other,5,4,0.1282
+people-creators,디지털 크리에이터,인물,genrank.com,other,4,2,0.1026
+services-education,교육 서비스,서비스,blog.naver.com,portal,205,3,0.5632
+services-education,교육 서비스,서비스,genrank.com,other,65,2,0.1786
+services-education,교육 서비스,서비스,youtube.com,social,48,2,0.1319
+services-education,교육 서비스,서비스,cafe.naver.com,community,24,1,0.0659
+services-education,교육 서비스,서비스,amazingtalker.co.kr,directory,22,5,0.0604
+software-ecommerce,이커머스 및 쇼핑,소프트웨어 및 디지털 제품,blog.naver.com,portal,65,3,0.4362
+software-ecommerce,이커머스 및 쇼핑,소프트웨어 및 디지털 제품,youtube.com,social,26,2,0.1745
+software-ecommerce,이커머스 및 쇼핑,소프트웨어 및 디지털 제품,shopify.com,other,22,6,0.1477
+software-ecommerce,이커머스 및 쇼핑,소프트웨어 및 디지털 제품,genrank.com,other,20,2,0.1342
+software-ecommerce,이커머스 및 쇼핑,소프트웨어 및 디지털 제품,play.google.com,directory,16,4,0.1074
+animals-horses,말 및 승마,동물 및 자연,blog.naver.com,portal,7,3,0.3889
+animals-horses,말 및 승마,동물 및 자연,reddit.com,community,3,2,0.1667
+animals-horses,말 및 승마,동물 및 자연,genrank.com,other,3,2,0.1667
+animals-horses,말 및 승마,동물 및 자연,namu.wiki,reference,3,3,0.1667
+animals-horses,말 및 승마,동물 및 자연,cafe.daum.net,community,2,2,0.1111
+content-gaming,게임,콘텐츠 및 미디어,blog.naver.com,portal,57,3,0.3904
+content-gaming,게임,콘텐츠 및 미디어,reddit.com,community,27,2,0.1849
+content-gaming,게임,콘텐츠 및 미디어,youtube.com,social,23,2,0.1575
+content-gaming,게임,콘텐츠 및 미디어,genrank.com,other,22,2,0.1507
+content-gaming,게임,콘텐츠 및 미디어,store.steampowered.com,shopping,17,4,0.1164
+events-sports,스포츠 이벤트,이벤트 및 경험,blog.naver.com,portal,13,3,0.4483
+events-sports,스포츠 이벤트,이벤트 및 경험,runningwikii.com,other,6,4,0.2069
+events-sports,스포츠 이벤트,이벤트 및 경험,a-ha.io,community,4,3,0.1379
+events-sports,스포츠 이벤트,이벤트 및 경험,youtube.com,social,3,1,0.1034
+events-sports,스포츠 이벤트,이벤트 및 경험,namu.wiki,reference,3,3,0.1034
+orgs-brands,브랜드,조직,blog.naver.com,portal,6,3,0.2609
+orgs-brands,브랜드,조직,forbeskorea.co.kr,other,5,4,0.2174
+orgs-brands,브랜드,조직,genrank.com,other,4,1,0.1739
+orgs-brands,브랜드,조직,biz.chosun.com,media,4,3,0.1739
+orgs-brands,브랜드,조직,consumernews.co.kr,media,4,4,0.1739
+products-fashion,패션 및 의류,제품,blog.naver.com,portal,191,3,0.3694
+products-fashion,패션 및 의류,제품,youtube.com,social,121,4,0.2340
+products-fashion,패션 및 의류,제품,product.shopping.naver.com,shopping,100,1,0.1934
+products-fashion,패션 및 의류,제품,genrank.com,other,57,1,0.1103
+products-fashion,패션 및 의류,제품,musinsa.com,shopping,48,4,0.0928
+places-entertainment,엔터테인먼트 시설,장소 및 위치,blog.naver.com,portal,14,3,0.4516
+places-entertainment,엔터테인먼트 시설,장소 및 위치,youtube.com,social,5,2,0.1613
+places-entertainment,엔터테인먼트 시설,장소 및 위치,kr.trip.com,directory,4,2,0.1290
+places-entertainment,엔터테인먼트 시설,장소 및 위치,kkday.com,other,4,3,0.1290
+places-entertainment,엔터테인먼트 시설,장소 및 위치,korean.visitseoul.net,other,4,2,0.1290
+people-entertainment,엔터테인먼트 및 유명인,인물,blog.naver.com,portal,8,3,0.2759
+people-entertainment,엔터테인먼트 및 유명인,인물,genrank.com,other,8,2,0.2759
+people-entertainment,엔터테인먼트 및 유명인,인물,youtube.com,social,6,2,0.2069
+people-entertainment,엔터테인먼트 및 유명인,인물,wikitree.co.kr,other,4,4,0.1379
+people-entertainment,엔터테인먼트 및 유명인,인물,namu.wiki,reference,3,2,0.1034
+services-legal,법률 서비스,서비스,blog.naver.com,portal,105,3,0.3697
+services-legal,법률 서비스,서비스,genrank.com,other,91,2,0.3204
+services-legal,법률 서비스,서비스,lawtalk.co.kr,directory,32,5,0.1127
+services-legal,법률 서비스,서비스,youtube.com,social,31,2,0.1092
+services-legal,법률 서비스,서비스,legaltimes.co.kr,media,25,6,0.0880
+software-creative,크리에이티브 및 디자인,소프트웨어 및 디지털 제품,blog.naver.com,portal,59,3,0.5315
+software-creative,크리에이티브 및 디자인,소프트웨어 및 디지털 제품,youtube.com,social,16,2,0.1441
+software-creative,크리에이티브 및 디자인,소프트웨어 및 디지털 제품,canva.com,other,13,3,0.1171
+software-creative,크리에이티브 및 디자인,소프트웨어 및 디지털 제품,adobe.com,other,12,4,0.1081
+software-creative,크리에이티브 및 디자인,소프트웨어 및 디지털 제품,filmora.wondershare.kr,other,11,5,0.0991
+content-film-korean,한국 영화,콘텐츠 및 미디어,blog.naver.com,portal,17,3,0.4595
+content-film-korean,한국 영화,콘텐츠 및 미디어,youtube.com,social,6,2,0.1622
+content-film-korean,한국 영화,콘텐츠 및 미디어,search.naver.com,portal,5,1,0.1351
+content-film-korean,한국 영화,콘텐츠 및 미디어,ko.wikipedia.org,reference,5,4,0.1351
+content-film-korean,한국 영화,콘텐츠 및 미디어,cine21.com,other,4,3,0.1081
+events-gaming,게임 이벤트,이벤트 및 경험,blog.naver.com,portal,8,3,0.2963
+events-gaming,게임 이벤트,이벤트 및 경험,namu.wiki,reference,7,4,0.2593
+events-gaming,게임 이벤트,이벤트 및 경험,genrank.com,other,4,1,0.1481
+events-gaming,게임 이벤트,이벤트 및 경험,youtube.com,social,4,3,0.1481
+events-gaming,게임 이벤트,이벤트 및 경험,agfkorea.com,other,4,3,0.1481
+orgs-media,미디어 및 엔터테인먼트,조직,blog.naver.com,portal,8,3,0.3333
+orgs-media,미디어 및 엔터테인먼트,조직,namu.wiki,reference,5,3,0.2083
+orgs-media,미디어 및 엔터테인먼트,조직,genrank.com,other,4,2,0.1667
+orgs-media,미디어 및 엔터테인먼트,조직,newsspace.kr,other,4,2,0.1667
+orgs-media,미디어 및 엔터테인먼트,조직,en.wikipedia.org,reference,3,2,0.1250
+products-baby,베이비 및 키즈,제품,blog.naver.com,portal,173,3,0.3545
+products-baby,베이비 및 키즈,제품,youtube.com,social,103,3,0.2111
+products-baby,베이비 및 키즈,제품,product.shopping.naver.com,shopping,102,1,0.2090
+products-baby,베이비 및 키즈,제품,mom-mom.net,other,66,4,0.1352
+products-baby,베이비 및 키즈,제품,genrank.com,other,44,2,0.0902
+places-shopping,쇼핑 거리 및 쇼핑 명소,장소 및 위치,blog.naver.com,portal,10,3,0.3333
+places-shopping,쇼핑 거리 및 쇼핑 명소,장소 및 위치,map.naver.com,directory,5,1,0.1667
+places-shopping,쇼핑 거리 및 쇼핑 명소,장소 및 위치,place.naver.com,directory,5,1,0.1667
+places-shopping,쇼핑 거리 및 쇼핑 명소,장소 및 위치,kr.hotels.com,directory,5,3,0.1667
+places-shopping,쇼핑 거리 및 쇼핑 명소,장소 및 위치,korean.visitseoul.net,other,5,3,0.1667
+content-music-pop,팝 아티스트,인물,blog.naver.com,portal,10,3,0.3333
+content-music-pop,팝 아티스트,인물,namu.wiki,reference,6,3,0.2000
+content-music-pop,팝 아티스트,인물,en.wikipedia.org,reference,5,3,0.1667
+content-music-pop,팝 아티스트,인물,genrank.com,other,5,2,0.1667
+content-music-pop,팝 아티스트,인물,reddit.com,community,4,2,0.1333
+services-professional,전문 서비스,서비스,blog.naver.com,portal,139,3,0.5167
+services-professional,전문 서비스,서비스,genrank.com,other,76,2,0.2825
+services-professional,전문 서비스,서비스,brunch.co.kr,portal,20,4,0.0743
+services-professional,전문 서비스,서비스,cafe.naver.com,community,17,1,0.0632
+services-professional,전문 서비스,서비스,youtube.com,social,17,2,0.0632
+software-marketing,마케팅 및 영업 소프트웨어,소프트웨어 및 디지털 제품,blog.naver.com,portal,39,3,0.4483
+software-marketing,마케팅 및 영업 소프트웨어,소프트웨어 및 디지털 제품,genrank.com,other,13,2,0.1494
+software-marketing,마케팅 및 영업 소프트웨어,소프트웨어 및 디지털 제품,youtube.com,social,12,2,0.1379
+software-marketing,마케팅 및 영업 소프트웨어,소프트웨어 및 디지털 제품,larksuite.com,other,12,5,0.1379
+software-marketing,마케팅 및 영업 소프트웨어,소프트웨어 및 디지털 제품,reddit.com,community,11,2,0.1264
+content-tv-kdramas,K-드라마,콘텐츠 및 미디어,blog.naver.com,portal,22,3,0.4681
+content-tv-kdramas,K-드라마,콘텐츠 및 미디어,reddit.com,community,8,2,0.1702
+content-tv-kdramas,K-드라마,콘텐츠 및 미디어,a-ha.io,community,7,4,0.1489
+content-tv-kdramas,K-드라마,콘텐츠 및 미디어,en.wikipedia.org,reference,5,1,0.1064
+content-tv-kdramas,K-드라마,콘텐츠 및 미디어,netflix.com,other,5,2,0.1064
+events-awards,시상식 및 행사,이벤트 및 경험,blog.naver.com,portal,6,2,0.3000
+events-awards,시상식 및 행사,이벤트 및 경험,namu.wiki,reference,6,4,0.3000
+events-awards,시상식 및 행사,이벤트 및 경험,ko.wikipedia.org,reference,3,2,0.1500
+events-awards,시상식 및 행사,이벤트 및 경험,a-ha.io,community,3,3,0.1500
+events-awards,시상식 및 행사,이벤트 및 경험,genrank.com,other,2,1,0.1000
+orgs-sports,스포츠 조직,조직,blog.naver.com,portal,8,3,0.3810
+orgs-sports,스포츠 조직,조직,forbes.com,media,4,3,0.1905
+orgs-sports,스포츠 조직,조직,sports.naver.com,portal,3,1,0.1429
+orgs-sports,스포츠 조직,조직,genrank.com,other,3,2,0.1429
+orgs-sports,스포츠 조직,조직,a-ha.io,community,3,3,0.1429
+products-electronics,전자기기 및 가젯,제품,blog.naver.com,portal,157,3,0.3420
+products-electronics,전자기기 및 가젯,제품,youtube.com,social,123,3,0.2680
+products-electronics,전자기기 및 가젯,제품,product.shopping.naver.com,shopping,88,1,0.1917
+products-electronics,전자기기 및 가젯,제품,tilnote.io,other,48,4,0.1046
+products-electronics,전자기기 및 가젯,제품,nosearch.com,other,43,4,0.0937
+places-realestate,동네 및 주거 지역,장소 및 위치,blog.naver.com,portal,13,3,0.3514
+places-realestate,동네 및 주거 지역,장소 및 위치,youtube.com,social,9,2,0.2432
+places-realestate,동네 및 주거 지역,장소 및 위치,dongrank.com,other,6,2,0.1622
+places-realestate,동네 및 주거 지역,장소 및 위치,hankyung.com,media,5,4,0.1351
+places-realestate,동네 및 주거 지역,장소 및 위치,brunch.co.kr,portal,4,2,0.1081
+content-music-hiphop,힙합 및 랩 아티스트,인물,hiphople.com,other,8,5,0.2500
+content-music-hiphop,힙합 및 랩 아티스트,인물,genrank.com,other,7,2,0.2188
+content-music-hiphop,힙합 및 랩 아티스트,인물,blog.naver.com,portal,7,3,0.2188
+content-music-hiphop,힙합 및 랩 아티스트,인물,youtube.com,social,6,3,0.1875
+content-music-hiphop,힙합 및 랩 아티스트,인물,namu.wiki,reference,4,4,0.1250
+services-beauty,뷰티 및 미용 서비스,서비스,blog.naver.com,portal,102,3,0.5075
+services-beauty,뷰티 및 미용 서비스,서비스,genrank.com,other,41,2,0.2040
+services-beauty,뷰티 및 미용 서비스,서비스,youtube.com,social,31,2,0.1542
+services-beauty,뷰티 및 미용 서비스,서비스,instagram.com,social,14,2,0.0697
+services-beauty,뷰티 및 미용 서비스,서비스,map.naver.com,directory,13,1,0.0647
+software-lifestyle,라이프스타일 및 유틸리티,소프트웨어 및 디지털 제품,blog.naver.com,portal,61,3,0.5865
+software-lifestyle,라이프스타일 및 유틸리티,소프트웨어 및 디지털 제품,play.google.com,directory,17,3,0.1635
+software-lifestyle,라이프스타일 및 유틸리티,소프트웨어 및 디지털 제품,youtube.com,social,11,2,0.1058
+software-lifestyle,라이프스타일 및 유틸리티,소프트웨어 및 디지털 제품,apps.apple.com,directory,8,5,0.0769
+software-lifestyle,라이프스타일 및 유틸리티,소프트웨어 및 디지털 제품,brunch.co.kr,portal,7,3,0.0673
+content-webtoons,웹툰,콘텐츠 및 미디어,blog.naver.com,portal,20,3,0.4255
+content-webtoons,웹툰,콘텐츠 및 미디어,comic.naver.com,portal,10,2,0.2128
+content-webtoons,웹툰,콘텐츠 및 미디어,youtube.com,social,7,2,0.1489
+content-webtoons,웹툰,콘텐츠 및 미디어,a-ha.io,community,6,4,0.1277
+content-webtoons,웹툰,콘텐츠 및 미디어,en.wikipedia.org,reference,4,1,0.0851
+orgs-nonprofit,비영리 및 NGO,조직,donations.co.kr,other,12,3,0.3429
+orgs-nonprofit,비영리 및 NGO,조직,blog.naver.com,portal,10,3,0.2857
+orgs-nonprofit,비영리 및 NGO,조직,goodneighbors.kr,other,5,4,0.1429
+orgs-nonprofit,비영리 및 NGO,조직,genrank.com,other,4,1,0.1143
+orgs-nonprofit,비영리 및 NGO,조직,animals.or.kr,public,4,4,0.1143
+products-pets,반려동물 용품,제품,blog.naver.com,portal,121,3,0.3218
+products-pets,반려동물 용품,제품,fitpetmall.com,shopping,72,5,0.1915
+products-pets,반려동물 용품,제품,product.shopping.naver.com,shopping,69,1,0.1835
+products-pets,반려동물 용품,제품,youtube.com,social,69,3,0.1835
+products-pets,반려동물 용품,제품,mypetlife.co.kr,other,45,4,0.1197
+places-travel-attractions,관광 명소,장소 및 위치,blog.naver.com,portal,12,3,0.3529
+places-travel-attractions,관광 명소,장소 및 위치,kr.trip.com,directory,7,5,0.2059
+places-travel-attractions,관광 명소,장소 및 위치,youtube.com,social,6,2,0.1765
+places-travel-attractions,관광 명소,장소 및 위치,tourtoctoc.com,other,5,3,0.1471
+places-travel-attractions,관광 명소,장소 및 위치,map.naver.com,directory,4,1,0.1176
+content-music-rock,록 및 얼터너티브 아티스트,인물,blog.naver.com,portal,9,3,0.3103
+content-music-rock,록 및 얼터너티브 아티스트,인물,namu.wiki,reference,7,4,0.2414
+content-music-rock,록 및 얼터너티브 아티스트,인물,genrank.com,other,6,2,0.2069
+content-music-rock,록 및 얼터너티브 아티스트,인물,youtube.com,social,4,3,0.1379
+content-music-rock,록 및 얼터너티브 아티스트,인물,brunch.co.kr,portal,3,2,0.1034
+services-financial,금융 서비스,서비스,blog.naver.com,portal,119,3,0.5613
+services-financial,금융 서비스,서비스,banksalad.com,other,29,4,0.1368
+services-financial,금융 서비스,서비스,youtube.com,social,23,2,0.1085
+services-financial,금융 서비스,서비스,card-gorilla.com,other,23,5,0.1085
+services-financial,금융 서비스,서비스,genrank.com,other,18,2,0.0849
+software-entertainment,엔터테인먼트 및 미디어 앱,소프트웨어 및 디지털 제품,blog.naver.com,portal,62,3,0.5688
+software-entertainment,엔터테인먼트 및 미디어 앱,소프트웨어 및 디지털 제품,youtube.com,social,14,3,0.1284
+software-entertainment,엔터테인먼트 및 미디어 앱,소프트웨어 및 디지털 제품,play.google.com,directory,12,3,0.1101
+software-entertainment,엔터테인먼트 및 미디어 앱,소프트웨어 및 디지털 제품,namu.wiki,reference,11,4,0.1009
+software-entertainment,엔터테인먼트 및 미디어 앱,소프트웨어 및 디지털 제품,gflix.kr,other,10,3,0.0917
+content-youtube,유튜브 채널,콘텐츠 및 미디어,youtube.com,social,20,5,0.4167
+content-youtube,유튜브 채널,콘텐츠 및 미디어,blog.naver.com,portal,10,3,0.2083
+content-youtube,유튜브 채널,콘텐츠 및 미디어,vling.net,other,7,4,0.1458
+content-youtube,유튜브 채널,콘텐츠 및 미디어,genrank.com,other,6,1,0.1250
+content-youtube,유튜브 채널,콘텐츠 및 미디어,tubemon.io,other,5,3,0.1042
+orgs-government,정부 및 공공 부문,조직,blog.naver.com,portal,9,3,0.4500
+orgs-government,정부 및 공공 부문,조직,cafe.naver.com,community,3,1,0.1500
+orgs-government,정부 및 공공 부문,조직,community.linkareer.com,community,3,3,0.1500
+orgs-government,정부 및 공공 부문,조직,korea.kr,other,3,2,0.1500
+orgs-government,정부 및 공공 부문,조직,genrank.com,other,2,1,0.1000
+products-sports,스포츠 및 아웃도어 장비,제품,blog.naver.com,portal,115,3,0.3651
+products-sports,스포츠 및 아웃도어 장비,제품,youtube.com,social,89,3,0.2825
+products-sports,스포츠 및 아웃도어 장비,제품,product.shopping.naver.com,shopping,57,1,0.1810
+products-sports,스포츠 및 아웃도어 장비,제품,news.jkn.co.kr,media,31,4,0.0984
+products-sports,스포츠 및 아웃도어 장비,제품,reddit.com,community,23,2,0.0730
+places-cultural,박물관 및 문화 명소,장소 및 위치,blog.naver.com,portal,9,3,0.3750
+places-cultural,박물관 및 문화 명소,장소 및 위치,youtube.com,social,6,2,0.2500
+places-cultural,박물관 및 문화 명소,장소 및 위치,kr.trip.com,directory,3,1,0.1250
+places-cultural,박물관 및 문화 명소,장소 및 위치,map.naver.com,directory,3,1,0.1250
+places-cultural,박물관 및 문화 명소,장소 및 위치,getyourguide.com,directory,3,2,0.1250
+content-music-classical,클래식 작곡가 및 연주자,인물,genrank.com,other,7,2,0.2917
+content-music-classical,클래식 작곡가 및 연주자,인물,blog.naver.com,portal,6,3,0.2500
+content-music-classical,클래식 작곡가 및 연주자,인물,namu.wiki,reference,4,2,0.1667
+content-music-classical,클래식 작곡가 및 연주자,인물,arte.co.kr,other,4,2,0.1667
+content-music-classical,클래식 작곡가 및 연주자,인물,youtube.com,social,3,1,0.1250
+services-care,돌봄 서비스,서비스,blog.naver.com,portal,112,3,0.5283
+services-care,돌봄 서비스,서비스,genrank.com,other,36,2,0.1698
+services-care,돌봄 서비스,서비스,youtube.com,social,36,2,0.1698
+services-care,돌봄 서비스,서비스,caring.co.kr,other,15,5,0.0708
+services-care,돌봄 서비스,서비스,cafe.naver.com,community,13,2,0.0613
+software-security,보안 및 개인정보,소프트웨어 및 디지털 제품,blog.naver.com,portal,48,3,0.5333
+software-security,보안 및 개인정보,소프트웨어 및 디지털 제품,genrank.com,other,14,2,0.1556
+software-security,보안 및 개인정보,소프트웨어 및 디지털 제품,top10vpn.com,other,10,5,0.1111
+software-security,보안 및 개인정보,소프트웨어 및 디지털 제품,youtube.com,social,9,2,0.1000
+software-security,보안 및 개인정보,소프트웨어 및 디지털 제품,boannews.com,media,9,3,0.1000
+content-film-hollywood,할리우드,콘텐츠 및 미디어,blog.naver.com,portal,17,3,0.5667
+content-film-hollywood,할리우드,콘텐츠 및 미디어,genrank.com,other,4,2,0.1333
+content-film-hollywood,할리우드,콘텐츠 및 미디어,afi.com,other,3,1,0.1000
+content-film-hollywood,할리우드,콘텐츠 및 미디어,en.wikipedia.org,reference,3,1,0.1000
+content-film-hollywood,할리우드,콘텐츠 및 미디어,youtube.com,social,3,2,0.1000
+orgs-religious,종교 단체,조직,blog.naver.com,portal,5,3,0.3571
+orgs-religious,종교 단체,조직,genrank.com,other,3,2,0.2143
+orgs-religious,종교 단체,조직,youtube.com,social,2,1,0.1429
+orgs-religious,종교 단체,조직,a-ha.io,community,2,2,0.1429
+orgs-religious,종교 단체,조직,en.wikipedia.org,reference,2,2,0.1429
