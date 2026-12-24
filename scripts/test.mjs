@@ -37,7 +37,7 @@ assert.ok(indexCode.includes('무너짐 지수'), '정적 본문에 무너짐 �
 for (const token of ['부트스트랩 95% 구간', '민감도 분석', '교차 확인율', '한 우물 지수', '한계와 재현 방법', '인과를 증명하지 않습니다', '실효 AI 수', '가족 합의도', '네 가족', '1위라고 여섯 AI가 합의한 건 아닙니다', '같은 브랜드도', '동반자 그늘 지수', '출처 유형', '한 AI만 인용한 곳', '합의 보정 재순위', '합의로 다시 줄 세우면', '통계적 동률입니다', '동률 그룹', '킹메이커 지수', '독주 강도', '단독 지지 브랜드', '합의도 0의 함정', '절사 합의도', '한 곳의 침묵', '공식 점수 감사', '1위는 가장 많이 언급된 브랜드가 아닙니다', '언급 1회당 점수', '점수 역산', 'id="score-audit"'])
   assert.ok(indexCode.includes(token), `정적 본문에 ${token} 있음`);
 // 정적 산출물 무결성: 중복 id, 깨진 내부 카테고리 링크, JSON-LD 파싱, sitemap 수
-const htmlFiles = ['index.html', ...data.categories.map(c => `c/${c.key}/index.html`)];
+const htmlFiles = ['index.html', 'en/index.html', ...data.categories.map(c => `c/${c.key}/index.html`)];
 for (const file of htmlFiles) {
   const html = readFileSync(root + file, 'utf8');
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
@@ -48,7 +48,7 @@ for (const file of htmlFiles) {
 for (const cat of data.categories)
   assert.ok(existsSync(root + `c/${cat.key}/index.html`), `${cat.key} 페이지 있음`);
 const sitemap = readFileSync(root + 'sitemap.xml', 'utf8');
-assert.equal((sitemap.match(/<url>/g) || []).length, data.categories.length + 1 + brands, 'sitemap URL 수(루트+카테고리+브랜드)');
+assert.equal((sitemap.match(/<url>/g) || []).length, data.categories.length + 2 + brands, 'sitemap URL 수(루트+영어+카테고리+브랜드)');
 assert.ok(indexCode.includes('id="seenModel"'), '추천을 본 AI 선택 있음');
 assert.ok(indexCode.includes('aria-live="polite"'), '결과 영역 aria-live 있음');
 // (통과 로그는 파일 끝)

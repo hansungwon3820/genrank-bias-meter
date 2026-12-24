@@ -930,6 +930,9 @@ const indexHTML = `<!doctype html>
 <title>AI 추천 편향 계기판 — AI가 추천한 브랜드, 사기 전에 10초 검사</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${BASE}">
+<link rel="alternate" hreflang="ko" href="${BASE}">
+<link rel="alternate" hreflang="en" href="${BASE}en/">
+<link rel="alternate" hreflang="x-default" href="${BASE}">
 ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, BASE)}
 <link rel="stylesheet" href="style.css">
 <script type="application/ld+json">${JSON.stringify({
@@ -1693,10 +1696,54 @@ ${alts.length ? `<h2>같은 카테고리에서 더 버티는 대안</h2>
   brandPages.push([cat.key, row.slug, html]);
 }
 
+// 영어 랜딩: GenRank는 글로벌 서비스라 영어 검색·공유 진입점을 만든다.
+// 숫자는 한국어 본문과 같은 실측 변수를 그대로 쓴다(번역본이 따로 놀지 않게).
+const enDesc = `Do six AIs agree on the brand they recommend, or is one AI pushing it alone? Measured on ${ALL.length.toLocaleString()} brands in ${DATA.categories.length} categories from GenRank.com API data. Average consensus ${avgConsensus}, ${solo.length} brands pushed by a single AI.`;
+const enHTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Recommendation Bias Meter — check before you buy</title>
+<meta name="description" content="${esc(enDesc)}">
+<link rel="canonical" href="${BASE}en/">
+<link rel="alternate" hreflang="ko" href="${BASE}">
+<link rel="alternate" hreflang="en" href="${BASE}en/">
+<link rel="alternate" hreflang="x-default" href="${BASE}">
+${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BASE + 'en/')}
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<p class="kicker">GENRANK.COM · Source: GenRank.com · <a href="../">한국어</a></p>
+<h1>AI Recommendation Bias Meter</h1>
+<p class="lede"><strong>An AI recommended a brand. Do the other five agree?</strong> We measure agreement and bias across six AIs (${MODELS.map(m => esc(m.name)).join(', ')}) for ${ALL.length.toLocaleString()} brands in ${DATA.categories.length} categories, using GenRank.com API data (${W.from_week} to ${W.to_week}).</p>
+<p class="hero-cta"><a class="hero-btn" href="../#checker">Check a brand (Korean UI) →</a><a class="hero-btn hero-btn-alt" href="../#paste-audit">Paste an AI answer</a></p>
+<p class="meta">Average consensus ${avgConsensus} · ${solo.length} brands pushed by a single AI · measurement ${W.from_week} ~ ${W.to_week} · methodology v${DATA.methodology}</p>
+</div></header>
+<main class="wrap">
+<section aria-label="Key findings">
+<h2>Key findings (measured, not invented)</h2>
+<ul class="brand-facts">
+<li><strong>Single-AI pushes wobble about 8x more.</strong> Brands pushed by one AI moved ${soloAbs.toFixed(1)} ranks on average the next week, versus ${consAbs.toFixed(2)} ranks for six-AI consensus brands.</li>
+<li><strong>#1 and #2 are usually a statistical tie.</strong> In ${tie12} of ${DATA.categories.length} categories, the top two brands are indistinguishable within measurement error.</li>
+<li><strong>The official rank is not a mention count.</strong> In ${mentionInversions.length} of ${scorePairs.length.toLocaleString()} adjacent pairs (${Math.round(mentionInversions.length / scorePairs.length * 100)}%), the higher-ranked brand was mentioned fewer times. Which AI pushes a brand changes its score.</li>
+<li><strong>Six screens, four families.</strong> Google and Naver each appear twice, so "six AIs agree" can be four independent voices agreeing.</li>
+<li><strong>Removing one AI reshuffles the board.</strong> Dropping ${esc(kingByTop1.model.name)} changes the #1 brand in ${kingByTop1.top1Changed} of ${DATA.categories.length} categories.</li>
+</ul>
+<p>Every brand gets a "pre-purchase verification receipt": per-AI mention rates with raw mentions/trials, consensus, bias, supporting AIs, a counterfactual fragility index (what happens if the loudest AI is removed), stronger alternatives, and a plain-language next action. Consensus is not quality — this meter only checks whether AIs say the same thing.</p>
+<p><a href="../">Open the meter</a> · <a href="../#overview">All ${ALL.length.toLocaleString()} brands at a glance</a> · <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></p>
+</section>
+</main>
+<footer class="wrap foot"><p>Source: GenRank.com · Panel: ${MODELS.map(m => esc(m.name)).join(', ')}</p></footer>
+</body>
+</html>
+`;
+
 // sitemap + robots. lastmod는 실제 수집일 그대로 둔다(오늘 날짜로 속이지 않는다).
 // 측정은 주 단위 갱신이라 changefreq는 weekly, 루트에만 og 이미지를 이미지 확장으로 단다.
 const lastmod = DATA.collectedAt.slice(0, 10);
-const urls = [BASE, ...DATA.categories.map(c => `${BASE}c/${c.key}/`), ...ALL.map(x => BASE + brandPath(x))];
+const urls = [BASE, BASE + 'en/', ...DATA.categories.map(c => `${BASE}c/${c.key}/`), ...ALL.map(x => BASE + brandPath(x))];
 const sitemapXML =
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n` +
   urls.map((u, i) => `<url><loc>${u}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>${i === 0 ? '1.0' : '0.8'}</priority>` +
@@ -1716,6 +1763,8 @@ for (const [key, slug, html] of brandPages) {
   mkdirSync(join(root, 'b', key, slug), { recursive: true });
   writeFileSync(join(root, 'b', key, slug, 'index.html'), html);
 }
+mkdirSync(join(root, 'en'), { recursive: true });
+writeFileSync(join(root, 'en', 'index.html'), enHTML);
 writeFileSync(join(root, 'sitemap.xml'), sitemapXML);
 writeFileSync(join(root, 'robots.txt'), robotsTXT);
 
