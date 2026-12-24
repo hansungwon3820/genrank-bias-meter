@@ -658,6 +658,34 @@ for (const [label, needle] of [
   }
 }
 
+// ── 3d) 화면값 대조: 카테고리 집계 JSON 전 행 ───────────────────────────
+{
+  const jsonFile = join(root, 'data/categories.json');
+  if (!existsSync(jsonFile)) mismatches.push('data/categories.json 없음 (npm run build 필요)');
+  else {
+    const parsed = JSON.parse(readFileSync(jsonFile, 'utf8'));
+    eq('카테고리 JSON 출처', parsed.source, 'GenRank.com');
+    eq('카테고리 JSON 행 수', parsed.categories.length, DATA.categories.length);
+    parsed.categories.forEach((r, i) => {
+      const cat = DATA.categories[i];
+      if (!cat) return;
+      const items = ALL.filter(x => x.cat.key === cat.key);
+      const id = `카테고리 JSON ${cat.key}`;
+      eq(`${id} 키`, r.categoryKey, cat.key);
+      eq(`${id} 평균 합의도`, r.avgConsensus, Number(avgOf(items.map(x => x.m.consensus)).toFixed(1)));
+      eq(`${id} 평균 편향도`, r.avgBias, Number(avgOf(items.map(x => x.m.bias)).toFixed(1)));
+      eq(`${id} 평균 지지`, r.avgSupport, Number(avgOf(items.map(x => x.m.support)).toFixed(2)));
+      eq(`${id} 독주 수`, r.soloCount,
+        items.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8).length);
+      eq(`${id} 합의도 0 수`, r.consensusZeroCount, items.filter(x => x.m.consensus === 0).length);
+      eq(`${id} 진입자 수`, r.entrantCount,
+        items.filter(x => x.row.prevRank == null || x.row.prevRank > 20).length);
+      eq(`${id} 1위 브랜드`, r.top1Brand, items[0].row.name);
+      eq(`${id} 1위 합의도`, r.top1Consensus, items[0].m.consensus);
+    });
+  }
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];
