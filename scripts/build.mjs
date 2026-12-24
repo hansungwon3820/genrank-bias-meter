@@ -2351,7 +2351,7 @@ ${socialMeta(`${row.name} AI 추천 합의도 ${m.consensus} | AI 추천 편향 
 </div></header>
 <main class="wrap" id="brand-main">
 <section aria-label="${esc(row.name)} 판정 근거">
-<article class="receipt brand-landing" data-brand="${esc(row.name)}" data-cat="${esc(cat.key)}" data-rank="${row.rank}" data-consensus="${m.consensus}" data-bias="${m.bias}" data-support="${m.support}" data-robust="${m.robustScore}" data-fragility="${m.fragility}" data-effective="${m.effectiveAIs.toFixed(1)}" data-family-support="${m.familySupport}" data-family-consensus="${m.familyConsensus}" data-adj-rank="${x.adjRank}" data-total-mentions="${m.totalM}" data-total-trials="${m.trials}" data-pickers="${pickers.length}">
+<article class="receipt brand-landing" data-brand="${esc(row.name)}" data-cat="${esc(cat.key)}" data-rank="${row.rank}" data-consensus="${m.consensus}" data-bias="${m.bias}" data-support="${m.support}" data-robust="${m.robustScore}" data-fragility="${m.fragility}" data-effective="${m.effectiveAIs.toFixed(1)}" data-family-support="${m.familySupport}" data-family-consensus="${m.familyConsensus}" data-adj-rank="${x.adjRank}" data-total-mentions="${m.totalM}" data-total-trials="${m.trials}" data-pickers="${pickers.length}" data-rel-support="${relSupportOf.get(x)}">
 <h2>판정 근거 — 원본 mentions/trials</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="AI별 언급 표 (좌우 스크롤 가능)"><table class="corr">
 <tr><th>AI</th><th>제공자</th><th>mentions/trials</th><th>언급률</th><th>지지(10% 이상)</th></tr>
@@ -2361,6 +2361,7 @@ ${aiRows}
 <li>평균 언급률 ${pct(m.mean)} · 통합 언급률 ${pct(m.pooledRate)}(Wilson 95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)}) · 답변 ${row.answers}회에 등장</li>
 <li>버팀 점수 ${m.robustScore} · 무너짐 지수 ${m.fragility}(${esc(MODELS[m.topIdx].name)}를 빼면 평균 언급률 ${pct(m.mean)} → ${pct(m.restMean)}, 지지 ${m.restSupport}/5)</li>
 <li>1위 픽: ${pickers.length ? `여섯 AI 중 ${pickers.length}곳(${pickers.map(mm => esc(mm.name)).join(', ')})이 이 카테고리에서 이 브랜드를 언급률 1위로 밉니다` : '이 카테고리에서 이 브랜드를 언급률 1위로 미는 AI는 없습니다'}</li>
+<li>상대 지지 ${relSupportOf.get(x)}/6: ${esc(cat.name)} 카테고리 평균 언급률 이상으로 미는 AI 수입니다. 고정 기준선 지지 ${m.support}/6과 다르면, 카테고리 넓이 때문에 지지 숫자가 왜곡된 경우이니 상대 지지를 함께 보세요</li>
 <li>독립 목소리: 가족 합의도 ${m.familyConsensus} · 가족 지지 ${m.familySupport}/4 · 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳 (여섯 화면, 네 가족)</li>
 ${partnerLinks.length ? `<li>같이 언급되는 브랜드: ${partnerLinks.join(' · ')}</li>` : ''}
 </ul>

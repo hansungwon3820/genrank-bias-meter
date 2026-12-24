@@ -184,6 +184,11 @@ for (const item of ALL) {
     return catItems.filter(y => y.m.rates[i] === best).sort((a, b) => a.row.rank - b.row.rank)[0] === item;
   }).length;
   eq(`${id} 1위 픽 AI 수`, attr('pickers'), pickersV);
+  const catMeanV = catItems.reduce((a, y) => a + y.m.mean, 0) / catItems.length;
+  eq(`${id} 상대 지지`, attr('rel-support'), item.m.rates.filter(r => r >= catMeanV).length);
+  checks++;
+  if (!html.includes(`상대 지지 ${item.m.rates.filter(r => r >= catMeanV).length}/6:`))
+    mismatches.push(`${id}: 상대 지지 문구 없음`);
   const cellRows = [...html.matchAll(/<tr data-model="([^"]*)" data-mentions="(\d+)" data-trials="(\d+)">/g)];
   eq(`${id} AI 행 수`, cellRows.length, N);
   cellRows.forEach((f, i) => {
