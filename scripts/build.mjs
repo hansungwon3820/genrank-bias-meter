@@ -1091,7 +1091,12 @@ const exampleChips = [
 const fieldConsensus = rootsList.map(rn => {
   const items = ALL.filter(x => x.cat.rootName === rn);
   return { rn, avg: Math.round(avg(items.map(x => x.m.consensus))), n: items.length,
-           cats: DATA.categories.filter(c => c.rootName === rn).length };
+           cats: DATA.categories.filter(c => c.rootName === rn).length,
+           solo: items.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8).length,
+           cons80: items.filter(x => x.m.consensus >= 80).length,
+           zero: items.filter(x => x.m.consensus === 0).length,
+           robust: Math.round(avg(items.map(x => x.m.robustScore))),
+           weakTop1: items.filter(x => x.row.rank === 1 && x.m.support < 5).length };
 }).sort((a,b) => b.avg - a.avg);
 
 // 카테고리 색인 (분야별 그룹)
@@ -2565,7 +2570,11 @@ ${chapterDivider('chapter-context')}
     <div class="field-bars">
 ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.rn)}</span><span class="bar-track"><span class="bar-fill ${f.avg>=45?'calm':f.avg<=31?'hot':''}" style="width:${f.avg}%"></span></span><span class="v">${f.avg}</span></div>`).join('\n')}
     </div>
-    <p class="hint" style="margin-top:12px">가장 합의하는 분야는 ${esc(fieldConsensus[0].rn)}(평균 합의도 ${fieldConsensus[0].avg}), 가장 갈리는 분야는 ${esc(fieldConsensus.at(-1).rn)}(${fieldConsensus.at(-1).avg})입니다.</p>
+    <p class="hint" style="margin-top:12px">가장 합의하는 분야는 ${esc(fieldConsensus[0].rn)}(평균 합의도 ${fieldConsensus[0].avg}), 가장 갈리는 분야는 ${esc(fieldConsensus.at(-1).rn)}(${fieldConsensus.at(-1).avg})입니다. 아래 표는 분야 ${fieldConsensus.length}개를 한눈에 비교한 것입니다. 카테고리가 1개뿐인 분야는 그 카테고리 하나의 값이라 분야 전체로 일반화하면 안 됩니다.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>분야</th><th>카테고리</th><th>브랜드</th><th>평균 합의도</th><th>평균 버팀</th><th>합의도 80+</th><th>합의도 0</th><th>한 AI만 밉니다</th><th>지지 5곳 미만 1위</th></tr>
+      ${fieldConsensus.map(f => `<tr><th>${esc(f.rn)}</th><td>${f.cats}개</td><td>${f.n}개</td><td>${f.avg}</td><td>${f.robust}</td><td>${f.cons80}개</td><td>${f.zero}개</td><td>${f.solo}개</td><td>${f.weakTop1}/${f.cats}곳</td></tr>`).join('\n')}
+    </table></div>
   </section>
 
 

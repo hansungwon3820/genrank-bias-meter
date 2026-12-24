@@ -907,7 +907,22 @@ const citeEntropyMedianV = citeEntropySortedV[Math.floor(citeEntropySortedV.leng
 const citeEffMedianV = [...citeEntropyRowsV].map(r => r.effTypes).sort((a, b) => a - b)[Math.floor(citeEntropyRowsV.length / 2)];
 const citeEntropyCorrV = corrOf(citeEntropyRowsV.map(r => r.norm), citeEntropyRowsV.map(r => r.cons));
 
+// 분야별 한눈에 표: 분야 집계 전 행을 독립 재계산한다.
+const fieldRowsV = [...new Set(DATA.categories.map(c => c.rootName))].map(rn => {
+  const items = ALL.filter(x => x.cat.rootName === rn);
+  const cats = DATA.categories.filter(c => c.rootName === rn).length;
+  return { rn, cats, n: items.length,
+    avg: Math.round(avgOf(items.map(x => x.m.consensus))),
+    robust: Math.round(avgOf(items.map(x => x.m.robustScore))),
+    cons80: items.filter(x => x.m.consensus >= 80).length,
+    zero: items.filter(x => x.m.consensus === 0).length,
+    solo: items.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8).length,
+    weakTop1: items.filter(x => x.row.rank === 1 && x.m.support < 5).length };
+}).sort((a, b) => b.avg - a.avg);
+
 for (const [label, needle] of [
+  ...fieldRowsV.map(f => [`분야 표 ${f.rn} 행`,
+    `<tr><th scope="row">${escHtml(f.rn)}</th><td>${f.cats}개</td><td>${f.n}개</td><td>${f.avg}</td><td>${f.robust}</td><td>${f.cons80}개</td><td>${f.zero}개</td><td>${f.solo}개</td><td>${f.weakTop1}/${f.cats}곳</td></tr>`]),
   ['탐색기 조건 주소 복사 버튼', '<button type="button" class="alt-btn" id="explorerShare">이 조건 주소 복사</button>'],
   ['인용 유형 다양성 중앙값·상관', `정규화 다양성의 중앙값은 <strong>${citeEntropyMedianV.norm.toFixed(2)}</strong>입니다. 실효 유형 수(exp(엔트로피))로 바꾸면 중앙값 <strong>${citeEffMedianV.toFixed(1)}가지</strong>`],
   ['인용 유형 다양성 상관', `다양성과 카테고리 평균 합의도의 상관은 <strong>${citeEntropyCorrV.toFixed(2)}</strong>로 사실상 무관합니다`],
