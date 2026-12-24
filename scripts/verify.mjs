@@ -677,6 +677,17 @@ const gapBandsV = [[0, 0.05, '5%p 미만'], [0.05, 0.10, '5~10%p'], [0.10, 0.20,
     return `<tr><th>${label}</th><td>${g.length.toLocaleString()}개</td><td>${avgOf(g.map(r => r.x.m.consensus)).toFixed(1)}</td></tr>`; });
 const gapTopV = [...gapRowsV].sort((a, b) => b.gap - a.gap).slice(0, 5);
 
+// 카테고리 양극화: 카테고리별 합의도 평균·표준편차·80+/0 개수를 재계산한다.
+const polarRowsV = DATA.categories.map(cat => {
+  const g = ALL.filter(x => x.cat.key === cat.key);
+  const mean = avgOf(g.map(x => x.m.consensus));
+  const sd = Math.sqrt(avgOf(g.map(x => (x.m.consensus - mean) ** 2)));
+  return { cat, mean, sd, high: g.filter(x => x.m.consensus >= 80).length,
+    zero: g.filter(x => x.m.consensus === 0).length };
+});
+const polarTopV = [...polarRowsV].sort((a, b) => b.sd - a.sd).slice(0, 5);
+const polarLowV = [...polarRowsV].sort((a, b) => a.sd - b.sd).slice(0, 3);
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -761,6 +772,9 @@ for (const [label, needle] of [
   ['언급 격차 50%p 이상', `50%p 이상 벌어지는 브랜드는 <strong>${gapRowsV.filter(r => r.gap >= 0.50).length}개</strong>뿐`],
   ...gapBandsV.map((row, i) => [`언급 격차 구간 표 ${i + 1}행`, row]),
   ['언급 격차 최대 사례', `격차가 가장 큰 사례: ${gapTopV.map(r => `${escHtml(r.x.row.name)}(${escHtml(r.x.cat.name)}, ${(r.gap * 100).toFixed(0)}%p)`).join(' · ')}`],
+  ['양극화 중앙값·공존 카테고리', `표준편차의 중앙값은 <strong>${medianUp(polarRowsV.map(r => r.sd)).toFixed(1)}</strong>입니다. 카테고리 ${DATA.categories.length}곳 중 <strong>${polarRowsV.filter(r => r.high > 0 && r.zero > 0).length}곳</strong>은`],
+  ...polarTopV.map((r, i) => [`양극화 표 ${i + 1}행`, `<tr><th><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${r.mean.toFixed(1)}</td><td>${r.sd.toFixed(1)}</td><td>${r.high}개</td><td>${r.zero}개</td></tr>`]),
+  ['양극화 최소 카테고리', `가장 고른 카테고리는 ${polarLowV.map(r => `${escHtml(r.cat.name)}(표준편차 ${r.sd.toFixed(1)})`).join(' · ')}입니다`],
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
