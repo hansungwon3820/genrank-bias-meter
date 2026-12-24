@@ -505,6 +505,26 @@ const catCiteV = DATA.categories.map(cat => {
     cons: avgOf(ALL.filter(x => x.cat.key === cat.key).map(x => x.m.consensus)) };
 });
 const citeCorrV = corrOf(catCiteV.map(x => x.rate), catCiteV.map(x => x.cons));
+// 자기인용 루프: 도메인 합산과 genrank.com 순위를 citations 원시값에서 재계산한다.
+const domAggV = new Map();
+for (const cat of DATA.categories) for (const d of cat.citations?.domains || []) {
+  const cur = domAggV.get(d.domain) || { domain: d.domain, type: d.type, responses: 0, cats: 0 };
+  cur.responses += d.responses; cur.cats++; domAggV.set(d.domain, cur);
+}
+const domRankV = [...domAggV.values()].sort((a, b) => b.responses - a.responses);
+const selfCiteV = domAggV.get('genrank.com') || { responses: 0, cats: 0 };
+const selfRankV = domRankV.findIndex(d => d.domain === 'genrank.com') + 1;
+const selfTopCatsV = DATA.categories.filter(cat => (cat.citations?.domains || [])[0]?.domain === 'genrank.com');
+const selfCatRowsV = DATA.categories.map(cat => {
+  const doms = cat.citations?.domains || [];
+  const self = doms.find(d => d.domain === 'genrank.com');
+  const total = doms.reduce((a, d) => a + d.responses, 0);
+  return { share: self && total ? self.responses / total : 0,
+    cons: avgOf(ALL.filter(x => x.cat.key === cat.key).map(x => x.m.consensus)) };
+});
+const selfCorrV = corrOf(selfCatRowsV.map(c => c.share), selfCatRowsV.map(c => c.cons));
+
+
 // 지지 기준선 왜곡: 카테고리 평균 지지·상대 지지를 원시 rates에서 재계산한다.
 const relSupV = new Map();
 for (const cat of DATA.categories) {
@@ -598,6 +618,10 @@ for (const [label, needle] of [
   ['지지 왜곡 상관', `브랜드 풀 크기의 상관은 ${supPoolCorrV.toFixed(2)}, 질문 수와의 상관은 ${supQCorrV.toFixed(2)}`],
   ['지지 1곳 미만 카테고리', `평균 지지가 1곳 미만인 카테고리가 ${supLowCatsV.length}곳입니다`],
   ...supRootRowsV.map((row, i) => [`지지 왜곡 분야 표 ${i + 1}행`, row]),
+  ['자기인용 순위·횟수', `genrank.com 자체가 ${selfRankV}위(${selfCiteV.responses.toLocaleString()}회, ${selfCiteV.cats}/${DATA.categories.length}개 카테고리에서 인용)`],
+  ['자기인용 1위 카테고리', `인용 1위 도메인이 genrank.com인 곳도 ${selfTopCatsV.length}곳`],
+  ['자기인용 합의 상관', `평균 합의도의 상관은 ${selfCorrV.toFixed(2)}로`],
+  ['인용 도메인 총수', `고유 도메인은 ${domRankV.length}개이고`],
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;

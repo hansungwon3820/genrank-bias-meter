@@ -1172,6 +1172,28 @@ const supportRootRows = [...new Set(DATA.categories.map(c => c.rootName))].map(r
 }).sort((a, b) => a.sup - b.sup);
 const supportWorstRoot = supportRootRows[0];
 
+
+// 자기인용 루프: 인용 출처(citations) 상위 도메인에 순위 측정 사이트 자체인
+// genrank.com이 들어 있는지 잰다. AI가 순위를 근거로 답하고, 그 답이 다시
+// 순위를 만드는 측정이라면 합의의 일부는 메아리일 수 있어 분리해 표시한다.
+const domainRankRows = [...domainAgg.values()].sort((a, b) => b.responses - a.responses);
+const domainTotalResponses = domainRankRows.reduce((a, d) => a + d.responses, 0);
+const selfCite = domainAgg.get('genrank.com') || { domain: 'genrank.com', responses: 0, cats: 0 };
+const selfCiteRank = domainRankRows.findIndex(d => d.domain === 'genrank.com') + 1;
+const selfCiteTopCats = DATA.categories.filter(cat =>
+  (cat.citations?.domains || [])[0]?.domain === 'genrank.com');
+const selfCiteCatRows = DATA.categories.map(cat => {
+  const doms = cat.citations?.domains || [];
+  const self = doms.find(d => d.domain === 'genrank.com');
+  const total = doms.reduce((a, d) => a + d.responses, 0);
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  return { cat, share: self && total ? self.responses / total : 0,
+    cons: avg(items.map(x => x.m.consensus)) };
+});
+const selfCiteConsCorr = corr(selfCiteCatRows.map(c => c.share), selfCiteCatRows.map(c => c.cons));
+const selfCiteModelsMax = Math.max(0, ...DATA.categories.flatMap(cat =>
+  (cat.citations?.domains || []).filter(d => d.domain === 'genrank.com').map(d => d.models || 0)));
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1190,7 +1212,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#sensitivity', '기준 민감도 검증'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -1849,6 +1871,19 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
   </section>
 
 ${chapterDivider('chapter-method')}
+
+
+  <section id="self-citation" aria-label="자기인용 루프">
+    <div class="sec-head">
+      <h2>AI들은 순위 사이트 자체를 근거로 인용합니다</h2>
+      <p>인용 출처를 도메인별로 합치면 고유 도메인은 ${domainRankRows.length}개이고, 1위는 ${esc(domainRankRows[0].domain)}(${domainRankRows[0].responses.toLocaleString('ko-KR')}회, ${domainRankRows[0].cats}/${DATA.categories.length}개 카테고리)입니다. 그런데 <strong>genrank.com 자체가 ${selfCiteRank}위(${selfCite.responses.toLocaleString('ko-KR')}회, ${selfCite.cats}/${DATA.categories.length}개 카테고리에서 인용)</strong>로, 상위 도메인 인용 전체의 ${(selfCite.responses / domainTotalResponses * 100).toFixed(1)}%를 차지합니다. 카테고리 안에서 인용 1위 도메인이 genrank.com인 곳도 ${selfCiteTopCats.length}곳${selfCiteTopCats.length ? `(${selfCiteTopCats.slice(0, 5).map(c => esc(c.name)).join(', ')}${selfCiteTopCats.length > 5 ? ' 등' : ''})` : ''}이고, 한 카테고리에서 최대 ${selfCiteModelsMax}개 AI가 이 도메인을 인용했습니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>순위</th><th>인용 도메인</th><th>유형</th><th>인용 응답</th><th>등장 카테고리</th></tr>
+        ${domainRankRows.slice(0, 5).map((d, i) => `<tr><th>${i + 1}위</th><td>${esc(d.domain)}</td><td>${esc(typeLabels[d.type] || d.type || '')}</td><td>${d.responses.toLocaleString('ko-KR')}회</td><td>${d.cats}개</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">순위를 재는 사이트를 AI가 근거로 인용하면, 그 순위가 다시 다음 답변에 실리는 되먹임이 생길 수 있습니다. 다만 카테고리별 genrank.com 인용 비중과 평균 합의도의 상관은 ${selfCiteConsCorr.toFixed(2)}로, 자기인용이 많은 카테고리일수록 합의가 높다고 말할 근거는 이번 측정에서 약합니다. 인용 도메인은 카테고리별 상위 목록만 수집돼 비중은 그 목록 안에서의 값입니다. 합의가 높아도 근거가 순위 사이트 자체라면, 영수증의 출처 분석에서 한 번 더 의심하세요.</p>
+    </div>
+  </section>
 
   <section id="watch" aria-label="검사 보관함">
     <div class="sec-head">

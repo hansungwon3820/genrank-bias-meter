@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 43개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 44개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -198,7 +198,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
       <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
-      <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#sources">근거 출처</a></li></ul></div>
+      <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#sources">근거 출처</a></li><li><a href="#self-citation">자기인용 루프</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
       <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#sensitivity">기준 민감도 검증</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
   </div>
@@ -1085,6 +1085,23 @@
     </div>
     <a class="chapter-toc-link" href="#toc">목차 ↑</a>
   </div>
+
+
+  <section id="self-citation" aria-label="자기인용 루프">
+    <div class="sec-head">
+      <h2>AI들은 순위 사이트 자체를 근거로 인용합니다</h2>
+      <p>인용 출처를 도메인별로 합치면 고유 도메인은 112개이고, 1위는 blog.naver.com(4,263회, 72/72개 카테고리)입니다. 그런데 <strong>genrank.com 자체가 3위(973회, 39/72개 카테고리에서 인용)</strong>로, 상위 도메인 인용 전체의 9.2%를 차지합니다. 카테고리 안에서 인용 1위 도메인이 genrank.com인 곳도 1곳(클래식 작곡가 및 연주자)이고, 한 카테고리에서 최대 3개 AI가 이 도메인을 인용했습니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>순위</th><th>인용 도메인</th><th>유형</th><th>인용 응답</th><th>등장 카테고리</th></tr>
+        <tr><th>1위</th><td>blog.naver.com</td><td>포털</td><td>4,263회</td><td>72개</td></tr>
+<tr><th>2위</th><td>youtube.com</td><td>소셜</td><td>1,769회</td><td>52개</td></tr>
+<tr><th>3위</th><td>genrank.com</td><td>기타</td><td>973회</td><td>39개</td></tr>
+<tr><th>4위</th><td>product.shopping.naver.com</td><td>쇼핑</td><td>833회</td><td>9개</td></tr>
+<tr><th>5위</th><td>glowpick.com</td><td>디렉터리</td><td>221회</td><td>1개</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">순위를 재는 사이트를 AI가 근거로 인용하면, 그 순위가 다시 다음 답변에 실리는 되먹임이 생길 수 있습니다. 다만 카테고리별 genrank.com 인용 비중과 평균 합의도의 상관은 -0.01로, 자기인용이 많은 카테고리일수록 합의가 높다고 말할 근거는 이번 측정에서 약합니다. 인용 도메인은 카테고리별 상위 목록만 수집돼 비중은 그 목록 안에서의 값입니다. 합의가 높아도 근거가 순위 사이트 자체라면, 영수증의 출처 분석에서 한 번 더 의심하세요.</p>
+    </div>
+  </section>
 
   <section id="watch" aria-label="검사 보관함">
     <div class="sec-head">
