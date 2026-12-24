@@ -1008,7 +1008,7 @@ for (const [label, needle] of [
     const head = rows[0] || [];
     const col = name => head.indexOf(name);
     for (const name of ['category_key', 'rank', 'brand', 'consensus', 'bias', 'support', 'robust',
-      'fragility', 'adj_rank', 'total_mentions', 'total_trials'])
+      'fragility', 'adj_rank', 'total_mentions', 'total_trials', 'jack_min', 'jack_max', 'jack_range', 'pareto'])
       eq(`CSV 열 ${name} 있음`, col(name) >= 0, true);
     rows.slice(1).forEach((r, i) => {
       const item = ALL[i];
@@ -1025,6 +1025,11 @@ for (const [label, needle] of [
       eq(`${id} 보정 순위`, r[col('adj_rank')], item.adjRank);
       eq(`${id} 총 언급`, r[col('total_mentions')], item.m.totalM);
       eq(`${id} 총 시행`, r[col('total_trials')], item.m.trials);
+      const jackV = jackOfV(item);
+      eq(`${id} 잭나이프 최소`, r[col('jack_min')], jackV.min);
+      eq(`${id} 잭나이프 최대`, r[col('jack_max')], jackV.max);
+      eq(`${id} 잭나이프 범위`, r[col('jack_range')], jackV.range);
+      eq(`${id} 파레토`, r[col('pareto')], paretoAllV.includes(item) ? 1 : 0);
     });
   }
 }
@@ -1055,6 +1060,11 @@ for (const [label, needle] of [
       eq(`${id} 총 언급`, r.totalMentions, item.m.totalM);
       eq(`${id} 총 시행`, r.totalTrials, item.m.trials);
       eq(`${id} 셀 합계`, r.cells.reduce((a, c) => a + c.mentions, 0), item.m.totalM);
+      const jackV = jackOfV(item);
+      eq(`${id} 잭나이프 최소`, r.jackMin, jackV.min);
+      eq(`${id} 잭나이프 최대`, r.jackMax, jackV.max);
+      eq(`${id} 잭나이프 범위`, r.jackRange, jackV.range);
+      eq(`${id} 파레토`, r.pareto, paretoAllV.includes(item));
     });
   }
 }

@@ -1521,6 +1521,7 @@ const paretoMedian = paretoCounts[Math.floor(paretoCounts.length / 2)];
 const paretoRank1 = paretoAll.filter(x => x.row.rank === 1).length;
 const paretoBelow5 = paretoAll.filter(x => x.row.rank > 5);
 const paretoWidest = [...paretoByCat].sort((a, b) => b.front.length - a.front.length)[0];
+const paretoSet = new Set(paretoAll);
 
 // 합의도 잭나이프: AI 하나를 빼는 것만으로 합의도가 얼마나 움직이는지.
 // 합의도 0의 함정(침묵 한 곳이 0을 만듦)을 브랜드마다 범위로 일반화한다.
@@ -3047,12 +3048,12 @@ const csvCell = v => { const t = String(v ?? ''); return /[",\n]/.test(t) ? '"' 
 const brandsCSV = [
   ['category_key', 'category', 'root', 'rank', 'prev_rank', 'brand', 'slug', 'score', 'verdict',
    'consensus', 'bias', 'support', 'robust', 'fragility', 'effective_ais', 'family_support',
-   'family_consensus', 'adj_rank', 'total_mentions', 'total_trials', 'mean_rate',
+   'family_consensus', 'adj_rank', 'total_mentions', 'total_trials', 'mean_rate', 'jack_min', 'jack_max', 'jack_range', 'pareto',
    ...MODELS.flatMap(m => [`${m.id}_mentions`, `${m.id}_trials`])].join(','),
   ...ALL.map(x => [x.cat.key, x.cat.name, x.cat.rootName, x.row.rank, x.row.prevRank ?? '', x.row.name,
     x.row.slug, x.row.score, verdict(x.m)[0], x.m.consensus, x.m.bias, x.m.support, x.m.robustScore,
     x.m.fragility, x.m.effectiveAIs.toFixed(2), x.m.familySupport, x.m.familyConsensus, x.adjRank,
-    x.m.totalM, x.m.trials, x.m.mean.toFixed(4),
+    x.m.totalM, x.m.trials, x.m.mean.toFixed(4), x.m.jackMin, x.m.jackMax, x.m.jackRange, paretoSet.has(x) ? 1 : 0,
     ...x.row.cells.flatMap(c => [c.mentions, c.trials])].map(csvCell).join(',')),
 ].join('\n') + '\n';
 
@@ -3073,6 +3074,7 @@ const brandsJSON = JSON.stringify({
     familySupport: x.m.familySupport, familyConsensus: x.m.familyConsensus,
     adjRank: x.adjRank, totalMentions: x.m.totalM, totalTrials: x.m.trials,
     meanRate: Number(x.m.mean.toFixed(4)),
+    jackMin: x.m.jackMin, jackMax: x.m.jackMax, jackRange: x.m.jackRange, pareto: paretoSet.has(x),
     cells: x.row.cells.map(c => ({ mentions: c.mentions, trials: c.trials })),
   })),
 }, null, 1) + '\n';
