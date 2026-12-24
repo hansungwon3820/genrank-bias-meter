@@ -1554,6 +1554,23 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3t) 화면값 대조: 질문당 브랜드 풀 (라운드145) ──────────────────────
+{
+  const sorted = [...DATA.categories].sort((a, b) => a.brands / a.questions - b.brands / b.questions);
+  for (let q = 0; q < 4; q++) {
+    const cats = sorted.slice(Math.floor(q * sorted.length / 4), Math.floor((q + 1) * sorted.length / 4));
+    const items = ALL.filter(x => cats.includes(x.cat));
+    const meanOf = f => items.reduce((a, x) => a + f(x), 0) / items.length;
+    const row = `<tr><th scope="row">${q + 1}구간 (질문당 ${(cats[0].brands / cats[0].questions).toFixed(1)}~${(cats.at(-1).brands / cats.at(-1).questions).toFixed(1)}개)</th>` +
+      `<td>${cats.length}곳</td><td>${items.length}개</td><td>${meanOf(x => x.m.consensus).toFixed(1)}</td>` +
+      `<td>${Math.round(items.filter(x => x.m.consensus === 0).length / items.length * 100)}%</td>` +
+      `<td>${meanOf(x => x.m.support).toFixed(2)}곳</td></tr>`;
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`질문당 브랜드 풀 ${q + 1}구간 행이 재계산과 다름`);
+  }
+}
+
 // ── 3q) 접근성·성능 예산: 강제 색상 규칙 + 파일 용량 상한 (라운드141) ──
 {
   const css = readFileSync(join(root, 'style.css'), 'utf8');

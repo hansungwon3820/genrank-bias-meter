@@ -1852,6 +1852,21 @@ const top1GapQuartiles = [0, 1, 2, 3].map(q => {
 const top1GapWide = top1Gaps.filter(x => x.gap >= 0.2);
 const top1GapNarrow = top1Gaps.filter(x => x.gap < 0.05);
 
+
+// 질문당 브랜드 풀: 전체 브랜드 수 ÷ 질문 수. 질문 하나가 감당해야 하는
+// 후보가 많을수록 상위 브랜드 합의도가 낮은지 구간별로 잰다.
+const poolPerQ = [...DATA.categories].sort((a, b2) => a.brands / a.questions - b2.brands / b2.questions);
+const poolPerQQuartiles = [0, 1, 2, 3].map(q => {
+  const cats = poolPerQ.slice(Math.floor(q * poolPerQ.length / 4), Math.floor((q + 1) * poolPerQ.length / 4));
+  const items = ALL.filter(x => cats.includes(x.cat));
+  return { label: `${q + 1}구간 (질문당 ${(cats[0].brands / cats[0].questions).toFixed(1)}~${(cats.at(-1).brands / cats.at(-1).questions).toFixed(1)}개)`,
+    cats, items, cons: avg(items.map(x => x.m.consensus)),
+    cons0: items.filter(x => x.m.consensus === 0).length / items.length,
+    support: avg(items.map(x => x.m.support)) };
+});
+const poolPerQCorr = corr(DATA.categories.map(c => c.brands / c.questions),
+  DATA.categories.map(c => avg(ALL.filter(x => x.cat.key === c.key).map(x => x.m.consensus))));
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1870,7 +1885,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#spearman', '순위-지표 상관'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#top1-gap', '1위 점수 간격과 수성'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#jackknife', '합의도 잭나이프'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#pool-per-question', '질문당 브랜드 풀'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#design-audit', '측정 설계 감사'], ['#sensitivity', '기준 민감도 검증'], ['#metric-redundancy', '지표 중복 감사'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -2791,6 +2806,19 @@ ${chapterDivider('chapter-context')}
       <tr><th>언급이 몰린 카테고리</th><th>1~5위 언급 비중</th><th>언급이 퍼진 카테고리</th><th>1~5위 언급 비중</th></tr>
       ${[0,1,2,3,4].map(i => { const a = concentrationCats[i], b = concentrationCats.at(-1 - i); return `<tr><td><a href="c/${esc(a.cat.key)}/">${esc(a.cat.name)}</a></td><td>${pct(a.top5)}</td><td><a href="c/${esc(b.cat.key)}/">${esc(b.cat.name)}</a></td><td>${pct(b.top5)}</td></tr>`; }).join('')}
     </table></div>
+  </section>
+
+
+  <section id="pool-per-question" aria-label="질문당 브랜드 풀과 합의도">
+    <div class="sec-head">
+      <h2>질문 하나가 감당할 브랜드가 많을수록 합의도가 낮습니다 — ${poolPerQQuartiles[0].cons.toFixed(1)}에서 ${poolPerQQuartiles[3].cons.toFixed(1)}로</h2>
+      <p>카테고리 밀도(전체 브랜드 수)와 별도로, <strong>질문당 브랜드 풀</strong>(전체 브랜드 수 ÷ 질문 수)을 쟀습니다. 질문당 풀이 가장 작은 구간은 평균 합의도 ${poolPerQQuartiles[0].cons.toFixed(1)}·합의도 0 비율 ${Math.round(poolPerQQuartiles[0].cons0 * 100)}%인데, 가장 큰 구간은 합의도 ${poolPerQQuartiles[3].cons.toFixed(1)}·합의도 0 ${Math.round(poolPerQQuartiles[3].cons0 * 100)}%입니다. 카테고리 단위 상관도 ${poolPerQCorr.toFixed(2)}로, 질문이 후보 풀에 비해 적을수록 AI들이 같은 이름을 꼽기 어렵습니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="질문당 브랜드 풀 구간 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>질문당 브랜드 풀 구간</th><th>카테고리</th><th>브랜드</th><th>평균 합의도</th><th>합의도 0</th><th>평균 지지 AI</th></tr>
+      ${poolPerQQuartiles.map(g => `<tr><th>${g.label}</th><td>${g.cats.length}곳</td><td>${g.items.length}개</td><td>${g.cons.toFixed(1)}</td><td>${Math.round(g.cons0 * 100)}%</td><td>${g.support.toFixed(2)}곳</td></tr>`).join('\n')}
+    </table></div>
+    <p class="hint" style="margin-top:12px">읽는 법: 넓은 카테고리의 낮은 합의도는 AI가 나빠서가 아니라 질문 대비 후보가 많아 답이 퍼지는 구조일 수 있습니다. 그래서 영수증은 합의도를 카테고리 평균과 나란히 봐야 합니다. 전체 브랜드 수는 GenRank가 센 풀 크기이며, 질문당 풀과 합의도의 관계는 관찰이지 인과가 아닙니다.</p>
   </section>
 
   <section id="satellite" aria-label="위성 브랜드">
