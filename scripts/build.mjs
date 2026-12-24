@@ -750,6 +750,12 @@ const scorePairs = DATA.categories.flatMap(cat => {
   return items.slice(0, -1).map((x, i) => ({ cat, upper: x, lower: items[i + 1] }));
 });
 const scoreOrderViolations = scorePairs.filter(p => p.upper.row.score < p.lower.row.score).length;
+// 점수 간격 해상도: 이웃 순위의 상대 점수차가 작으면 순위 한 칸이 실력
+// 차이가 아니라 소수점 차이다. 통계적 동률(언급률)과 나란히 읽는다.
+const scoreGaps = scorePairs.map(p => p.upper.row.score ? (p.upper.row.score - p.lower.row.score) / p.upper.row.score : 0);
+const scoreGapMedian = median(scoreGaps);
+const scoreGapUnder1 = scoreGaps.filter(g => g < 0.01).length;
+const scoreGapUnder5 = scoreGaps.filter(g => g < 0.05).length;
 const mentionInversions = scorePairs.filter(p => p.upper.m.totalM < p.lower.m.totalM);
 const mentionEqualPairs = scorePairs.filter(p => p.upper.m.totalM === p.lower.m.totalM).length;
 const inversionCats = new Set(mentionInversions.map(p => p.cat.key)).size;
@@ -1395,6 +1401,7 @@ ${chapterDivider('chapter-rank')}
         <tr><th>순위 경계</th><th>이웃 쌍</th><th>통계적 동률 비율</th></tr>
         ${tieBands.map(b=>`<tr><th>${b.label}</th><td>${b.n}쌍</td><td>${Math.round(b.tied / b.n * 100)}%</td></tr>`).join('\n')}
       </table></div>
+      <p>공식 점수 자체의 간격도 좁습니다. 이웃 순위의 상대 점수차 중앙값은 ${(scoreGapMedian * 100).toFixed(1)}%이고, <strong>${scorePairs.length.toLocaleString('ko-KR')}쌍 중 ${scoreGapUnder5}쌍(${Math.round(scoreGapUnder5 / scorePairs.length * 100)}%)은 5% 미만, ${scoreGapUnder1}쌍은 1% 미만</strong> 차이로 순위가 갈렸습니다. 언급률로 봐도 동률이고 점수로 봐도 소수점 차이인 이웃이 대부분이라, 순위 한 칸을 실력 차이로 읽으면 안 됩니다.</p>
       <p class="hint" style="margin-top:12px">"AI가 1위로 추천했다"는 말은 "동률 그룹 중 앞에 적혔다"로 읽는 게 정확합니다. 영수증에는 이 브랜드와 통계적으로 구분되지 않는 동률 그룹을 함께 찍으니, 1위만 보지 말고 동률 그룹 전체를 후보로 놓고 비교하세요. 순위는 GenRank 점수 기준이라 이 판정은 언급률 기준이며, 시행 간 독립을 가정해 실제 오차는 더 큽니다. 즉 동률 비율은 하한입니다.</p>
     </div>
   </section>

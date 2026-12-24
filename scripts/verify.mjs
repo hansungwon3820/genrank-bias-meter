@@ -382,6 +382,14 @@ const concCatsV = DATA.categories.map(cat => {
 const concMedianV = concCatsV[Math.floor(concCatsV.length / 2)].top5;
 const concCorrV = corrOf(concCatsV.map(x => x.top5), concCatsV.map(x => x.cons));
 
+// 이웃 순위 상대 점수차: score 원시값에서 재계산한다.
+const scoreGapsV = [];
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+  for (let i = 0; i + 1 < items.length; i++)
+    scoreGapsV.push(items[i].row.score ? (items[i].row.score - items[i + 1].row.score) / items[i].row.score : 0);
+}
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -412,6 +420,7 @@ for (const [label, needle] of [
   ...scriptRows.map((row, i) => [`이름 표기별 합의도 표 ${i + 1}행`, row]),
   ['언급 집중도 중앙값·극단', `공식 순위 1~5위가 차지하는 총 언급 비중의 중앙값은 ${pct(concMedianV)}인데, 가장 몰린 <a href="c/${concCatsV[0].cat.key}/">${escHtml(concCatsV[0].cat.name)}</a>은 ${pct(concCatsV[0].top5)}, 가장 퍼진 <a href="c/${concCatsV.at(-1).cat.key}/">${escHtml(concCatsV.at(-1).cat.name)}</a>은 ${pct(concCatsV.at(-1).top5)}입니다`],
   ['언급 집중도·합의도 상관', `평균 합의도가 높은 것은 아니었습니다(상관 ${concCorrV.toFixed(2)})`],
+  ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
   if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label}: 본문에 "${needle}" 없음 (빌드가 원본과 어긋남)`);
