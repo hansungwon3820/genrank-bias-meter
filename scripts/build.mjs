@@ -1867,6 +1867,19 @@ const poolPerQQuartiles = [0, 1, 2, 3].map(q => {
 const poolPerQCorr = corr(DATA.categories.map(c => c.brands / c.questions),
   DATA.categories.map(c => avg(ALL.filter(x => x.cat.key === c.key).map(x => x.m.consensus))));
 
+
+// answers 필드 감사: graph API의 answers(등장 답변 수)가 matrix 언급 합계보다
+// 큰 브랜드가 대부분이라, 두 필드를 같은 분모로 섞으면 안 된다. 비율 분포를
+// 공개해 동반자 그늘 지수(answers 분모)의 해석 한계를 고정한다.
+const answersAudit = (() => {
+  const ratios = ALL.filter(x => x.m.totalM > 0).map(x => x.row.answers / x.m.totalM).sort((a, b2) => a - b2);
+  return { greater: ALL.filter(x => x.row.answers > x.m.totalM).length,
+    equal: ALL.filter(x => x.row.answers === x.m.totalM).length,
+    less: ALL.filter(x => x.row.answers < x.m.totalM).length,
+    medianRatio: ratios[Math.floor(ratios.length / 2)],
+    p90Ratio: ratios[Math.floor(ratios.length * 0.9)] };
+})();
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1888,7 +1901,7 @@ const CHAPTERS = [
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#pool-per-question', '질문당 브랜드 풀'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
-    links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#design-audit', '측정 설계 감사'], ['#sensitivity', '기준 민감도 검증'], ['#metric-redundancy', '지표 중복 감사'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
+    links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#design-audit', '측정 설계 감사'], ['#answers-audit', 'answers 필드 감사'], ['#sensitivity', '기준 민감도 검증'], ['#metric-redundancy', '지표 중복 감사'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
 ];
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
@@ -3038,6 +3051,22 @@ ${chapterDivider('chapter-method')}
       <tr><th>측정 주 통일</th><td>weekStart ${weekStarts.join(', ')} · 인용 ${citeWeeks.join(', ')} · 지난주 ${prevWeeks.join(', ')}</td><td>카테고리 간 비교가 같은 주 기준입니다</td></tr>
     </table></div>
     <p class="hint" style="margin-top:12px">이 구조는 수집 데이터에서 역추적한 것으로, GenRank 방법론 문서가 보장하는 값은 아닙니다. 부족분 ${designShort.reduce((a, r) => a + r.deficit, 0)}회는 전체 답변 ${designRows.reduce((a, r) => a + r.expected, 0).toLocaleString('ko-KR')}회 중 일부라 결론을 바꾸지는 않지만, 해당 카테고리의 언급률 한 칸이 더 크게 움직인다는 점은 영수증의 Wilson 구간과 함께 보세요. 출처: GenRank.com</p>
+  </section>
+
+
+  <section id="answers-audit" aria-label="answers 필드 감사">
+    <div class="sec-head">
+      <h2>등장 답변 수(answers)는 언급 합계보다 큽니다 — ${answersAudit.greater.toLocaleString('ko-KR')}/${ALL.length.toLocaleString('ko-KR')}개 브랜드에서</h2>
+      <p>graph API의 <code>answers</code>(브랜드가 등장한 답변 수)와 matrix의 AI별 언급 합계를 대조했습니다. answers가 더 큰 브랜드가 <strong>${answersAudit.greater.toLocaleString('ko-KR')}개</strong>, 같은 브랜드가 ${answersAudit.equal}개, 더 작은 브랜드는 ${answersAudit.less}개입니다. 비율(answers ÷ 언급 합계) 중앙값은 ${answersAudit.medianRatio.toFixed(2)}배, 상위 10% 경계는 ${answersAudit.p90Ratio.toFixed(2)}배입니다. 두 필드는 같은 기간·같은 셈법이 아니므로, 이 계기판은 answers를 언급률 분모로 쓰지 않고 동반자 그늘 지수처럼 answers끼리의 비율로만 씁니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="answers 감사 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>대조</th><th>브랜드</th><th>읽는 법</th></tr>
+      <tr><th>answers &gt; 언급 합계</th><td>${answersAudit.greater.toLocaleString('ko-KR')}개</td><td>대부분의 브랜드에서 answers 쪽이 큽니다</td></tr>
+      <tr><th>answers = 언급 합계</th><td>${answersAudit.equal}개</td><td>우연히 일치하는 경우입니다</td></tr>
+      <tr><th>answers &lt; 언급 합계</th><td>${answersAudit.less}개</td><td>한 번도 나타나지 않았습니다</td></tr>
+      <tr><th>비율 중앙값 / 상위 10% 경계</th><td>${answersAudit.medianRatio.toFixed(2)}배 / ${answersAudit.p90Ratio.toFixed(2)}배</td><td>answers는 언급 합계의 약 1.1배 규모입니다</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:12px">한계: answers의 정확한 정의(측정 기간·표면 범위)는 수집 데이터에 없습니다. 그래서 "답변 ${'${}'}회에 등장" 같은 절대 해석 대신 비율로만 읽고, 정의가 확인되면 이 감사를 다시 해야 합니다. 출처: GenRank.com</p>
   </section>
 
   <section id="sensitivity" aria-label="판정 기준 민감도 검증">

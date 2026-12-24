@@ -1571,6 +1571,22 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3u) 화면값 대조: answers 필드 감사 (라운드146) ─────────────────────
+{
+  const ratios = ALL.filter(x => x.m.totalM > 0).map(x => x.row.answers / x.m.totalM).sort((a, b) => a - b);
+  const rows = [
+    `<tr><th scope="row">answers &gt; 언급 합계</th><td>${ALL.filter(x => x.row.answers > x.m.totalM).length.toLocaleString('ko-KR')}개</td>`,
+    `<tr><th scope="row">answers = 언급 합계</th><td>${ALL.filter(x => x.row.answers === x.m.totalM).length}개</td>`,
+    `<tr><th scope="row">answers &lt; 언급 합계</th><td>${ALL.filter(x => x.row.answers < x.m.totalM).length}개</td>`,
+    `<tr><th scope="row">비율 중앙값 / 상위 10% 경계</th><td>${ratios[Math.floor(ratios.length / 2)].toFixed(2)}배 / ${ratios[Math.floor(ratios.length * 0.9)].toFixed(2)}배</td>`,
+  ];
+  for (const row of rows) {
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`answers 감사 행이 재계산과 다름: ${row.slice(0, 50)}`);
+  }
+}
+
 // ── 3q) 접근성·성능 예산: 강제 색상 규칙 + 파일 용량 상한 (라운드141) ──
 {
   const css = readFileSync(join(root, 'style.css'), 'utf8');
