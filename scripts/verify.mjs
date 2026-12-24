@@ -670,6 +670,13 @@ const scoreConcRowsV = DATA.categories.map(cat => {
 const scoreConcTopV = [...scoreConcRowsV].sort((a, b) => (b.scoreTop5 - b.mentionTop5) - (a.scoreTop5 - a.mentionTop5)).slice(0, 5);
 const scoreConcTableV = scoreConcTopV.map(r => `<tr><th><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${pct(r.scoreTop5)}</td><td>${pct(r.mentionTop5)}</td><td>+${((r.scoreTop5 - r.mentionTop5) * 100).toFixed(1)}%p</td></tr>`);
 
+// 언급 격차: 최고−최저 언급률 절대 차이 분포를 원시 rates에서 재계산한다.
+const gapRowsV = ALL.map(x => ({ x, gap: Math.max(...x.m.rates) - Math.min(...x.m.rates) }));
+const gapBandsV = [[0, 0.05, '5%p 미만'], [0.05, 0.10, '5~10%p'], [0.10, 0.20, '10~20%p'], [0.20, 0.35, '20~35%p'], [0.35, 1.01, '35%p 이상']]
+  .map(([lo, hi, label]) => { const g = gapRowsV.filter(r => r.gap >= lo && r.gap < hi);
+    return `<tr><th>${label}</th><td>${g.length.toLocaleString()}개</td><td>${avgOf(g.map(r => r.x.m.consensus)).toFixed(1)}</td></tr>`; });
+const gapTopV = [...gapRowsV].sort((a, b) => b.gap - a.gap).slice(0, 5);
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -750,6 +757,10 @@ for (const [label, needle] of [
   ['점수 집중도 중앙값', `점수 기준 중앙값은 <strong>${pct(medianUp(scoreConcRowsV.map(r => r.scoreTop5)))}</strong>, 언급 횟수 기준 중앙값은 <strong>${pct(medianUp(scoreConcRowsV.map(r => r.mentionTop5)))}</strong>입니다. 카테고리 ${DATA.categories.length}곳 중 <strong>${scoreConcRowsV.filter(r => r.scoreTop5 > r.mentionTop5).length}곳</strong>에서 점수 집중도가 언급 집중도보다 높아`],
   ['점수 집중도 상관', `두 집중도의 상관은 ${corrOf(scoreConcRowsV.map(r => r.scoreTop5), scoreConcRowsV.map(r => r.mentionTop5)).toFixed(2)}로`],
   ...scoreConcTableV.map((row, i) => [`점수 집중도 표 ${i + 1}행`, row]),
+  ['언급 격차 중앙값·분포', `중앙값은 <strong>${(medianUp(gapRowsV.map(r => r.gap)) * 100).toFixed(1)}%p</strong>이고, <strong>${gapRowsV.filter(r => r.gap < 0.10).length.toLocaleString()}개(${Math.round(gapRowsV.filter(r => r.gap < 0.10).length / ALL.length * 100)}%)는 10%p 미만</strong>`],
+  ['언급 격차 50%p 이상', `50%p 이상 벌어지는 브랜드는 <strong>${gapRowsV.filter(r => r.gap >= 0.50).length}개</strong>뿐`],
+  ...gapBandsV.map((row, i) => [`언급 격차 구간 표 ${i + 1}행`, row]),
+  ['언급 격차 최대 사례', `격차가 가장 큰 사례: ${gapTopV.map(r => `${escHtml(r.x.row.name)}(${escHtml(r.x.cat.name)}, ${(r.gap * 100).toFixed(0)}%p)`).join(' · ')}`],
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;

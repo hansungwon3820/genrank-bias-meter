@@ -1326,6 +1326,19 @@ const scoreConcCorr = corr(scoreConcRows.map(r => r.scoreTop5), scoreConcRows.ma
 const scoreConcHigher = scoreConcRows.filter(r => r.scoreTop5 > r.mentionTop5).length;
 const scoreConcTop = [...scoreConcRows].sort((a, b) => (b.scoreTop5 - b.mentionTop5) - (a.scoreTop5 - a.mentionTop5)).slice(0, 5);
 
+// 언급 격차(절대 차이): 합의도는 최고·최저의 상대 차이로 재는 비율 지표라,
+// 언급률이 전반적으로 낮은 브랜드는 작은 절대 차이에도 합의도가 크게 흔들린다.
+// 최고−최저 언급률(%p) 자체의 분포를 함께 재어, "비율로는 갈리지만 절대
+// 차이로는 몇 %p"인 브랜드와 실제로 50%p 넘게 갈리는 브랜드를 가른다.
+const gapRows = ALL.map(x => ({ x, gap: Math.max(...x.m.rates) - Math.min(...x.m.rates) }));
+const gapMedian = median(gapRows.map(r => r.gap));
+const gapUnder10 = gapRows.filter(r => r.gap < 0.10).length;
+const gapOver50 = gapRows.filter(r => r.gap >= 0.50);
+const gapTop = [...gapRows].sort((a, b) => b.gap - a.gap).slice(0, 5);
+const gapBands = [[0, 0.05, '5%p 미만'], [0.05, 0.10, '5~10%p'], [0.10, 0.20, '10~20%p'], [0.20, 0.35, '20~35%p'], [0.35, 1.01, '35%p 이상']]
+  .map(([lo, hi, label]) => { const g = gapRows.filter(r => r.gap >= lo && r.gap < hi);
+    return { label, n: g.length, cons: avg(g.map(r => r.x.m.consensus)) }; });
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1341,7 +1354,7 @@ const CHAPTERS = [
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
-    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡']] },
+    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프']] },
@@ -1973,6 +1986,19 @@ ${chapterDivider('chapter-context')}
         ${supportRootRows.map(r => `<tr><th>${esc(r.rn)}</th><td>${r.cats}개</td><td>${r.sup.toFixed(2)}/6</td><td>${r.rel.toFixed(2)}/6</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">그래서 카테고리 평균 언급률을 기준선으로 삼는 <strong>상대 지지</strong>(그 카테고리 평균 이상으로 미는 AI 수)를 함께 계산했습니다. 가장 왜곡이 큰 ${esc(supportWorstRoot.rn)} 분야는 고정 지지 평균 ${supportWorstRoot.sup.toFixed(2)}/6이 상대 지지로는 ${supportWorstRoot.rel.toFixed(2)}/6이 됩니다. 상대 지지 분포는 0곳 ${relSupportDist[0]}개부터 6곳 ${relSupportDist[6]}개까지 고르게 퍼져, 고정 기준선의 지지 0곳 ${supportDist[0]}개 쏠림이 사라집니다. 영수증의 지지 AI 수는 같은 카테고리 안에서 비교하고, 카테고리를 넘나들 때는 합의도와 상대 지지를 같이 보세요.</p>
+    </div>
+  </section>
+
+
+  <section id="mention-gap" aria-label="언급률 절대 격차">
+    <div class="sec-head">
+      <h2>합의도가 갈려도 실제 언급 격차는 중앙값 ${(gapMedian * 100).toFixed(1)}%p입니다</h2>
+      <p>합의도는 최고·최저 언급률의 상대 차이로 재는 비율 지표입니다. 절대 차이(최고−최저)로 다시 재면 브랜드 ${ALL.length.toLocaleString()}개의 중앙값은 <strong>${(gapMedian * 100).toFixed(1)}%p</strong>이고, <strong>${gapUnder10.toLocaleString()}개(${Math.round(gapUnder10 / ALL.length * 100)}%)는 10%p 미만</strong> 차이로 갈립니다. 반대로 50%p 이상 벌어지는 브랜드는 <strong>${gapOver50.length}개</strong>뿐이라, 합의도 숫자만으로 "크게 갈린다"고 읽기 전에 영수증의 AI별 언급률 자체를 봐야 합니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>언급 격차 구간</th><th>브랜드 수</th><th>평균 합의도</th></tr>
+        ${gapBands.map(r => `<tr><th>${r.label}</th><td>${r.n.toLocaleString()}개</td><td>${r.cons.toFixed(1)}</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">격차가 가장 큰 사례: ${gapTop.map(r => `${esc(r.x.row.name)}(${esc(r.x.cat.name)}, ${(r.gap * 100).toFixed(0)}%p)`).join(' · ')}. 언급률이 낮은 브랜드는 1~2회 차이로도 합의도가 크게 움직이므로, 절대 격차와 원본 mentions/trials를 함께 읽으세요.</p>
     </div>
   </section>
 
