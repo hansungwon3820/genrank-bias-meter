@@ -1417,3 +1417,31 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); $('#brandInput')?.focus();
   }
 });
+
+// 내 AI 프로필 탭: 고른 AI를 이 브라우저에만 기억하고, 방향키로도 이동한다.
+(function setupMyAI() {
+  const tabs = [...document.querySelectorAll('.myai-tab')];
+  if (!tabs.length) return;
+  const select = (idx, focus = false) => {
+    tabs.forEach((t, j) => {
+      const on = j === idx;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute('aria-controls'));
+      if (panel) panel.hidden = !on;
+    });
+    storageSet('genrank-my-ai', idx);
+    if (focus) tabs[idx].focus();
+  };
+  tabs.forEach((t, j) => {
+    t.addEventListener('click', () => select(j));
+    t.addEventListener('keydown', e => {
+      const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (move === undefined) return;
+      e.preventDefault();
+      select((j + move + tabs.length) % tabs.length, true);
+    });
+  });
+  const saved = Number(storageGet('genrank-my-ai', 0));
+  select(Number.isInteger(saved) && saved >= 0 && saved < tabs.length ? saved : 0);
+})();

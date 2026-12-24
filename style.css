@@ -801,3 +801,17 @@ summary,label{touch-action:manipulation}
 
 .hero-btn-alt{background:transparent;color:var(--ink);margin-left:8px}
 .hero-btn-alt:hover{background:var(--ink);color:var(--paper)}
+
+/* 내 AI 프로필 */
+.myai-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.myai-tab{font:inherit;font-weight:700;padding:9px 14px;border:2px solid var(--ink);border-radius:99px;background:var(--paper);color:var(--ink);cursor:pointer}
+.myai-tab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.myai-tab:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+.myai-panel{border:2px solid var(--ink);border-radius:12px;padding:18px;background:var(--paper);box-shadow:var(--card-shadow)}
+.myai-verdict{font-size:17px;line-height:1.6;margin:0 0 14px}
+.myai-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.myai-stats>div{border:1.5px solid var(--line,#ddd);border-radius:10px;padding:12px}
+.myai-num{display:block;font-size:28px;font-weight:800}
+.myai-lab{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin-top:4px}
+@media(max-width:640px){.myai-stats{grid-template-columns:repeat(2,1fr)}.myai-tab{flex:1 1 30%}}
+@media print{.myai-tabs{display:none!important}.myai-panel[hidden]{display:none!important}}

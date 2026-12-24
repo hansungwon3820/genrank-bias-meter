@@ -565,6 +565,35 @@ const kingByTop1 = [...kingmaker].sort((a, b) => b.top1Changed - a.top1Changed)[
 const kingBySolo = [...kingmaker].sort((a, b) => b.soloPush - a.soloPush)[0];
 const kingBySole = [...kingmaker].sort((a, b) => b.soleSupport - a.soleSupport)[0];
 
+// 내 AI 프로필: 사용자가 실제로 쓰는 AI 하나를 고르면, 그 AI의 추천을
+// 얼마나 의심해야 하는지를 개인 기준으로 보여준다. 교차 확인율(그 AI가
+// 민 브랜드 중 다른 AI 3곳 이상도 미는 비율), 혼자 미는 브랜드, 단독
+// 지지, 뜨거운/차가운 분야, 대표 독주 사례를 한 카드로 묶는다.
+const myAIProfiles = MODELS.map((model, i) => {
+  const cond = conditional[i], fp = fingerprints[i];
+  const king = kingmaker.find(k => k.model === model);
+  const soloTop = ALL.filter(x => x.m.topIdx === i && x.m.topShare >= 0.5 && x.m.totalM >= 8)
+    .sort((a, b) => b.m.topShare - a.m.topShare).slice(0, 3);
+  const caution = cond.rate >= 0.8 ? '대체로 다른 AI도 함께 밉니다. 그래도 영수증의 지지 AI 수는 확인하세요.'
+    : cond.rate >= 0.65 ? '가끔 혼자 밉니다. 이 AI에서 본 추천은 영수증으로 한 번 더 확인하세요.'
+    : '혼자 미는 경우가 잦습니다. 이 AI에서 본 추천은 다른 AI 합의부터 확인하세요.';
+  return { model, i, cond, fp, king, soloTop, caution };
+});
+const myAIHTML = `<div class="myai-tabs" role="tablist" aria-label="내가 쓰는 AI 선택">
+${myAIProfiles.map((p, j) => `<button type="button" role="tab" class="myai-tab" data-myai="${p.i}" aria-selected="${j === 0}" aria-controls="myai-panel-${p.i}" id="myai-tab-${p.i}">${esc(p.model.name)}</button>`).join('')}
+</div>
+${myAIProfiles.map((p, j) => `<article class="myai-panel" role="tabpanel" id="myai-panel-${p.i}" aria-labelledby="myai-tab-${p.i}"${j === 0 ? '' : ' hidden'}>
+  <p class="myai-verdict"><strong>${esc(p.model.name)}</strong>에서 본 추천, ${esc(p.caution)}</p>
+  <div class="myai-stats">
+    <div><span class="myai-num">${Math.round(p.cond.rate * 100)}%</span><span class="myai-lab">교차 확인율<br>민 브랜드 ${p.cond.n}개 중 ${p.cond.corroborated}개는 다른 AI 3곳 이상도 밈</span></div>
+    <div><span class="myai-num">${p.king.soloPush}개</span><span class="myai-lab">혼자 미는 브랜드<br>언급 절반 이상이 이 AI</span></div>
+    <div><span class="myai-num">${p.king.soleSupport}개</span><span class="myai-lab">단독 지지<br>다른 AI는 외면하는데 혼자 지지</span></div>
+    <div><span class="myai-num">${p.king.top1Changed}/72</span><span class="myai-lab">킹메이커<br>빼면 1위가 바뀌는 카테고리</span></div>
+  </div>
+  <p class="hint">다른 AI보다 세게 미는 분야는 <strong>${esc(p.fp.hot.rn)}</strong>(${(p.fp.hot.dev * 100).toFixed(1)}%p), 차갑게 보는 분야는 <strong>${esc(p.fp.cold.rn)}</strong>(${(p.fp.cold.dev * 100).toFixed(1)}%p)입니다. 평균 괴리는 ${(p.fp.div * 100).toFixed(1)}%p입니다.</p>
+  ${p.soloTop.length ? `<p class="hint">대표 독주 사례: ${p.soloTop.map(x => `<a href="?brand=${encodeURIComponent(x.row.name)}&amp;cat=${encodeURIComponent(x.cat.key)}&amp;seen=${p.i}#checker">${esc(x.row.name)}</a>(${esc(x.cat.name)}, 언급의 ${Math.round(x.m.topShare * 100)}%)`).join(' · ')}</p>` : '<p class="hint">언급 절반 이상을 혼자 차지한 대표 독주 사례는 없습니다.</p>'}
+</article>`).join('\n')}`;
+
 // 합의도 0의 함정: 합의도 공식은 최저 언급률이 0이면 무조건 0이다. 즉 0은
 // "완전 불일치"가 아니라 "한 곳의 침묵"일 수 있고, 질문이 적은 카테고리일수록
 // 침묵이 잦다. 최고·최저를 뺀 절사 합의도와 질문 수 구간별 분포로 이를 분리하고,
@@ -838,7 +867,7 @@ const faqHTML = faqItems.map(f => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)} <a href="
 // 섹션 순서는 바꾸지 않고, 장 구분선에 그 장의 질문과 핵심 수치를 요약한다.
 const CHAPTERS = [
   { id: 'checker', no: '01', title: '검사·둘러보기',
-    links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#compare', '두 브랜드 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
+    links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '두 브랜드 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락']] },
@@ -858,7 +887,7 @@ const CHAPTERS = [
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
 const tocHTML = `<details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 28개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 29개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
 ${CHAPTERS.map(c => `    <div class="toc-chapter"><a class="toc-chapter-title" href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>
@@ -911,7 +940,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   isAccessibleForFree: true, dateModified: DATA.collectedAt,
   creator: { '@type': 'Person', name: '한승원' },
   keywords: 'AI 추천, 브랜드 추천, 합의도, 편향도, ChatGPT, Claude, Gemini, 네이버 AI, GenRank',
-  featureList: ['구매 전 검증 영수증', 'AI 답변 붙여넣기 검사(답변 속 브랜드 일괄 판정, 브라우저 내 처리)', '브랜드 1440개 개별 착지 페이지', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
+  featureList: ['구매 전 검증 영수증', 'AI 답변 붙여넣기 검사(답변 속 브랜드 일괄 판정, 브라우저 내 처리)', '내 AI 프로필(쓰는 AI별 교차 확인율·독주·킹메이커 개인 카드)', '브랜드 1440개 개별 착지 페이지', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'WebSite',
@@ -995,6 +1024,11 @@ ${exampleChips}
       <button id="pasteClear" type="button" class="alt-btn">지우기</button>
     </div>
     <div id="pasteResult" class="brand-result" hidden></div>
+  </section>
+  <section class="checker my-ai" id="my-ai" aria-label="내 AI 프로필">
+    <h2>내가 쓰는 AI, 얼마나 의심해야 하나</h2>
+    <p class="hint">평소 쓰는 AI를 고르면 그 AI의 교차 확인율·독주·단독 지지·킹메이커 지수를 한 장으로 보여줍니다. 고른 AI는 이 브라우저에만 기억됩니다.</p>
+${myAIHTML}
   </section>
 ${tocHTML}
 
