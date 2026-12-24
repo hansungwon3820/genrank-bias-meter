@@ -48,7 +48,7 @@ for (const file of htmlFiles) {
 for (const cat of data.categories)
   assert.ok(existsSync(root + `c/${cat.key}/index.html`), `${cat.key} 페이지 있음`);
 const sitemap = readFileSync(root + 'sitemap.xml', 'utf8');
-assert.equal((sitemap.match(/<url>/g) || []).length, data.categories.length + 1, 'sitemap URL 수');
+assert.equal((sitemap.match(/<url>/g) || []).length, data.categories.length + 1 + brands, 'sitemap URL 수(루트+카테고리+브랜드)');
 assert.ok(indexCode.includes('id="seenModel"'), '추천을 본 AI 선택 있음');
 assert.ok(indexCode.includes('aria-live="polite"'), '결과 영역 aria-live 있음');
 // (통과 로그는 파일 끝)
@@ -100,6 +100,21 @@ for (const cat of data.categories) {
 }
 assert.ok(sitemap.includes('xmlns:image=') && sitemap.includes('<image:loc>'), 'sitemap 이미지 확장 있음');
 assert.ok(sitemap.includes('<changefreq>weekly</changefreq>'), 'sitemap 주기 있음');
+// 브랜드 착지 페이지: 전 브랜드 파일·canonical·영수증 링크, 루트 예시 칩·SearchAction
+for (const cat of data.categories) for (const row of cat.rows) {
+  const file = root + `b/${cat.key}/${row.slug}/index.html`;
+  assert.ok(existsSync(file), `${cat.key}/${row.slug} 브랜드 페이지 있음`);
+}
+{
+  const sample = readFileSync(root + `b/${data.categories[0].key}/${data.categories[0].rows[0].slug}/index.html`, 'utf8');
+  for (const token of ['rel="canonical"', '구매 전 검증 영수증 찍기', 'mentions/trials', '자주 묻는 질문', '"@type":"BreadcrumbList"', '"@type":"FAQPage"'])
+    assert.ok(sample.includes(token), `브랜드 페이지 ${token} 있음`);
+  const catHtml = readFileSync(root + `c/${data.categories[0].key}/index.html`, 'utf8');
+  assert.ok(catHtml.includes(`href="../../b/${data.categories[0].key}/`), '카테고리 표에서 브랜드 페이지로 링크');
+}
+for (const token of ['example-chip', '예시로 바로 보기', 'verdict-legend', '"@type":"SearchAction"', 'search_term_string'])
+  assert.ok(indexCode.includes(token), `루트 동선/검색 ${token} 있음`);
+assert.ok(indexCode.indexOf('id="checker"') < indexCode.indexOf('id="toc"'), '검사기가 목차보다 먼저');
 
 // ── 안정성: 실데이터 경계값·타입 심층 검사 ────────────────────────────────
 // build.mjs 사전 검증과 같은 전제를 테스트 쪽에서도 독립으로 확인한다.
@@ -176,11 +191,13 @@ assert.ok(sitemap.includes('<changefreq>weekly</changefreq>'), 'sitemap 주기 �
     try {
       mkdirSync(join(dir, 'scripts')); mkdirSync(join(dir, 'data'));
       mkdirSync(join(dir, 'c', 'keep'), { recursive: true });
+      mkdirSync(join(dir, 'b', 'keep'), { recursive: true });
       writeFileSync(join(dir, 'scripts', 'build.mjs'), buildCode);
       writeFileSync(join(dir, 'index.html'), 'SENTINEL-INDEX');
       writeFileSync(join(dir, 'sitemap.xml'), 'SENTINEL-SITEMAP');
       writeFileSync(join(dir, 'robots.txt'), 'SENTINEL-ROBOTS');
       writeFileSync(join(dir, 'c', 'keep', 'index.html'), 'SENTINEL-CAT');
+      writeFileSync(join(dir, 'b', 'keep', 'index.html'), 'SENTINEL-BRAND');
       const input = mutate(structuredClone(data));
       writeFileSync(join(dir, 'data', 'data.json'),
         typeof input === 'string' ? input : JSON.stringify(input));
@@ -195,7 +212,7 @@ assert.ok(sitemap.includes('<changefreq>weekly</changefreq>'), 'sitemap 주기 �
       });
       const read = p => existsSync(join(dir, p)) ? readFileSync(join(dir, p), 'utf8') : null;
       return { status: r.status, stdout: r.stdout, stderr: r.stderr,
-        sentinel: [read('index.html'), read('sitemap.xml'), read('robots.txt'), read('c/keep/index.html')],
+        sentinel: [read('index.html'), read('sitemap.xml'), read('robots.txt'), read('c/keep/index.html'), read('b/keep/index.html')],
         catDirs: existsSync(join(dir, 'c')) ? readdirSync(join(dir, 'c')).length : -1,
         index: read('index.html'), sitemap: read('sitemap.xml') };
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -208,7 +225,7 @@ assert.ok(sitemap.includes('<changefreq>weekly</changefreq>'), 'sitemap 주기 �
     }));
     return out;
   };
-  const SENTINEL = ['SENTINEL-INDEX', 'SENTINEL-SITEMAP', 'SENTINEL-ROBOTS', 'SENTINEL-CAT'];
+  const SENTINEL = ['SENTINEL-INDEX', 'SENTINEL-SITEMAP', 'SENTINEL-ROBOTS', 'SENTINEL-CAT', 'SENTINEL-BRAND'];
   // [이름, 변형, 오류 메시지에 있어야 할 조각]
   const broken = [
     ['깨진 JSON', () => '{broken', '읽기/파싱 불가'],
@@ -220,6 +237,7 @@ assert.ok(sitemap.includes('<changefreq>weekly</changefreq>'), 'sitemap 주기 �
     ['행 19개', d => (d.categories[0].rows.pop(), d), '행 수 != 20'],
     ['카테고리 key 중복', d => (d.categories[1].key = d.categories[0].key, d), '카테고리 중복'],
     ['key 경로 탈출', d => (d.categories[0].key = '../escape', d), '슬러그 형식 아님'],
+    ['브랜드 slug 경로 탈출', d => (d.categories[0].rows[0].slug = '../escape', d), 'slug 이상'],
     ['모델 5곳', d => (d.models.pop(), d), '모델 수 != 6'],
     ['가중치 합 깨짐', d => (d.models[0].weight = 0.9, d), '패널 가중치 합 != 1'],
     ['제공자 가족 수 변화', d => (d.models[5].provider = 'NewCo', d), '제공자 가족 수 != 4'],
@@ -291,7 +309,7 @@ assert.ok(sitemap.includes('<changefreq>weekly</changefreq>'), 'sitemap 주기 �
     assert.equal(r.status, 0, `${name}: 빌드 성공해야 함 (${r.stderr.slice(0, 300)})`);
     assert.ok(r.stdout.includes('built:'), `${name}: built 로그`);
     assert.equal(r.catDirs, data.categories.length, `${name}: 카테고리 페이지 수`);
-    assert.equal((r.sitemap.match(/<url>/g) || []).length, data.categories.length + 1, `${name}: sitemap URL 수`);
+    assert.equal((r.sitemap.match(/<url>/g) || []).length, data.categories.length + 1 + brands, `${name}: sitemap URL 수`);
     assert.ok(!/(?:^|[\s>(])NaN(?:[\s<)%]|$)/.test(r.index), `${name}: NaN 값 없음`);
     assert.ok(!/(?:^|[\s>(])undefined(?:[\s<)]|$)/.test(r.index), `${name}: undefined 값 없음`);
     if (name.includes('HTML 특수문자'))

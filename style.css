@@ -682,3 +682,107 @@ summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
   details.fold::details-content{display:block;content-visibility:visible}
   .chapter{break-after:avoid}
 }
+
+/* ===== 모바일 UX 최종 점검 (라운드28 준비) =====
+   320~430px 기준 감사에서 나온 실결함만 고친다.
+   - 영수증 미터 SVG(고정 120px)가 모바일 타일(약 82px)보다 커서 넘쳤다.
+   - 카테고리 선택 select가 15px이라 iOS에서 포커스 시 화면이 확대됐다.
+   - 히트맵 행 머리글(nowrap, 긴 카테고리명)이 화면 절반을 차지해
+     보이는 칸이 3~4개뿐이었다.
+   - 장 내비·텍스트 버튼·목차 링크 등 터치 타깃이 28~42px로 작았다. */
+
+/* 가로 넘침이 생겨도 페이지 전체가 옆으로 밀리지 않게 (sticky는 유지됨) */
+html,body{overflow-x:clip}
+a,button,summary,label{-webkit-tap-highlight-color:transparent}
+summary,label{touch-action:manipulation}
+.meter svg,.gauge svg{max-width:100%;height:auto}
+/* 결과로 스크롤할 때 고정 장 내비에 영수증 머리가 가리지 않게 */
+#brandResult,#cmpResult{scroll-margin-top:84px}
+
+/* 장 내비: 현재 장 표시(스크롤스파이)는 app.js가 .is-active를 붙인다 */
+.chapternav a.is-active{background:var(--ink);color:var(--paper)}
+.chapternav a.is-active .chapter-no{color:inherit}
+@media(prefers-color-scheme:dark){
+  .chapternav a.is-active{color:#171512}
+}
+/* 터치 기기에서는 탭 뒤 호버 들림이 눌린 채 남지 않게 */
+@media(hover:none){
+  .solo:hover,.hero-card:hover,table.heatmap td a:hover{transform:none}
+}
+
+@media(max-width:640px){
+  /* 히어로: 숫자 열을 좁혀 주장·근거가 덜 접히고 CTA가 빨리 닿게 */
+  .top{padding:22px 0 16px}
+  .hero-findings{gap:8px;margin:14px 0 12px}
+  .hero-card{grid-template-columns:82px 1fr;column-gap:12px;padding:12px 14px 10px}
+  .hero-num{font-size:38px}
+  .hero-num small{font-size:18px}
+  .hero-claim{font-size:15px}
+  .hero-evidence{font-size:12.5px}
+
+  /* 장 내비: 44px 타깃 + 오른쪽이 더 있다는 페이드 단서 */
+  .chapternav a{min-height:44px;padding:8px 11px}
+  .chapternav{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);
+    mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+  section,.chapter,#brandResult,#cmpResult{scroll-margin-top:78px}
+
+  /* 히트맵: 행 머리글을 접어 폭을 112px로 묶고, 칸은 36×40px로 키운다.
+     높이는 svh라 모바일 주소창이 접힐 때 상자가 출렁이지 않는다. */
+  .table-scroll:has(>table.heatmap){max-height:62vh;max-height:62svh}
+  table.heatmap th[scope=row],table.heatmap tr:first-child th:first-child{
+    width:112px;max-width:112px;white-space:normal;word-break:keep-all;
+    font-size:12.5px;line-height:1.35;padding:6px 8px}
+  table.heatmap .cat-avg{margin:2px 0 0}
+  table.heatmap td a{min-width:36px;min-height:40px}
+
+  /* 영수증: 미터 타일·버튼 간격을 좁은 화면에 맞춘다 */
+  .receipt{padding:14px}
+  .receipt-head{letter-spacing:.06em}
+  .receipt-name{font-size:23px}
+  .meters{gap:8px}
+  .meter{padding:8px 4px 7px}
+  .meter .val{font-size:18px}
+  .receipt-actions .share-btn{min-height:48px}
+  .alts li{margin:2px 0}
+
+  /* 버튼·입력 터치 타깃 44px 이상, 입력 글자 16px(iOS 확대 방지) */
+  .searchrow input,.searchrow select,.searchrow button{min-height:52px}
+  .cat-controls select{font-size:16px;min-height:48px}
+  .alt-btn{padding:9px 4px}
+  .suggestions{line-height:1.6}
+  .toc-chapter-title{padding:8px 0}
+  .toc-chapter li a{padding:8px 0}
+  .cat-group li a{padding:8px 0}
+  .fold>summary,.fold-btn{min-height:46px}
+  .sim-label{min-height:44px;padding:4px 0}
+  .sim-label input{width:20px;height:20px;flex:none}
+}
+@media(max-width:380px){
+  .hero-card{grid-template-columns:74px 1fr;padding:11px 12px 9px}
+  .hero-num{font-size:34px}
+  .gauges{gap:10px}
+  .gauge .num{font-size:27px}
+}
+@media print{
+  .chapternav{-webkit-mask-image:none;mask-image:none}
+}
+
+/* ===== 검사기 예시 칩·판정 범례·브랜드 착지 (라운드28) ===== */
+.example-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.chips-title{font-size:13px;font-weight:800;color:var(--muted)}
+.example-chip{display:inline-flex;align-items:center;gap:7px;min-height:42px;
+  padding:8px 13px;border:1.5px solid var(--ink);border-radius:99px;
+  background:var(--paper);color:var(--ink);text-decoration:none;font-size:14px;
+  box-shadow:var(--card-shadow);transition:transform .1s ease,background .15s ease}
+.example-chip:hover{transform:translateY(-1px)}
+.example-chip .chip-label{font-size:11px;font-weight:800;letter-spacing:.04em}
+.example-chip.tone-red .chip-label{color:var(--red)}
+.example-chip.tone-green .chip-label{color:#2e7d4f}
+.example-chip.tone-amber .chip-label{color:#9a6206}
+.example-chip .chip-note{color:var(--muted);font-size:12.5px}
+.verdict-legend{margin:14px 0 0;font-size:13.5px;line-height:2;color:var(--body-soft)}
+.verdict-legend .badge{margin-right:4px}
+.brand-landing{max-width:none}
+.brand-facts{line-height:1.75;padding-left:20px}
+@media(max-width:640px){.example-chip{flex:1 1 100%;justify-content:flex-start}}
+@media print{.example-chips,.verdict-legend{display:none!important}}

@@ -27,7 +27,7 @@
 
 ```bash
 npm run build     # data/data.json → index.html + 카테고리 72개 페이지 생성
-npm run verify    # 원본 mentions/trials에서 전 지표 독립 재계산·대조 (33,407건, 불일치 0)
+npm run verify    # 원본 mentions/trials에서 전 지표 독립 재계산·대조 (79,488건, 불일치 0)
 npm test          # 단위·경계 테스트
 npm run serve     # http://localhost:8000
 ```
@@ -64,7 +64,8 @@ npm run serve          # http://localhost:8000
 - **검색 보정**: 띄어쓰기·구두점 제거, 한글 초성, 한 글자 오타 후보 제안으로 표기가 달라도 브랜드를 찾습니다.
 - **구매 전 검증 영수증**: AI가 추천한 브랜드를 사기 전에 검사하면 판정 한 줄, AI별 언급률, 합의도·편향도, 측정 구간, 출처를 영수증 카드로 찍어줍니다. 영수증 주소(?brand=브랜드)와 텍스트를 복사해 공유할 수 있고, 같은 카테고리에서 여섯 AI가 더 합의한 대안 3개와 GenRank.com 원본 링크를 함께 보여줍니다.
 - **두 브랜드 비교**: 후보 A vs B의 합의도·지지 AI·편향도·AI별 언급률을 맞붙인 비교 영수증(?a=&b= 주소 공유 가능).
-- **카테고리 개별 페이지**: 72개 카테고리마다 /c/{key}/ 정적 페이지(제목·설명·상위 브랜드 표가 HTML에 포함)가 있어 검색으로 바로 들어올 수 있습니다. 루트 index.html도 본문이 정적으로 박혀 있고 og:image·canonical·sitemap.xml·robots.txt를 갖췄습니다.
+- **카테고리·브랜드 개별 페이지**: 카테고리 72개(/c/{key}/)와 브랜드 1,440개(/b/{cat}/{slug}/) 정적 페이지가 있어 "{브랜드} AI 추천 합의도" 검색으로 바로 들어올 수 있습니다. 브랜드 페이지마다 판정·AI별 원본 mentions/trials·반사실·더 버티는 대안·FAQ가 그 브랜드 실측으로 채워지고, 영수증 검사로 이어집니다. sitemap.xml은 루트+카테고리+브랜드 1,513개 URL이며, 루트에는 WebSite SearchAction 구조화 데이터도 있습니다.
+- **예시 칩·판정 범례**: 검사기 아래 독주·합의·1위 착시 실측 사례 칩을 한 번 눌러 영수증을 볼 수 있고, 판정 색 세 단계(빨강/노랑/초록)를 검사기에서 바로 설명합니다. 전체 목차는 검사기 뒤로 내려 도구부터 보이게 했습니다.
 - **한 AI만 미는 브랜드**: 전체 언급의 절반 이상이 한 AI에서 나온 브랜드 목록.
 - **여섯 AI가 합의한 브랜드**: 합의도 80 이상, 여섯 AI 모두 언급률 30% 이상인 브랜드 목록.
 - **AI끼리 얼마나 닮았나**: AI 쌍별 언급률 상관계수 표와 AI별 성향(평균 언급률, 혼자 미는 브랜드 수, 가장 닮은 AI).
@@ -140,7 +141,7 @@ cp .env.example .env   # GENRANK_API_KEY 입력
 npm run collect
 #    = collect.mjs && collect-rankings.mjs && collect-graph.mjs && collect-questions.mjs
 
-# 2) 빌드: data.json만으로 루트 index.html + 카테고리 72개 페이지 + sitemap/robots 생성
+# 2) 빌드: data.json만으로 루트 index.html + 카테고리 72개 + 브랜드 1,440개 페이지 + sitemap/robots 생성
 npm run build
 python3 scripts/make-og.py   # og.png 재생성 (선택)
 
@@ -170,11 +171,12 @@ src/genrank-api.mjs   GenRank.com API v2 클라이언트 (실제 fetch 호출)
 scripts/collect.mjs   API 수집 → data/data.json
 scripts/collect-rankings.mjs  순위 변동 수집
 scripts/collect-graph.mjs     동시언급·인용 출처 수집
-scripts/build.mjs     정적 빌드 → index.html, c/{key}/ 72개, sitemap.xml, robots.txt
+scripts/build.mjs     정적 빌드 → index.html, c/{key}/ 72개, b/{cat}/{slug}/ 1,440개, sitemap.xml, robots.txt
 scripts/verify.mjs    원시 mentions/trials에서 지표 독립 재계산 → 저장값·화면값 대조 (npm run verify)
 scripts/make-og.py    og.png 생성
 index.html            본문 포함 정적 페이지 (build.mjs 생성)
 c/{key}/index.html    카테고리 개별 페이지 (build.mjs 생성)
+b/{cat}/{slug}/index.html  브랜드 착지 페이지 1,440개 (build.mjs 생성)
 style.css             계기판·영수증 디자인
 app.js                지표 계산, 영수증·비교·공유, 렌더링
 data/data.json        수집된 데이터 (키 없음)

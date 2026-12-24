@@ -1,5 +1,5 @@
 // 정적 빌드: data/data.json 실제 데이터만으로 루트 index.html(본문 포함),
-// 카테고리 72개 개별 페이지(c/{key}/), sitemap.xml, robots.txt를 생성한다.
+// 카테고리 72개(c/{key}/)·브랜드 1,440개(b/{cat}/{slug}/) 개별 페이지, sitemap.xml, robots.txt를 생성한다.
 // 검색엔진·심사위원이 첫 HTML에서 바로 내용을 읽을 수 있게 하는 것이 목적.
 // 실행: node scripts/build.mjs
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
@@ -165,7 +165,9 @@ function validateData(data) {
       if (!isStr(row.name)) add(`${id} name 이상`);
       else if (rowNames.has(row.name)) add(`${label} 브랜드 이름 중복 ${row.name}`);
       else rowNames.add(row.name);
-      if (!isStr(row.slug)) add(`${id} slug 이상`);
+      // slug는 브랜드 페이지 경로(b/{cat}/{slug}/)에 그대로 들어가므로
+      // 문자·숫자·하이픈만 허용해 경로 탈출(../)을 막는다.
+      if (!isStr(row.slug) || !/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(row.slug)) add(`${id} slug 이상(경로 형식 아님)`);
       else if (rowSlugs.has(row.slug)) add(`${label} 브랜드 slug 중복 ${row.slug}`);
       else rowSlugs.add(row.slug);
       if (row.rank !== ri + 1) add(`${id} rank가 행 순서와 다름 (${row.rank} != ${ri + 1}, 1위 전제 깨짐)`);
@@ -740,6 +742,24 @@ const heroFindings = [
 <span class="hero-evidence">${f.evidence}</span>
 <span class="hero-more">근거 보기 →</span></a></li>`).join('\n');
 
+// 브랜드 착지 페이지 경로: 검색에서 브랜드 이름으로 바로 들어오는 길.
+// 카테고리 페이지(72개)만으로는 브랜드 1,440개가 ?brand= 쿼리 뒤에 숨어
+// 검색 착지가 안 되므로, 브랜드마다 정적 페이지(b/{cat}/{slug}/)를 만든다.
+const brandPath = x => `b/${x.cat.key}/${encodeURIComponent(x.row.slug)}/`;
+const receiptPath = x => `?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker`;
+// 검사기 예시 칩: 빈 검색창에서 시작하지 않게, 판정이 서로 다른 실측
+// 사례 세 개(독주·합의·1위 착시)를 한 번 눌러 영수증으로 보게 한다.
+const rank1WeakExample = ALL.filter(x => x.row.rank === 1 && x.m.support < 5)
+  .sort((a, b) => a.m.support - b.m.support || a.m.consensus - b.m.consensus)[0];
+const exampleChips = [
+  solo[0] && { x: solo[0], label: '한 AI만 미는 사례', tone: 'red',
+    note: `${MODELS[solo[0].m.topIdx].name} 비중 ${pct(solo[0].m.topShare)}` },
+  consensusList[0] && { x: consensusList[0], label: '여섯 AI 합의 사례', tone: 'green',
+    note: `합의도 ${consensusList[0].m.consensus} · 지지 6/6` },
+  rank1WeakExample && { x: rank1WeakExample, label: '1위 착시 사례', tone: 'amber',
+    note: `${rank1WeakExample.cat.name} 1위인데 지지 ${rank1WeakExample.m.support}/6` },
+].filter(Boolean).map(c => `<a class="example-chip tone-${c.tone}" href="${receiptPath(c.x)}"><span class="chip-label">${c.label}</span><strong>${esc(c.x.row.name)}</strong><span class="chip-note">${esc(c.note)} →</span></a>`).join('\n');
+
 const fieldConsensus = rootsList.map(rn => {
   const items = ALL.filter(x => x.cat.rootName === rn);
   return { rn, avg: Math.round(avg(items.map(x => x.m.consensus))), n: items.length,
@@ -889,7 +909,14 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   isAccessibleForFree: true, dateModified: DATA.collectedAt,
   creator: { '@type': 'Person', name: '한승원' },
   keywords: 'AI 추천, 브랜드 추천, 합의도, 편향도, ChatGPT, Claude, Gemini, 네이버 AI, GenRank',
-  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
+  featureList: ['구매 전 검증 영수증', '브랜드 1440개 개별 착지 페이지', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
+})}</script>
+<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'WebSite',
+  name: 'AI 추천 편향 계기판', url: BASE, inLanguage: 'ko',
+  potentialAction: { '@type': 'SearchAction',
+    target: { '@type': 'EntryPoint', urlTemplate: BASE + '?brand={search_term_string}#checker' },
+    'query-input': 'required name=search_term_string' },
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'Dataset',
@@ -936,7 +963,6 @@ ${heroFindings}
   ${chapterNavHTML}
 </nav>
 <main class="wrap">
-${tocHTML}
   <section class="checker" id="checker" tabindex="-1" aria-label="브랜드 검사">
     <h2>내가 본 그 브랜드, 검사하기</h2>
     <p class="hint" id="checkerHint">브랜드 이름을 넣으면 (/ 키로 바로 이동) 여섯 AI의 언급률과 판정을 영수증 카드로 찍어줍니다. 띄어쓰기·초성·한 글자 오타도 찾아보고, 영수증 주소와 텍스트를 복사해 공유할 수 있습니다.</p>
@@ -948,7 +974,15 @@ ${tocHTML}
     <p id="recentRow" class="hint" style="margin-top:10px"></p>
     <p id="dataStatus" class="hint" role="status" aria-live="polite"></p>
     <div id="brandResult" class="brand-result" aria-live="polite" hidden></div>
+    <div class="example-chips" aria-label="예시로 바로 검사하기">
+      <span class="chips-title">예시로 바로 보기</span>
+${exampleChips}
+    </div>
+    <p class="verdict-legend"><span class="badge b-red">한 AI만 밉니다</span> 한 AI 비중 50% 이상·지지 2곳 이하
+      <span class="badge b-amber">의견 갈림</span> AI마다 다름
+      <span class="badge b-green">여섯 AI 합의</span> 합의도 80 이상·지지 6/6 — 판정 색은 이 세 단계로 읽으면 됩니다.</p>
   </section>
+${tocHTML}
 
   <section class="compare" id="compare" aria-label="두 브랜드 비교">
     <h2>뭘 살까 — 두 브랜드 비교</h2>
@@ -1411,7 +1445,7 @@ for (const [catIdx, cat] of DATA.categories.entries()) {
   const rows = items.map(x => {
     const m = x.m, [vText, vCls] = verdict(m);
     const mv = x.row.prevRank == null ? '신규' : (x.row.prevRank - x.row.rank > 0 ? `▲${x.row.prevRank - x.row.rank}` : x.row.prevRank - x.row.rank < 0 ? `▼${x.row.rank - x.row.prevRank}` : '—');
-    return `<tr><td>${x.row.rank}</td><td>${mv}</td><td class="bname"><a href="../../?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(cat.key)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${m.robustScore}</td><td>${m.fragility}</td><td>${m.effectiveAIs.toFixed(1)}</td><td>${m.familySupport}/4</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
+    return `<tr><td>${x.row.rank}</td><td>${mv}</td><td class="bname"><a href="../../${brandPath(x)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${m.robustScore}</td><td>${m.fragility}</td><td>${m.effectiveAIs.toFixed(1)}</td><td>${m.familySupport}/4</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
   }).join('\n');
   const related = DATA.categories.filter(c => c.rootName === cat.rootName && c.key !== cat.key);
   // 내부링크: 같은 분야만이 아니라 평균 합의도가 비슷한 다른 분야 카테고리와
@@ -1450,7 +1484,7 @@ ${socialMeta(catTitle, cdesc, `${BASE}c/${cat.key}/`, 'article',
   itemListOrder: 'https://schema.org/ItemListOrderAscending',
   itemListElement: items.map(x => ({
     '@type': 'ListItem', position: x.row.rank, name: x.row.name,
-    url: `${BASE}?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(cat.key)}`,
+    url: BASE + brandPath(x),
     description: `공식 ${x.row.rank}위 · 합의도 ${x.m.consensus} · 편향도 ${x.m.bias} · 지지 AI ${x.m.support}/6 · ${verdict(x.m)[0]}`,
   })),
 })}</script>
@@ -1474,7 +1508,7 @@ ${socialMeta(catTitle, cdesc, `${BASE}c/${cat.key}/`, 'article',
 ${catFindingsHTML(cat, items, avg, soloInCat)}
 <section aria-label="${esc(cat.name)} 브랜드 표">
 <h2>${esc(cat.name)} 상위 브랜드 합의도·편향도</h2>
-<p class="hint">브랜드 이름을 누르면 구매 전 검증 영수증을 바로 찍어줍니다. AI별 언급률은 ${MODELS.map(m => esc(m.name)).join(' · ')} 순서입니다.</p>
+<p class="hint">브랜드 이름을 누르면 그 브랜드의 합의도 착지 페이지로 갑니다(영수증 검사·대안 비교 링크 포함). AI별 언급률은 ${MODELS.map(m => esc(m.name)).join(' · ')} 순서입니다.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr cat-table">
 <tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>버팀 점수</th><th>무너짐 지수</th><th>실효 AI 수</th><th>가족 지지</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
 ${rows}
@@ -1510,10 +1544,112 @@ ${related.length ? `<h2>${esc(cat.rootName)}의 다른 카테고리</h2>
   catPages.push([cat.key, html]);
 }
 
+
+// 브랜드 착지 페이지 1,440개: "{브랜드} AI 추천 합의도" 검색으로 바로
+// 들어와 판정·원본 mentions/trials·대안을 읽고, 영수증 검사로 이어지는 길.
+// 얇은 복제 페이지가 되지 않게 브랜드마다 실측 표·반사실·대안·질문을
+// 그 브랜드 수치로 채우고, 지표는 data-* 속성으로도 찍어 verify.mjs가
+// 원본 cells에서 독립 재계산해 전수 대조한다.
+const brandPages = [];
+for (const x of ALL) {
+  const { cat, row, m } = x;
+  const [vText, vCls] = verdict(m);
+  const url = BASE + brandPath(x);
+  const receipt = `../../../${receiptPath(x)}`;
+  const catUrl = `../../../c/${cat.key}/`;
+  const items = ALL.filter(y => y.cat.key === cat.key);
+  const alts = items.filter(y => y !== x && y.m.robustScore > m.robustScore && y.m.support >= m.support)
+    .sort((a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean).slice(0, 3);
+  const prevText = row.prevRank == null ? '지난주 순위권 밖(신규 진입)' : `지난주 ${row.prevRank}위 → 이번 주 ${row.rank}위`;
+  let bdesc = `${row.name} AI 추천 합의도 ${m.consensus} · ${vText}. ${cat.name} 공식 ${row.rank}위, 지지 AI ${m.support}/6, 편향도 ${m.bias}, 가장 많이 민 AI는 ${MODELS[m.topIdx].name}(비중 ${pct(m.topShare)}). GenRank.com 실측 ${m.totalM}/${m.trials}회.`;
+  if (bdesc.length > 170) bdesc = `${row.name} AI 추천 합의도 ${m.consensus} · ${vText}. ${cat.name} ${row.rank}위, 지지 AI ${m.support}/6, 편향도 ${m.bias}. 출처 GenRank.com`;
+  const brandFaq = [
+    { q: `${row.name}은 여섯 AI가 합의한 추천인가요?`,
+      a: `판정은 "${vText}"입니다. 합의도 ${m.consensus}, 지지 AI ${m.support}/6, 가족 지지 ${m.familySupport}/4, 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳입니다. ${cat.name} 공식 순위는 ${row.rank}위(합의 보정 순위 ${x.adjRank}위)이며, 순위는 공식 점수, 합의는 AI들 사이의 고름이라 서로 다른 질문입니다.` },
+    { q: `${row.name}을 가장 많이 미는 AI는 어디인가요?`,
+      a: `${MODELS[m.topIdx].name}로 전체 언급 ${m.totalM}회 중 ${m.mentions[m.topIdx]}회(${pct(m.topShare)})를 차지합니다. 이 AI를 빼면 나머지 다섯의 평균 언급률은 ${pct(m.mean)}에서 ${pct(m.restMean)}로 줄고(무너짐 지수 ${m.fragility}), 지지 AI는 ${m.restSupport}/5가 남습니다.` },
+    { q: `${row.name} 합의도는 어떤 데이터로 재나요?`,
+      a: `GenRank.com API 매트릭스의 AI별 mentions/trials(${m.totalM}/${m.trials}회)로 계산합니다. 측정 구간은 ${W.from_week}부터 ${W.to_week}까지 최근 4주, ${cat.name} 질문 ${cat.questions}개에 여섯 AI가 답한 결과입니다. 합의도가 높다고 좋은 제품이라는 뜻은 아닙니다.` },
+  ];
+  const aiRows = MODELS.map((model, i) =>
+    `<tr data-model="${esc(model.id)}" data-mentions="${row.cells[i].mentions}" data-trials="${row.cells[i].trials}"><td>${esc(model.name)}</td><td>${esc(model.provider)}</td><td>${row.cells[i].mentions}/${row.cells[i].trials}</td><td>${pct(m.rates[i])}</td><td>${m.rates[i] >= 0.10 ? '지지' : '—'}</td></tr>`).join('\n');
+  const html = `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(row.name)} AI 추천 합의도 ${m.consensus} — ${esc(cat.name)} ${row.rank}위, ${vText} | AI 추천 편향 계기판</title>
+<meta name="description" content="${esc(bdesc)}">
+<link rel="canonical" href="${url}">
+${socialMeta(`${row.name} AI 추천 합의도 ${m.consensus} | AI 추천 편향 계기판`, bdesc, url, 'article',
+  `\n<meta property="article:published_time" content="${DATA.collectedAt}">` +
+  `\n<meta property="article:modified_time" content="${DATA.collectedAt}">` +
+  `\n<meta property="article:section" content="${esc(cat.rootName)} · ${esc(cat.name)}">` +
+  `\n<meta property="article:tag" content="${esc(row.name)}">`)}
+<link rel="stylesheet" href="../../../style.css">
+<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'AI 추천 편향 계기판', item: BASE },
+    { '@type': 'ListItem', position: 2, name: cat.name, item: BASE + 'c/' + cat.key + '/' },
+    { '@type': 'ListItem', position: 3, name: row.name, item: url },
+  ],
+})}</script>
+<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: brandFaq.map(f => ({
+    '@type': 'Question', name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+})}</script>
+</head>
+<body>
+<a class="skip-link" href="#brand-main">브랜드 판정으로 바로가기</a>
+<header class="top"><div class="wrap">
+<p class="kicker"><a href="../../../">AI 추천 편향 계기판</a> · <a href="${catUrl}">${esc(cat.rootName)} · ${esc(cat.name)}</a> · 출처: GenRank.com</p>
+<h1>${esc(row.name)}, 여섯 AI는 같은 말을 하는가</h1>
+<p class="lede"><span class="badge ${vCls}">${vText}</span> <strong>합의도 ${m.consensus}</strong> · 지지 AI ${m.support}/6 · 편향도 ${m.bias} · ${esc(cat.name)} 공식 ${row.rank}위(합의 보정 ${x.adjRank}위). 가장 많이 민 AI는 ${esc(MODELS[m.topIdx].name)}로 전체 언급의 ${pct(m.topShare)}를 차지합니다.</p>
+<p class="meta">${stampText} · ${prevText} · 원본 언급 ${m.totalM}/${m.trials}회 · <a href="${esc(cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a></p>
+<p class="hero-cta"><a class="hero-btn" href="${receipt}">구매 전 검증 영수증 찍기 →</a><span class="hero-cta-note">행동 가이드·대안 비교·AI 제외 시뮬레이터까지 한 장으로</span></p>
+</div></header>
+<main class="wrap" id="brand-main">
+<section aria-label="${esc(row.name)} 판정 근거">
+<article class="receipt brand-landing" data-brand="${esc(row.name)}" data-cat="${esc(cat.key)}" data-rank="${row.rank}" data-consensus="${m.consensus}" data-bias="${m.bias}" data-support="${m.support}" data-robust="${m.robustScore}" data-fragility="${m.fragility}" data-effective="${m.effectiveAIs.toFixed(1)}" data-family-support="${m.familySupport}" data-family-consensus="${m.familyConsensus}" data-adj-rank="${x.adjRank}" data-total-mentions="${m.totalM}" data-total-trials="${m.trials}">
+<h2>판정 근거 — 원본 mentions/trials</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="AI별 언급 표 (좌우 스크롤 가능)"><table class="corr">
+<tr><th>AI</th><th>제공자</th><th>mentions/trials</th><th>언급률</th><th>지지(10% 이상)</th></tr>
+${aiRows}
+</table></div>
+<ul class="brand-facts">
+<li>평균 언급률 ${pct(m.mean)} · 통합 언급률 ${pct(m.pooledRate)}(Wilson 95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)}) · 답변 ${row.answers}회에 등장</li>
+<li>버팀 점수 ${m.robustScore} · 무너짐 지수 ${m.fragility}(${esc(MODELS[m.topIdx].name)}를 빼면 평균 언급률 ${pct(m.mean)} → ${pct(m.restMean)}, 지지 ${m.restSupport}/5)</li>
+<li>독립 목소리: 가족 합의도 ${m.familyConsensus} · 가족 지지 ${m.familySupport}/4 · 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳 (여섯 화면, 네 가족)</li>
+${row.partners?.length ? `<li>같이 언급되는 브랜드: ${row.partners.map(p2 => `${esc(p2.name)}(${p2.answers}회)`).join(' · ')}</li>` : ''}
+</ul>
+${alts.length ? `<h2>같은 카테고리에서 더 버티는 대안</h2>
+<ul>${alts.map(y => `<li><a href="../${encodeURIComponent(y.row.slug)}/">${esc(y.row.name)}</a> — 합의도 ${y.m.consensus} · 지지 ${y.m.support}/6 · 버팀 ${y.m.robustScore} (공식 ${y.row.rank}위)</li>`).join('\n')}</ul>` : `<p class="hint">같은 카테고리 상위 ${items.length}개 중 버팀 점수와 지지가 모두 이 브랜드보다 높은 대안은 없습니다. 그래도 가격·실사용 후기는 AI 합의와 별개로 확인하세요.</p>`}
+<p><a href="${catUrl}">${esc(cat.name)} 전체 ${items.length}개 브랜드 표</a> · <a href="../../../#overview">전체 ${ALL.length.toLocaleString()}개 브랜드 조망</a> · <a href="../../../">다른 브랜드 검사하기</a></p>
+</article>
+</section>
+<section class="method" aria-label="${esc(row.name)} 자주 묻는 질문">
+<h2>${esc(row.name)} 자주 묻는 질문</h2>
+<dl>${brandFaq.map(f => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`).join('\n')}</dl>
+<p class="hint">합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI 추천 순위는 품질·판매 순위가 아니며, 이 계기판은 "AI들이 같은 말을 하는가"만 잽니다. 지표 읽는 법은 <a href="../../../#faq">자주 묻는 질문</a>과 <a href="../../../#glossary">바늘 읽는 법</a>에 있습니다.</p>
+</section>
+</main>
+<footer class="wrap foot">
+<p>출처: <a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener">GenRank.com</a> · 측정 ${W.from_week}~${W.to_week} · AI 패널: ${MODELS.map(mm => esc(mm.name)).join(', ')}</p>
+</footer>
+</body>
+</html>
+`;
+  brandPages.push([cat.key, row.slug, html]);
+}
+
 // sitemap + robots. lastmod는 실제 수집일 그대로 둔다(오늘 날짜로 속이지 않는다).
 // 측정은 주 단위 갱신이라 changefreq는 weekly, 루트에만 og 이미지를 이미지 확장으로 단다.
 const lastmod = DATA.collectedAt.slice(0, 10);
-const urls = [BASE, ...DATA.categories.map(c => `${BASE}c/${c.key}/`)];
+const urls = [BASE, ...DATA.categories.map(c => `${BASE}c/${c.key}/`), ...ALL.map(x => BASE + brandPath(x))];
 const sitemapXML =
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n` +
   urls.map((u, i) => `<url><loc>${u}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>${i === 0 ? '1.0' : '0.8'}</priority>` +
@@ -1528,8 +1664,13 @@ for (const [key, html] of catPages) {
   mkdirSync(join(root, 'c', key), { recursive: true });
   writeFileSync(join(root, 'c', key, 'index.html'), html);
 }
+rmSync(join(root, 'b'), { recursive: true, force: true });
+for (const [key, slug, html] of brandPages) {
+  mkdirSync(join(root, 'b', key, slug), { recursive: true });
+  writeFileSync(join(root, 'b', key, slug, 'index.html'), html);
+}
 writeFileSync(join(root, 'sitemap.xml'), sitemapXML);
 writeFileSync(join(root, 'robots.txt'), robotsTXT);
 
-console.log(`built: index.html, c/ x${DATA.categories.length}, sitemap(${urls.length} urls), robots.txt`);
+console.log(`built: index.html, c/ x${DATA.categories.length}, b/ x${brandPages.length}, sitemap(${urls.length} urls), robots.txt`);
 console.log(`avgConsensus=${avgConsensus} solo=${solo.length} consensus=${consensusList.length} brands=${ALL.length}`);

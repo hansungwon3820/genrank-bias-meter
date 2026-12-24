@@ -1219,6 +1219,40 @@ function setupHeatmapKeyboard() {
 }
 setupHeatmapKeyboard();
 
+// 장 내비 스크롤스파이: 지금 읽는 장을 표시하고, 가로로 밀리는 모바일
+// 내비 안에서 활성 장이 화면 밖에 남지 않게 내비만 옆으로 민다.
+// (페이지 스크롤은 건드리지 않는다. 내비가 없으면 아무 일도 하지 않는다.)
+function setupChapterNav() {
+  const nav = document.querySelector('.chapternav');
+  if (!nav || !('IntersectionObserver' in window)) return;
+  const links = [...nav.querySelectorAll('a[href^="#"]')];
+  const byTarget = new Map();
+  for (const a of links) {
+    const target = document.getElementById(a.hash.slice(1));
+    if (target) byTarget.set(target, a);
+  }
+  if (!byTarget.size) return;
+  let current = null;
+  const setActive = a => {
+    if (!a || a === current) return;
+    current?.classList.remove('is-active');
+    current?.removeAttribute('aria-current');
+    current = a;
+    a.classList.add('is-active');
+    a.setAttribute('aria-current', 'true');
+    const left = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
+    nav.scrollTo({ left: Math.max(0, left), behavior: scrollBehavior() });
+  };
+  // 화면 위쪽 띠(고정 내비 아래~상위 30%)에 장 구분선이 들어오면 그 장으로 본다.
+  // 구분선 사이는 직전 장이 유지되므로 긴 섹션에서도 표시가 흔들리지 않는다.
+  const io = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) setActive(byTarget.get(e.target));
+  }, { rootMargin: '-70px 0px -70% 0px' });
+  byTarget.forEach((a, target) => io.observe(target));
+  setActive(links[0]);
+}
+setupChapterNav();
+
 let loadingData = false;
 function loadData() {
   if (loadingData) return;

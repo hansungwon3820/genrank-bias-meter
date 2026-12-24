@@ -1,6 +1,6 @@
 // 재현성 검증: data/data.json의 원시값(cells의 mentions/trials)만으로 모든 지표를
 // 독립 재계산해, (1) data.json에 저장된 합계(total)와 (2) 정적 화면(index.html,
-// c/{key}/index.html)에 찍힌 숫자와 나란히 대조한다. app.js·build.mjs의 metrics를
+// c/{key}/·b/{cat}/{slug}/index.html)에 찍힌 숫자와 나란히 대조한다. app.js·build.mjs의 metrics를
 // import하지 않고 README의 공식대로 여기서 다시 구현하므로, 두 구현이 어긋나면 잡힌다.
 // 실행: npm run verify   (또는 node scripts/verify.mjs)
 // 불일치가 하나라도 있으면 목록을 출력하고 종료 코드 1로 끝난다.
@@ -115,7 +115,7 @@ for (const cat of DATA.categories) {
 // ── 2) 화면값 대조: 카테고리 정적 페이지 표 (전 브랜드) ────────────────────
 const unesc = s => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&gt;/g, '>')
   .replace(/&lt;/g, '<').replace(/&amp;/g, '&');
-const catRowRe = /<tr><td>(\d+)<\/td><td>(.*?)<\/td><td class="bname"><a href="\.\.\/\.\.\/\?brand=[^"]*">(.*?)<\/a><\/td><td><span class="badge [^"]*">(.*?)<\/span><\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>(\d+)\/6<\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>([\d.]+)<\/td><td>(\d+)\/4<\/td><td>(\d+)%<\/td><td class="rates">([^<]+)<\/td><\/tr>/g;
+const catRowRe = /<tr><td>(\d+)<\/td><td>(.*?)<\/td><td class="bname"><a href="\.\.\/\.\.\/b\/[^"]*">(.*?)<\/a><\/td><td><span class="badge [^"]*">(.*?)<\/span><\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>(\d+)\/6<\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>([\d.]+)<\/td><td>(\d+)\/4<\/td><td>(\d+)%<\/td><td class="rates">([^<]+)<\/td><\/tr>/g;
 let catPageRows = 0;
 for (const cat of DATA.categories) {
   const file = join(root, 'c', cat.key, 'index.html');
@@ -142,6 +142,41 @@ for (const cat of DATA.categories) {
     eq(`${id} AI별 언급률`, rates, item.m.rates.map(pct).join(' · '));
   }
 }
+
+
+// ── 2b) 화면값 대조: 브랜드 착지 페이지 1,440개 전수 ──────────────────────
+// data-* 지표와 AI별 mentions/trials 행을 원본 cells 재계산과 대조한다.
+// 검색 착지 페이지 숫자가 영수증·카테고리 표와 어긋나면 여기서 잡힌다.
+let brandPages = 0;
+for (const item of ALL) {
+  const file = join(root, 'b', item.cat.key, item.row.slug, 'index.html');
+  if (!existsSync(file)) { mismatches.push(`${item.cat.key}/${item.row.name}: 브랜드 페이지 없음 (npm run build 필요)`); continue; }
+  brandPages++;
+  const html = readFileSync(file, 'utf8');
+  const id = `화면 b/${item.cat.key}/${item.row.slug}`;
+  const attr = name => html.match(new RegExp(`data-${name}="([^"]*)"`))?.[1];
+  eq(`${id} 이름`, unesc(attr('brand') ?? ''), item.row.name);
+  eq(`${id} 순위`, attr('rank'), item.row.rank);
+  eq(`${id} 합의도`, attr('consensus'), item.m.consensus);
+  eq(`${id} 편향도`, attr('bias'), item.m.bias);
+  eq(`${id} 지지`, attr('support'), item.m.support);
+  eq(`${id} 버팀 점수`, attr('robust'), item.m.robustScore);
+  eq(`${id} 무너짐 지수`, attr('fragility'), item.m.fragility);
+  eq(`${id} 실효 AI 수`, attr('effective'), item.m.effectiveAIs.toFixed(1));
+  eq(`${id} 가족 지지`, attr('family-support'), item.m.familySupport);
+  eq(`${id} 가족 합의도`, attr('family-consensus'), item.m.familyConsensus);
+  eq(`${id} 합의 보정 순위`, attr('adj-rank'), item.adjRank);
+  eq(`${id} 총 언급`, attr('total-mentions'), item.m.totalM);
+  eq(`${id} 총 시행`, attr('total-trials'), item.m.trials);
+  const cellRows = [...html.matchAll(/<tr data-model="([^"]*)" data-mentions="(\d+)" data-trials="(\d+)">/g)];
+  eq(`${id} AI 행 수`, cellRows.length, N);
+  cellRows.forEach((f, i) => {
+    eq(`${id} cells[${i}] 모델`, unesc(f[1]), MODELS[i].id);
+    eq(`${id} cells[${i}] mentions`, f[2], item.row.cells[i].mentions);
+    eq(`${id} cells[${i}] trials`, f[3], item.row.cells[i].trials);
+  });
+}
+eq('브랜드 착지 페이지 수', brandPages, ALL.length);
 
 // ── 3) 화면값 대조: 루트 index.html 카드 + 머리말 집계 ─────────────────────
 const indexHTML = readFileSync(join(root, 'index.html'), 'utf8');
@@ -372,7 +407,7 @@ showWork('대표 2 · 한 AI만 미는 브랜드 (최다 AI 비중 최고)', byS
 showWork('대표 3 · 중간값 브랜드 (버팀 점수 중앙값에 가장 가까움)', byMedian);
 
 console.log(`\n대조 결과: 총 ${checks.toLocaleString()}건 검사 ` +
-  `(저장 합계·순서·범위 + 카테고리 화면 표 ${catPageRows}행 + 루트 카드 ${cards}개 + 머리말·본문 집계), 불일치 ${mismatches.length}건`);
+  `(저장 합계·순서·범위 + 카테고리 화면 표 ${catPageRows}행 + 브랜드 착지 ${brandPages}페이지 + 루트 카드 ${cards}개 + 머리말·본문 집계), 불일치 ${mismatches.length}건`);
 if (mismatches.length) {
   for (const s of mismatches.slice(0, 50)) console.log('  ✗ ' + s);
   if (mismatches.length > 50) console.log(`  … 외 ${mismatches.length - 50}건`);
