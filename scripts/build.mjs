@@ -2101,7 +2101,12 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   <div class="wrap">
     <p class="kicker">GENRANK.COM 개발 트랙 · 출처: GenRank.com</p>
     <h1>AI 추천 편향 계기판</h1>
-    <p class="lede"><strong>AI가 추천한 그 브랜드, 사기 전에 10초 검사.</strong> 여섯 AI(ChatGPT·Claude·Gemini·네이버 AI 등)가 다 미는지, 한 AI만 미는지를 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개 실측으로 재서 <strong>구매 전 검증 영수증</strong>으로 보여줍니다.</p>
+    <p class="lede"><strong>순위표가 아닙니다. AI 추천의 반품 가능성 검사입니다.</strong> 결제 직전, AI가 권한 그 브랜드가 여섯 AI의 합의인지 한 AI의 독주인지, 같은 회사 화면의 메아리인지를 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개 실측으로 재서 <strong>구매 전 검증 영수증</strong> 한 장과 <strong>다음 행동</strong>으로 답합니다.</p>
+    <ul class="moment-row" aria-label="이럴 때 쓰세요">
+      <li><a href="#checker"><span class="moment-when">결제 직전</span><strong>“이거 사도 돼?”</strong><span>브랜드 하나로 영수증·위험 신호·대안까지</span></a></li>
+      <li><a href="#paste-audit"><span class="moment-when">답변을 받았을 때</span><strong>“이 추천, 믿어도 돼?”</strong><span>받은 답변을 통째로 붙여넣어 일괄 판정</span></a></li>
+      <li><a href="#compare"><span class="moment-when">후보가 좁혀졌을 때</span><strong>“둘 중 뭘 골라?”</strong><span>최대 네 후보를 맞붙여 결론까지</span></a></li>
+    </ul>
     <form class="hero-check" id="heroCheck" action="./" method="get" role="search">
       <label class="sr-only" for="heroBrand">검사할 브랜드 이름</label>
       <input id="heroBrand" name="brand" type="search" placeholder="브랜드 이름 입력 — 예: 맘스터치, 레고" autocomplete="off" enterkeyhint="search">
@@ -2112,6 +2117,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
 ${heroFindings}
     </ul>
     <p class="hero-cta"><a class="hero-btn" href="#checker">내 브랜드 검사하기 ↓</a><a class="hero-btn hero-btn-alt" href="#paste-audit">AI 답변 붙여넣기</a><span class="hero-cta-note">브랜드 이름 하나, 또는 받은 추천 답변 통째로 검사할 수 있습니다</span></p>
+    <p class="genrank-loop"><strong>GenRank가 재고, 계기판이 감사하고, 원본으로 돌아갑니다.</strong> GenRank.com API의 matrix·rankings·graph·citations·questions·models 여섯 응답을 맞물려 원본에 없는 검사(반사실 무너짐·킹메이커·독립 목소리·통계적 동률)를 만들고, 영수증마다 <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com 원본 순위</a>로 되돌아가는 링크를 붙입니다. 측정이 새 주로 넘어가면 다시 수집해 영수증을 새로 찍습니다.</p>
     <p class="meta" id="metaLine">${stampText} · 카테고리 ${DATA.categories.length}개 · 브랜드 ${ALL.length}개</p>
   </div>
 </header>
