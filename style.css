@@ -888,3 +888,16 @@ main>section:not(.checker){content-visibility:auto;contain-intrinsic-size:auto 7
 .sc-a{fill:#c98a12;fill-opacity:.55}
 .sc-r{fill:#b3372a;fill-opacity:.8}
 @media print{.scatter-svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* 접근성·성능 예산 (라운드141): 강제 색상 모드에서도 산점도 점·축이
+   보이게 하고, 대비 선호 시 본문 대비를 올린다. 용량 상한은
+   scripts/verify.mjs가 index/app/style 크기로 강제한다. */
+@media(forced-colors:active){
+  .sc-g,.sc-a,.sc-r{fill:CanvasText;forced-color-adjust:none}
+  .sc-axis{stroke:CanvasText}.sc-grid{stroke:GrayText}
+  .scatter-svg{border:1px solid CanvasText}
+}
+@media(prefers-contrast:more){
+  :root{--muted:#3d3a33}
+  .hint{color:var(--ink)}
+}

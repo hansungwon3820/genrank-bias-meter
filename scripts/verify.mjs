@@ -6,6 +6,8 @@
 // 불일치가 하나라도 있으면 목록을 출력하고 종료 코드 1로 끝난다.
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
+import { statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -1504,6 +1506,30 @@ for (const [label, needle] of [
     `<td>${mx.ratio.toFixed(1)}배 (${mx.cat.name} 제외)</td><td>${base.toFixed(1)}배</td></tr>`;
   checks++;
   if (!indexHTML.includes(row)) mismatches.push('카테고리 제외 안정성 행이 재계산과 다름');
+}
+
+
+// ── 3q) 접근성·성능 예산: 강제 색상 규칙 + 파일 용량 상한 (라운드141) ──
+{
+  const css = readFileSync(join(root, 'style.css'), 'utf8');
+  for (const [label, needle] of [
+    ['강제 색상 산점도', '@media(forced-colors:active){'],
+    ['강제 색상 점 색', '.sc-g,.sc-a,.sc-r{fill:CanvasText'],
+    ['대비 선호 존중', 'prefers-contrast:more'],
+  ]) {
+    checks++;
+    if (!css.includes(needle)) mismatches.push(`style.css에 ${label} 규칙 없음`);
+  }
+  // 예산: 본문이 커져도 첫 화면 전송량이 무한히 늘지 않게 상한을 고정한다.
+  const budgets = [['index.html', 900_000, 160_000], ['app.js', 160_000, 48_000], ['style.css', 70_000, 20_000]];
+  for (const [rel, cap, gzCap] of budgets) {
+    const size = statSync(join(root, rel)).size;
+    checks++;
+    if (size > cap) mismatches.push(`성능 예산 초과: ${rel} ${size}바이트 > 상한 ${cap}바이트`);
+    const gz = gzipSync(readFileSync(join(root, rel))).length;
+    checks++;
+    if (gz > gzCap) mismatches.push(`성능 예산 초과(gzip): ${rel} ${gz}바이트 > 상한 ${gzCap}바이트`);
+  }
 }
 
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
