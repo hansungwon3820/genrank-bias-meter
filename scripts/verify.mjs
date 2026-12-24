@@ -1486,6 +1486,26 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3p) 화면값 대조: 카테고리 제외 안정성 (라운드140) ───────────────────
+{
+  const prev = ALL.filter(x => x.row.prevRank != null);
+  const solo = prev.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8);
+  const cons = prev.filter(x => x.m.consensus >= 80 && x.m.support === 6);
+  const ratioOf = (s2, c2) => (s2.reduce((a, x) => a + Math.abs(x.row.prevRank - x.row.rank), 0) / s2.length) /
+    (c2.reduce((a, x) => a + Math.abs(x.row.prevRank - x.row.rank), 0) / c2.length);
+  const base = ratioOf(solo, cons);
+  const loco = DATA.categories.map(cat => ({ cat,
+    ratio: ratioOf(solo.filter(x => x.cat.key !== cat.key), cons.filter(x => x.cat.key !== cat.key)) }));
+  const mn = loco.reduce((a, r) => r.ratio < a.ratio ? r : a);
+  const mx = loco.reduce((a, r) => r.ratio > a.ratio ? r : a);
+  const row = `<tr><th scope="row">카테고리 1개 제외 (${loco.length}번)</th>` +
+    `<td>${mn.ratio.toFixed(1)}배 (${mn.cat.name} 제외)</td>` +
+    `<td>${mx.ratio.toFixed(1)}배 (${mx.cat.name} 제외)</td><td>${base.toFixed(1)}배</td></tr>`;
+  checks++;
+  if (!indexHTML.includes(row)) mismatches.push('카테고리 제외 안정성 행이 재계산과 다름');
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];

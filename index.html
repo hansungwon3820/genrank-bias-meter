@@ -186,13 +186,13 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 74개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 75개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
       <ul><li><a href="#checker">브랜드 검사</a></li><li><a href="#paste-audit">AI 답변 붙여넣기 검사</a></li><li><a href="#my-ai">내 AI 프로필</a></li><li><a href="#compare">후보 비교</a></li><li><a href="#overview">전체 조망</a></li><li><a href="#explorer">전체 브랜드 탐색기</a></li><li><a href="#verdict-rank">판정×순위 교차표</a></li><li><a href="#scatter">언급×합의 산점도</a></li><li><a href="#solo-brands">한 AI만 미는 브랜드</a></li><li><a href="#consensus-brands">여섯 AI 합의</a></li><li><a href="#similarity">AI끼리 닮은 정도</a></li><li><a href="#categories">카테고리별 계기판</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-shake"><span class="chapter-no">02</span>흔들림 검증</a>
-      <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li><li><a href="#persistence">순위 지속성</a></li><li><a href="#support-stability">지지와 안정성</a></li><li><a href="#robust-validation">버팀 점수 검증</a></li><li><a href="#auc">지표 판별력 AUC</a></li><li><a href="#consensus-calibration">합의도 구간 캘리브레이션</a></li><li><a href="#move-asymmetry">이동 비대칭</a></li></ul></div>
+      <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li><li><a href="#persistence">순위 지속성</a></li><li><a href="#support-stability">지지와 안정성</a></li><li><a href="#robust-validation">버팀 점수 검증</a></li><li><a href="#auc">지표 판별력 AUC</a></li><li><a href="#consensus-calibration">합의도 구간 캘리브레이션</a></li><li><a href="#loco">카테고리 제외 안정성</a></li><li><a href="#move-asymmetry">이동 비대칭</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
       <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#single-trust">한 AI만 믿으면</a></li><li><a href="#regret">후회 지수</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#list-length">답변 목록 길이</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li><li><a href="#family-gap">가족 내 갈림</a></li><li><a href="#strong-rec">강한 추천의 희소성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
@@ -787,6 +787,20 @@
 <tr><th scope="row">80~100</th><td>144개</td><td>0.55계단</td><td>6%</td><td>69%</td></tr>
     </table></div>
     <p class="hint" style="margin-top:12px">한 주 관찰이라 인과가 아니고, 순위권 밖으로 떨어진 브랜드는 이번 주 데이터에 없어 변동이 잘려 보입니다. 합의도 0 구간에는 한 곳의 침묵으로 0이 된 브랜드가 섞여 있어, 절사 합의도와 지지 AI 수를 함께 봐야 합니다. 그래도 영수증의 합의도를 "다음 측정에서도 남아 있을 추천인가"의 눈금으로 읽을 근거는 됩니다.</p>
+  </section>
+
+
+  <section id="loco" aria-label="카테고리를 하나씩 빼는 안정성 검사">
+    <div class="sec-head">
+      <h2>카테고리 하나를 빼도 흔들림 결론은 6.5~9.2배로 유지됩니다</h2>
+      <p>핵심 발견인 "한 AI만 미는 브랜드(18개)는 여섯 AI 합의 브랜드(107개)보다 평균 8.1배 흔들린다"가 특정 카테고리 하나에 기댄 결론인지, 카테고리 72개를 하나씩 빼고 비율을 다시 쟀습니다. 가장 낮아지는 경우는 <a href="c/events-cultural/">문화 이벤트</a>을 뺐을 때 6.5배, 가장 높아지는 경우는 <a href="c/software-lifestyle/">라이프스타일 및 유틸리티</a>을 뺐을 때 9.2배로, 어느 하나를 빼도 결론의 방향과 크기가 유지됩니다. 분야 단위로 빼도 6.3배(이벤트 및 경험 제외)~11.7배(조직 제외)입니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="카테고리·분야 제외 안정성 표 (좌우 스크롤 가능)"><table class="corr"><caption class="sr-only">카테고리 하나를 빼도 흔들림 결론은 6.5~9.2배로 유지됩니다 표</caption>
+      <tr><th scope="col">제외 범위</th><th scope="col">가장 낮은 비율</th><th scope="col">가장 높은 비율</th><th scope="col">전체 기준</th></tr>
+      <tr><th scope="row">카테고리 1개 제외 (72번)</th><td>6.5배 (문화 이벤트 제외)</td><td>9.2배 (라이프스타일 및 유틸리티 제외)</td><td>8.1배</td></tr>
+      <tr><th scope="row">분야 1개 제외 (12번)</th><td>6.3배 (이벤트 및 경험 제외)</td><td>11.7배 (조직 제외)</td><td>8.1배</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:12px">한 AI만 미는 브랜드가 18개로 표본이 작아 비율 자체는 출렁일 수 있습니다. 이 검사는 그 출렁임이 특정 카테고리·분야 하나의 이상값 때문은 아님을 보이는 것이며, 다음 주 측정에서도 같은 배수가 나온다는 보장은 아닙니다.</p>
   </section>
 
   <section id="fingerprint" aria-label="AI 편향 지문">

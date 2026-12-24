@@ -1790,6 +1790,31 @@ const consBiasCorr = metricCorr('합의도', '편향도');
 const supportMeanCorr = metricCorr('지지 AI', '평균 언급률');
 const entropyMedian = median(ALL.map(mentionEntropy));
 
+
+// 카테고리 제외 안정성(LOCO): 핵심 결론(한 AI만 미는 브랜드가 합의
+// 브랜드보다 몇 배 흔들리는가)이 특정 카테고리 하나에 기대는지,
+// 카테고리를 하나씩 빼고 비율을 다시 잰다.
+const locoRows = DATA.categories.map(cat => {
+  const solo = soloPrev.filter(x => x.cat.key !== cat.key);
+  const cons = consPrev.filter(x => x.cat.key !== cat.key);
+  const ratio = solo.length && cons.length
+    ? avg(solo.map(x => Math.abs(x.move))) / avg(cons.map(x => Math.abs(x.move))) : 0;
+  return { cat, ratio, soloN: solo.length, consN: cons.length };
+}).filter(r => r.ratio > 0);
+const locoMin = locoRows.reduce((a, r) => r.ratio < a.ratio ? r : a);
+const locoMax = locoRows.reduce((a, r) => r.ratio > a.ratio ? r : a);
+const locoBaseRatio = soloAbs / consAbs;
+// 분야 제외도 같은 방식으로 본다.
+const locoRoots = [...new Set(DATA.categories.map(c => c.rootName))].map(rootName => {
+  const solo = soloPrev.filter(x => x.cat.rootName !== rootName);
+  const cons = consPrev.filter(x => x.cat.rootName !== rootName);
+  return { rootName, ratio: solo.length && cons.length
+    ? avg(solo.map(x => Math.abs(x.move))) / avg(cons.map(x => Math.abs(x.move))) : 0,
+    soloN: solo.length };
+}).filter(r => r.ratio > 0);
+const locoRootMin = locoRoots.reduce((a, r) => r.ratio < a.ratio ? r : a);
+const locoRootMax = locoRoots.reduce((a, r) => r.ratio > a.ratio ? r : a);
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1799,7 +1824,7 @@ const CHAPTERS = [
     links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#explorer', '전체 브랜드 탐색기'], ['#verdict-rank', '판정×순위 교차표'], ['#scatter', '언급×합의 산점도'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
-    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#robust-validation', '버팀 점수 검증'], ['#auc', '지표 판별력 AUC'], ['#consensus-calibration', '합의도 구간 캘리브레이션'], ['#move-asymmetry', '이동 비대칭']] },
+    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#robust-validation', '버팀 점수 검증'], ['#auc', '지표 판별력 AUC'], ['#consensus-calibration', '합의도 구간 캘리브레이션'], ['#loco', '카테고리 제외 안정성'], ['#move-asymmetry', '이동 비대칭']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#single-trust', '한 AI만 믿으면'], ['#regret', '후회 지수'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림'], ['#strong-rec', '강한 추천의 희소성']] },
@@ -2277,6 +2302,20 @@ ${chapterDivider('chapter-ai')}
       ${consCalibBands.map(b => `<tr><th>${b.label}</th><td>${b.items.length}개</td><td>${b.move.toFixed(2)}계단</td><td>${Math.round(b.big * 100)}%</td><td>${Math.round(b.stay * 100)}%</td></tr>`).join('\n')}
     </table></div>
     <p class="hint" style="margin-top:12px">한 주 관찰이라 인과가 아니고, 순위권 밖으로 떨어진 브랜드는 이번 주 데이터에 없어 변동이 잘려 보입니다. 합의도 0 구간에는 한 곳의 침묵으로 0이 된 브랜드가 섞여 있어, 절사 합의도와 지지 AI 수를 함께 봐야 합니다. 그래도 영수증의 합의도를 "다음 측정에서도 남아 있을 추천인가"의 눈금으로 읽을 근거는 됩니다.</p>
+  </section>
+
+
+  <section id="loco" aria-label="카테고리를 하나씩 빼는 안정성 검사">
+    <div class="sec-head">
+      <h2>카테고리 하나를 빼도 흔들림 결론은 ${locoMin.ratio.toFixed(1)}~${locoMax.ratio.toFixed(1)}배로 유지됩니다</h2>
+      <p>핵심 발견인 "한 AI만 미는 브랜드(${soloPrev.length}개)는 여섯 AI 합의 브랜드(${consPrev.length}개)보다 평균 ${locoBaseRatio.toFixed(1)}배 흔들린다"가 특정 카테고리 하나에 기댄 결론인지, 카테고리 ${DATA.categories.length}개를 하나씩 빼고 비율을 다시 쟀습니다. 가장 낮아지는 경우는 <a href="c/${esc(locoMin.cat.key)}/">${esc(locoMin.cat.name)}</a>을 뺐을 때 ${locoMin.ratio.toFixed(1)}배, 가장 높아지는 경우는 <a href="c/${esc(locoMax.cat.key)}/">${esc(locoMax.cat.name)}</a>을 뺐을 때 ${locoMax.ratio.toFixed(1)}배로, 어느 하나를 빼도 결론의 방향과 크기가 유지됩니다. 분야 단위로 빼도 ${locoRootMin.ratio.toFixed(1)}배(${esc(locoRootMin.rootName)} 제외)~${locoRootMax.ratio.toFixed(1)}배(${esc(locoRootMax.rootName)} 제외)입니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="카테고리·분야 제외 안정성 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>제외 범위</th><th>가장 낮은 비율</th><th>가장 높은 비율</th><th>전체 기준</th></tr>
+      <tr><th>카테고리 1개 제외 (${locoRows.length}번)</th><td>${locoMin.ratio.toFixed(1)}배 (${esc(locoMin.cat.name)} 제외)</td><td>${locoMax.ratio.toFixed(1)}배 (${esc(locoMax.cat.name)} 제외)</td><td>${locoBaseRatio.toFixed(1)}배</td></tr>
+      <tr><th>분야 1개 제외 (${locoRoots.length}번)</th><td>${locoRootMin.ratio.toFixed(1)}배 (${esc(locoRootMin.rootName)} 제외)</td><td>${locoRootMax.ratio.toFixed(1)}배 (${esc(locoRootMax.rootName)} 제외)</td><td>${locoBaseRatio.toFixed(1)}배</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:12px">한 AI만 미는 브랜드가 ${soloPrev.length}개로 표본이 작아 비율 자체는 출렁일 수 있습니다. 이 검사는 그 출렁임이 특정 카테고리·분야 하나의 이상값 때문은 아님을 보이는 것이며, 다음 주 측정에서도 같은 배수가 나온다는 보장은 아닙니다.</p>
   </section>
 
   <section id="fingerprint" aria-label="AI 편향 지문">
