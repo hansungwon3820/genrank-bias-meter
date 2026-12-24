@@ -141,4 +141,14 @@ for (const item of ALL) {
   assert.ok(joined.includes(`${item.m.mentions[0]}/${item.row.cells[0].trials}`), `${item.row.name} 워크시트 원본`);
   assert.ok(!joined.includes('NaN') && !joined.includes('undefined'), `${item.row.name} 워크시트 NaN 없음`);
 }
+// 잭나이프 합의도 전 브랜드 독립 재계산
+for (const item of ALL) {
+  const cs = item.m.rates.map((_, i) => {
+    const rest = item.m.rates.filter((_, j) => j !== i);
+    const rMax = Math.max(...rest), rMin = Math.min(...rest);
+    return rMax + rMin === 0 ? 0 : Math.round(100 * (1 - (rMax - rMin) / (rMax + rMin)));
+  });
+  assert.equal(item.m.jackRange, Math.max(...cs) - Math.min(...cs), `${item.row.name} 잭나이프 범위`);
+  assert.equal(item.m.jackMax, Math.max(...cs), `${item.row.name} 잭나이프 최대`);
+}
 console.log(`app.js 실행 테스트 통과: 브랜드 ${checked}개 지표 독립 재계산 일치, 행동 가이드·2축 요약·교차검증 질문 전수 생성`);

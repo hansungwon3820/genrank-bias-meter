@@ -28,7 +28,7 @@
 <meta name="twitter:image" content="https://hansungwon3820.github.io/genrank-bias-meter/og.png">
 <meta name="twitter:image:alt" content="AI 추천 편향 계기판 — 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개, 카테고리 72개·브랜드 1,440개">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1a15'/%3E%3Cpath d='M10 44 A24 24 0 0 1 54 44' fill='none' stroke='%23f7f3ea' stroke-width='7'/%3E%3Cline x1='32' y1='44' x2='44' y2='28' stroke='%23c47b12' stroke-width='6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=01695a79">
+<link rel="stylesheet" href="style.css?v=2acb0126">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-512.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AI 추천 편향 계기판","url":"https://hansungwon3820.github.io/genrank-bias-meter/","applicationCategory":"UtilitiesApplication","description":"AI가 추천한 브랜드, 사기 전에 10초 검사. ChatGPT·Claude·Gemini·네이버 AI 등 여섯 AI의 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 72개·브랜드 1,440개, 평균 합의도 40, 한 AI만 미는 브랜드 18개.","inLanguage":"ko","image":"https://hansungwon3820.github.io/genrank-bias-meter/og.png","isAccessibleForFree":true,"dateModified":"2026-12-22T22:11:51.696Z","creator":{"@type":"Person","name":"한승원"},"keywords":"AI 추천, 브랜드 추천, 합의도, 편향도, ChatGPT, Claude, Gemini, 네이버 AI, GenRank","featureList":["구매 전 검증 영수증","AI 답변 붙여넣기 검사(답변 속 브랜드 일괄 판정, 브라우저 내 처리)","내 AI 프로필(쓰는 AI별 교차 확인율·독주·킹메이커 개인 카드)","순위권 밖 브랜드 교차검증 질문 생성기(다른 AI에 붙여넣을 중립 질문)","브랜드 1440개 개별 착지 페이지","한 AI를 빼는 반사실 검사","AI별 교차 확인율","AI별 독주·킹메이커 지수(한 AI 제외 재정렬)","합의도 0의 함정·절사 합의도·표본 해상도 분석","출처 한 우물 지수","순위 흔들림 검증","독립 목소리 검사(네 가족·실효 AI 수)","1위 착시 분석","같은 브랜드 다른 판정","동반자 그늘 지수","AI 제외 시뮬레이터","증거 등급","합의 보정 재순위","통계적 동률 그룹","공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)","전체 1440개 브랜드 히트맵 조망","전체 브랜드 탐색기(분야·판정·지지 필터와 정렬)","원본 mentions/trials 병기·재현 검증"]}</script>
@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 62개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 63개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -196,7 +196,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
       <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#list-length">답변 목록 길이</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li><li><a href="#family-gap">가족 내 갈림</a></li><li><a href="#strong-rec">강한 추천의 희소성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
-      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#hidden-consensus">숨은 합의 후보</a></li><li><a href="#pareto">파레토 경계</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#consensus-premium">합의 프리미엄</a></li><li><a href="#score-concentration">점수 집중도</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li><li><a href="#mention-gap">언급 격차</a></li><li><a href="#support-consensus">지지·합의 괴리</a></li></ul></div>
+      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#hidden-consensus">숨은 합의 후보</a></li><li><a href="#pareto">파레토 경계</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#consensus-premium">합의 프리미엄</a></li><li><a href="#score-concentration">점수 집중도</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#jackknife">합의도 잭나이프</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li><li><a href="#mention-gap">언급 격차</a></li><li><a href="#support-consensus">지지·합의 괴리</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
       <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#name-length">이름 길이</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#reciprocity">파트너 상호성</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#polarization">카테고리 양극화</a></li><li><a href="#gini">언급 지니계수</a></li><li><a href="#sources">근거 출처</a></li><li><a href="#self-citation">자기인용 루프</a></li><li><a href="#citation-types">인용 유형별 단독 인용</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
@@ -1098,6 +1098,23 @@
   </section>
 
 
+  <section id="jackknife" aria-label="합의도 잭나이프 범위">
+    <div class="sec-head">
+      <h2>AI 하나를 빼면 합의도는 중앙값 15만큼 움직입니다</h2>
+      <p>합의도 숫자가 특정 AI 한 곳에 얼마나 기대는지, 여섯 AI를 하나씩 빼고 합의도를 다시 쟀습니다(잭나이프). 브랜드 1,440개의 범위(최대−최소) 중앙값은 <strong>15</strong>, 평균 19.8이고, 범위가 50 이상인 브랜드가 <strong>127개</strong>입니다. 반대로 어느 AI를 빼도 합의도가 그대로인 브랜드는 278개뿐입니다. 영수증마다 이 범위를 함께 찍어, 합의도 한 숫자 뒤에 숨은 한 곳 의존을 보이게 했습니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>범위가 가장 큰 브랜드</th><th>카테고리</th><th>합의도</th><th>잭나이프 범위</th><th>빼면 가장 오르는 AI</th></tr>
+        <tr><th><a href="?brand=%EC%A7%80%EC%8A%A4%ED%83%80&cat=events-gaming#checker">지스타</a></th><td>게임 이벤트</td><td>0</td><td>0~92 (폭 92)</td><td>Naver AI Tab 제외 시 92</td></tr>
+<tr><th><a href="?brand=Curve%20DAO%20Token%20(CRV)&cat=digital-crypto#checker">Curve DAO Token (CRV)</a></th><td>암호화폐</td><td>0</td><td>0~86 (폭 86)</td><td>Google AI Overviews 제외 시 86</td></tr>
+<tr><th><a href="?brand=Java&cat=activities-learning#checker">Java</a></th><td>학습 및 스킬 개발</td><td>0</td><td>0~86 (폭 86)</td><td>GPT-6 Luna 제외 시 86</td></tr>
+<tr><th><a href="?brand=%EC%9D%B8%EB%B2%A4&cat=orgs-communities#checker">인벤</a></th><td>온라인 커뮤니티</td><td>0</td><td>0~86 (폭 86)</td><td>Naver AI Briefing 제외 시 86</td></tr>
+<tr><th><a href="?brand=BLACKPINK%20(%EC%9C%A0%ED%8A%9C%EB%B8%8C%20%EC%B1%84%EB%84%90)&cat=people-creators#checker">BLACKPINK (유튜브 채널)</a></th><td>디지털 크리에이터</td><td>0</td><td>0~86 (폭 86)</td><td>GPT-6 Luna 제외 시 86</td></tr>
+<tr><th><a href="?brand=HYBE%20LABELS%20(%EC%9C%A0%ED%8A%9C%EB%B8%8C%20%EC%B1%84%EB%84%90)&cat=people-creators#checker">HYBE LABELS (유튜브 채널)</a></th><td>디지털 크리에이터</td><td>0</td><td>0~86 (폭 86)</td><td>GPT-6 Luna 제외 시 86</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">범위가 크다고 나쁜 브랜드는 아닙니다. 한 AI만 침묵해 합의도가 0이 된 경우처럼, 범위 자체가 "어느 AI를 더 확인해야 하는지"를 알려주는 신호입니다. AI 제외 시뮬레이터로 직접 꺼보며 확인하세요.</p>
+    </div>
+  </section>
+
   <section id="borderline" aria-label="판정 경계 불안정">
     <div class="sec-head">
       <h2>언급 한 번 차이로 판정이 뒤집히는 브랜드가 319개입니다</h2>
@@ -1551,6 +1568,6 @@
   <p>출처: <a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener">GenRank.com</a> · 데이터는 빌드 시점에 API로 수집해 저장했고, 새 주 측정이 나오면 다시 수집합니다.</p>
   <p id="footMeta">측정 구간 2026-11-29 ~ 2026-12-20 (최근 4주) · 수집 2026-12-22~2026-12-23 · 방법론 v7.2 · 출처: GenRank.com<br>AI 패널: GPT-6 Luna, Naver AI Briefing, Claude Haiku 5.5, Gemini 3.5 Flash-Lite, Google AI Overviews, Naver AI Tab</p>
 </footer>
-<script src="app.js?v=01695a79"></script>
+<script src="app.js?v=2acb0126"></script>
 </body>
 </html>

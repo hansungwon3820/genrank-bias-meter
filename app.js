@@ -65,10 +65,20 @@ function metrics(row) {
   const familySupport = familyRates.filter(r => r >= 0.10).length;
   const effectiveAIs = hhi > 0 ? 1 / hhi : 0;
   const weightedMean = rates.reduce((a, r, i) => a + r * (MODELS[i].weight || 0), 0);
+  // 잭나이프 합의도: AI를 하나씩 빼고 합의도를 다시 재서, 합의도 숫자가
+  // 특정 AI 한 곳의 침묵·독주에 얼마나 기대는지 범위로 본다.
+  const jackCons = rates.map((_, i) => {
+    const rest = rates.filter((_, j) => j !== i);
+    const rMax = Math.max(...rest), rMin = Math.min(...rest);
+    return rMax + rMin === 0 ? 0 : Math.round(100 * (1 - (rMax - rMin) / (rMax + rMin)));
+  });
+  const jackMin = Math.min(...jackCons), jackMax = Math.max(...jackCons);
+  const jackRange = jackMax - jackMin;
+  const jackMaxIdx = jackCons.indexOf(jackMax);
   const adjScore = mean * robustScore / 100; // 합의 보정 점수 (build.mjs와 동일 정의)
   return { rates, mentions, cellTrials: row.cells.map(c => c.trials), totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
     consensus, bias, support, topIdx, topShare: shares[topIdx], shares, hhi, mean, restMean, restSupport, restConsensus, fragility, robustScore,
-    familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean, adjScore };
+    familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean, adjScore, jackCons, jackMin, jackMax, jackRange, jackMaxIdx };
 }
 
 
@@ -839,6 +849,7 @@ function receiptHTML(item, seenIdx = -1) {
       한 AI를 뺐을 때 평균 언급률이 줄어드는 비율인 <strong>무너짐 지수 ${m.fragility}</strong>가 높을수록 한 AI에 기대는 추천입니다.
       <span class="evidence">증거량: 언급 ${m.totalM}회 / 답변 ${m.trials.toLocaleString('ko-KR')}회, 통합 언급률 ${pct(m.pooledRate)} (95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)})</span>
     </div>
+    <p class="rank-move">합의도 잭나이프 범위 <strong>${m.jackMin}~${m.jackMax}</strong>: AI를 하나씩 빼고 합의도를 다시 재면 이만큼 움직입니다.${m.jackRange >= 50 ? ` ${esc(MODELS[m.jackMaxIdx].name)}를 빼면 합의도가 ${m.jackMax}까지 올라, 지금 합의도 ${m.consensus}은 그 AI 한 곳에 크게 기대고 있습니다.` : m.jackRange <= 10 ? ' 어느 AI를 빼도 합의도가 크게 안 바뀌어, 판정이 한 곳에 기대지 않습니다.' : ''}</p>
     <div class="counterfactual simulator">
       <strong>AI 제외 시뮬레이터</strong> — 믿지 않는 AI를 꺼보세요. 남은 AI만으로 판정을 다시 계산합니다.
       <div class="sim-controls">${MODELS.map((model, i) => `<label class="sim-label"><input type="checkbox" class="sim-toggle" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" data-idx="${i}" checked> ${esc(model.name)}</label>`).join('')}</div>

@@ -775,7 +775,24 @@ const paretoByCatV = DATA.categories.map(cat => {
 const paretoAllV = paretoByCatV.flatMap(r => r.front);
 const paretoWidestV = [...paretoByCatV].sort((a, b) => b.front.length - a.front.length)[0];
 
+// 합의도 잭나이프 재계산 (rates에서 AI 하나씩 제외)
+const jackOfV = x => {
+  const cs = x.m.rates.map((_, i) => {
+    const rest = x.m.rates.filter((_, j) => j !== i);
+    const rMax = Math.max(...rest), rMin = Math.min(...rest);
+    return rMax + rMin === 0 ? 0 : Math.round(100 * (1 - (rMax - rMin) / (rMax + rMin)));
+  });
+  return { cs, min: Math.min(...cs), max: Math.max(...cs), range: Math.max(...cs) - Math.min(...cs),
+    maxIdx: cs.indexOf(Math.max(...cs)) };
+};
+const jackAllV = ALL.map(x => ({ x, ...jackOfV(x) }));
+const jackRangesV = jackAllV.map(r => r.range).sort((a, b) => a - b);
+const jackTopV = [...jackAllV].sort((a, b) => b.range - a.range).slice(0, 6);
+
 for (const [label, needle] of [
+  ['잭나이프 중앙값·50 이상·0 범위', `범위(최대−최소) 중앙값은 <strong>${jackRangesV[Math.floor(jackRangesV.length / 2)]}</strong>, 평균 ${avgOf(jackRangesV).toFixed(1)}이고, 범위가 50 이상인 브랜드가 <strong>${jackAllV.filter(r => r.range >= 50).length}개</strong>입니다. 반대로 어느 AI를 빼도 합의도가 그대로인 브랜드는 ${jackAllV.filter(r => r.range === 0).length}개뿐입니다`],
+  ...jackTopV.map(r => [`잭나이프 상위 행 ${r.x.row.name}`,
+    `<td>${escHtml(r.x.cat.name)}</td><td>${r.x.m.consensus}</td><td>${r.min}~${r.max} (폭 ${r.range})</td><td>${MODELS[r.maxIdx].name} 제외 시 ${r.max}</td>`]),
   ['파레토 경계 총수·지배 수', `전체 ${ALL.length.toLocaleString('ko-KR')}개 중 <strong>${paretoAllV.length}개</strong>만 남고, 나머지 ${ALL.length - paretoAllV.length}개는`],
   ['파레토 1위·6위 아래 수', `공식 1위 ${DATA.categories.length}개 중 ${paretoAllV.filter(x => x.row.rank === 1).length}개는 이 경계 위에 있지만, 경계 후보 중 <strong>${paretoAllV.filter(x => x.row.rank > 5).length}개는 공식 6위 아래</strong>`],
   ...paretoWidestV.front.map(x => [`파레토 최광 카테고리 행 ${x.row.name}`,

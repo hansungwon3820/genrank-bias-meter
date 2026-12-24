@@ -292,10 +292,20 @@ function metrics(row) {
   const weightedMean = rates.reduce((a, r, i) => a + r * (MODELS[i].weight || 0), 0);
   // 합의 보정 점수: 평균 언급률에 버팀 점수를 곱한다. 많이 언급돼도 한 AI 독주면 깎이고,
   // 고르게 언급될수록 공식 순위와 가까워진다. 카테고리 안에서 다시 줄 세우는 데 쓴다.
+  // 잭나이프 합의도: AI를 하나씩 빼고 합의도를 다시 재서, 합의도 숫자가
+  // 특정 AI 한 곳의 침묵·독주에 얼마나 기대는지 범위로 본다.
+  const jackCons = rates.map((_, i) => {
+    const rest = rates.filter((_, j) => j !== i);
+    const rMax = Math.max(...rest), rMin = Math.min(...rest);
+    return rMax + rMin === 0 ? 0 : Math.round(100 * (1 - (rMax - rMin) / (rMax + rMin)));
+  });
+  const jackMin = Math.min(...jackCons), jackMax = Math.max(...jackCons);
+  const jackRange = jackMax - jackMin;
+  const jackMaxIdx = jackCons.indexOf(jackMax);
   const adjScore = mean * robustScore / 100;
   return { rates, mentions, cellTrials: row.cells.map(c=>c.trials), totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
     consensus, bias, support, topIdx, topShare: shares[topIdx], shares, hhi, mean, restMean, restSupport, restConsensus, fragility, robustScore,
-    familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean, adjScore };
+    familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean, adjScore, jackCons, jackMin, jackMax, jackRange, jackMaxIdx };
 }
 function verdict(m) {
   if (m.topShare >= 0.5 && m.support <= 2) return ['한 AI만 밉니다', 'b-red'];
@@ -1512,6 +1522,15 @@ const paretoRank1 = paretoAll.filter(x => x.row.rank === 1).length;
 const paretoBelow5 = paretoAll.filter(x => x.row.rank > 5);
 const paretoWidest = [...paretoByCat].sort((a, b) => b.front.length - a.front.length)[0];
 
+// 합의도 잭나이프: AI 하나를 빼는 것만으로 합의도가 얼마나 움직이는지.
+// 합의도 0의 함정(침묵 한 곳이 0을 만듦)을 브랜드마다 범위로 일반화한다.
+const jackRanges = ALL.map(x => x.m.jackRange).sort((a, b) => a - b);
+const jackMedian = jackRanges[Math.floor(jackRanges.length / 2)];
+const jackMean = avg(jackRanges);
+const jack50 = ALL.filter(x => x.m.jackRange >= 50);
+const jack0 = ALL.filter(x => x.m.jackRange === 0).length;
+const jackTop = [...ALL].sort((a, b) => b.m.jackRange - a.m.jackRange).slice(0, 6);
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1527,7 +1546,7 @@ const CHAPTERS = [
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림'], ['#strong-rec', '강한 추천의 희소성']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
-    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
+    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#jackknife', '합의도 잭나이프'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용']] },
@@ -2198,6 +2217,18 @@ ${chapterDivider('chapter-rank')}
     </div>
   </section>
 
+
+  <section id="jackknife" aria-label="합의도 잭나이프 범위">
+    <div class="sec-head">
+      <h2>AI 하나를 빼면 합의도는 중앙값 ${jackMedian}만큼 움직입니다</h2>
+      <p>합의도 숫자가 특정 AI 한 곳에 얼마나 기대는지, 여섯 AI를 하나씩 빼고 합의도를 다시 쟀습니다(잭나이프). 브랜드 ${ALL.length.toLocaleString('ko-KR')}개의 범위(최대−최소) 중앙값은 <strong>${jackMedian}</strong>, 평균 ${jackMean.toFixed(1)}이고, 범위가 50 이상인 브랜드가 <strong>${jack50.length}개</strong>입니다. 반대로 어느 AI를 빼도 합의도가 그대로인 브랜드는 ${jack0}개뿐입니다. 영수증마다 이 범위를 함께 찍어, 합의도 한 숫자 뒤에 숨은 한 곳 의존을 보이게 했습니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>범위가 가장 큰 브랜드</th><th>카테고리</th><th>합의도</th><th>잭나이프 범위</th><th>빼면 가장 오르는 AI</th></tr>
+        ${jackTop.map(x => `<tr><th><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></th><td>${esc(x.cat.name)}</td><td>${x.m.consensus}</td><td>${x.m.jackMin}~${x.m.jackMax} (폭 ${x.m.jackRange})</td><td>${esc(MODELS[x.m.jackMaxIdx].name)} 제외 시 ${x.m.jackMax}</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">범위가 크다고 나쁜 브랜드는 아닙니다. 한 AI만 침묵해 합의도가 0이 된 경우처럼, 범위 자체가 "어느 AI를 더 확인해야 하는지"를 알려주는 신호입니다. AI 제외 시뮬레이터로 직접 꺼보며 확인하세요.</p>
+    </div>
+  </section>
 
   <section id="borderline" aria-label="판정 경계 불안정">
     <div class="sec-head">
