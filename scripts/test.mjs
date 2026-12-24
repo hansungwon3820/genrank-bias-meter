@@ -23,6 +23,56 @@ for (const cat of data.categories) {
     for (const c of row.cells) assert.ok(c.mentions <= c.trials, `${row.name} mentions<=trials`);
   }
 }
+// 지표 불변식(property) 전수 검사: 공식을 여기서 다시 구현해 전 브랜드에서
+// 범위·합·단조성이 깨지지 않는지 본다. 특정 브랜드 예시가 아니라 성질이라
+// 다음 주 데이터로 갈아도 그대로 유효하다.
+{
+  let props = 0;
+  const met = cells => {
+    const rates = cells.map(c => c.trials ? c.mentions / c.trials : 0);
+    const men = cells.map(c => c.mentions), totalM = men.reduce((a, b) => a + b, 0);
+    const mx = Math.max(...rates), mn = Math.min(...rates);
+    const consensus = mx + mn === 0 ? 0 : Math.round(100 * (1 - (mx - mn) / (mx + mn)));
+    const shares = men.map(m => totalM ? m / totalM : 0);
+    const hhi = shares.reduce((a, p) => a + p * p, 0);
+    const bias = Math.round(100 * Math.max(0, (hhi - 1 / 6) / (5 / 6)));
+    const support = rates.filter(r => r >= 0.10).length;
+    const mean = rates.reduce((a, b) => a + b, 0) / 6;
+    const top = shares.indexOf(Math.max(...shares));
+    const restMean = rates.filter((_, i) => i !== top).reduce((a, b) => a + b, 0) / 5;
+    const fragility = mean > 0 ? Math.round(100 * Math.max(0, (mean - restMean) / mean)) : 0;
+    const robust = Math.round(0.4 * consensus + 0.3 * (support / 6 * 100) + 0.2 * (100 - bias) + 0.1 * (100 - fragility));
+    return { rates, totalM, consensus, shares, hhi, bias, support, mean, restMean, fragility, robust, topShare: shares[top] };
+  };
+  for (const cat of data.categories) for (const row of cat.rows) {
+    const m = met(row.cells);
+    for (const [label, v] of [['합의도', m.consensus], ['편향도', m.bias], ['무너짐', m.fragility], ['버팀', m.robust]]) {
+      assert.ok(v >= 0 && v <= 100, `${row.name} ${label} 범위 ${v}`); props++;
+    }
+    assert.ok(m.support >= 0 && m.support <= 6, `${row.name} 지지 범위`); props++;
+    if (m.totalM > 0) {
+      assert.ok(Math.abs(m.shares.reduce((a, b) => a + b, 0) - 1) < 1e-9, `${row.name} 비중 합 1`); props++;
+      assert.ok(m.hhi >= 1 / 6 - 1e-9 && m.hhi <= 1, `${row.name} HHI 범위`); props++;
+      assert.ok(1 / m.hhi >= 1 && 1 / m.hhi <= 6 + 1e-9, `${row.name} 실효 AI 수 범위`); props++;
+    }
+    assert.ok(m.mean >= Math.min(...m.rates) - 1e-12 && m.mean <= Math.max(...m.rates) + 1e-12,
+      `${row.name} 평균이 최소·최대 사이`); props++;
+    // 카테고리 안 trials가 균일하므로 최다 비중 AI를 빼면 평균은 오르지 않는다
+    assert.ok(m.restMean <= m.mean + 1e-12, `${row.name} 반사실 평균 비증가`); props++;
+    // 단조성: 어느 AI든 언급 1회가 늘면 평균·지지는 줄지 않는다
+    row.cells.forEach((c, i) => {
+      if (c.mentions >= c.trials) return;
+      const bumped = met(row.cells.map((cc, j) => j === i ? { ...cc, mentions: cc.mentions + 1 } : cc));
+      assert.ok(bumped.mean >= m.mean && bumped.support >= m.support,
+        `${row.name} 언급 증가 단조성 AI${i}`); props++;
+    });
+    // 합의도 100은 여섯 언급률이 모두 같을 때만 (반올림 허용 오차 0.5/100)
+    if (m.consensus === 100)
+      assert.ok(Math.max(...m.rates) - Math.min(...m.rates) <= 0.01 * (Math.max(...m.rates) + Math.min(...m.rates)) + 1e-12,
+        `${row.name} 합의도 100 조건`); props++;
+  }
+  console.log(`지표 불변식: 브랜드 ${brands}개, 성질 검사 ${props.toLocaleString('ko-KR')}건 통과`);
+}
 const apiCode = ['src/genrank-api.mjs', 'scripts/collect.mjs', 'scripts/collect-rankings.mjs', 'scripts/collect-graph.mjs', 'scripts/collect-questions.mjs']
   .map(file => readFileSync(root + file, 'utf8')).join('\n');
 for (const ep of ['/models', '/categories', '/matrix', '/rankings', '/graph', '/citations', '/questions'])
