@@ -1646,6 +1646,15 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3y) 화면값 대조: 카테고리 페이지 설계 맥락 (라운드150) ─────────────
+for (const cat of DATA.categories) {
+  const html = readFileSync(join(root, 'c', cat.key, 'index.html'), 'utf8');
+  const needle = `측정 설계 맥락: 이 카테고리는 질문 ${cat.questions}개(${cat.questions <= 8 ? '질문 적은 설계' : '질문 많은 설계'}) · 전체 브랜드 ${cat.brands.toLocaleString('ko-KR')}개 · 질문당 브랜드 풀 ${(cat.brands / cat.questions).toFixed(1)}개입니다.`;
+  checks++;
+  if (!html.includes(needle)) mismatches.push(`카테고리 설계 맥락 없음: ${cat.key}`);
+}
+
 // ── 3q) 접근성·성능 예산: 강제 색상 규칙 + 파일 용량 상한 (라운드141) ──
 {
   const css = readFileSync(join(root, 'style.css'), 'utf8');

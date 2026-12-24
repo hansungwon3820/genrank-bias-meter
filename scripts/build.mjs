@@ -3415,6 +3415,7 @@ ${socialMeta(catTitle, cdesc, `${BASE}c/${cat.key}/`, 'article',
 <h1>${esc(cat.name)}, 여섯 AI는 같은 브랜드를 미는가</h1>
 <p class="lede" data-cat-avg-rank="${catPosition.get(cat.key).overall}" data-cat-root-rank="${catPosition.get(cat.key).rootRank}">AI가 ${esc(cat.name)}에서 추천한 브랜드, 사기 전에 검사하세요. 이 카테고리 평균 합의도는 <strong>${avg}</strong>로 전체 ${DATA.categories.length}개 카테고리 중 <strong>${catPosition.get(cat.key).overall}위</strong>, ${esc(cat.rootName)} 분야 ${catPosition.get(cat.key).rootCount}개 중 <strong>${catPosition.get(cat.key).rootRank}위</strong>입니다. 한 AI만 미는 브랜드는 <strong>${soloInCat.length}개</strong>이고, 가장 합의된 브랜드는 ${esc(mostConsensus.row.name)}(합의도 ${mostConsensus.m.consensus}), 가장 쏠린 브랜드는 ${esc(mostBiased.row.name)}(편향도 ${mostBiased.m.bias})입니다.</p>
 <p class="meta">${stampText} · 질문 ${cat.questions}개 · 브랜드 ${cat.brands}개 중 상위 ${items.length}개 · <a href="${esc(cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a></p>
+<p class="hint" data-design-context>측정 설계 맥락: 이 카테고리는 질문 ${cat.questions}개(${cat.questions <= 8 ? '질문 적은 설계' : '질문 많은 설계'}) · 전체 브랜드 ${cat.brands.toLocaleString('ko-KR')}개 · 질문당 브랜드 풀 ${(cat.brands / cat.questions).toFixed(1)}개입니다. 질문당 풀이 클수록 평균 합의도가 낮게 나오는 경향이 있어, 다른 카테고리와 비교할 때는 <a href="../../#design-strata">설계 층화</a>와 <a href="../../#pool-per-question">질문당 브랜드 풀</a>을 함께 보세요.</p>
 </div></header>
 <main class="wrap" id="category-main">
 ${catFindingsHTML(cat, items, avg, soloInCat)}
