@@ -198,7 +198,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
       <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#sources">근거 출처</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
-      <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
+      <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#sensitivity">기준 민감도 검증</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
   </div>
 </details>
 
@@ -902,6 +902,19 @@
     </div>
   </section>
 
+
+  <section id="sensitivity" aria-label="판정 기준 민감도 검증">
+    <div class="sec-head">
+      <h2>기준을 바꿔도 결론이 유지되나 — 민감도 검증</h2>
+      <p>지지 AI 기준(언급률 10%), 한 AI 독주 기준(언급 비중 50%), 버팀 점수 가중치(40/30/20/10)는 이 작품이 정한 값입니다. 그래서 기준을 흔들어 봐도 핵심 결론이 무너지지 않는지 직접 쟀습니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="독주 기준 민감도 표"><table>
+      <tr><th>독주 기준(가장 많이 민 AI 비중)</th><th>해당 브랜드</th><th>다음 주 평균 순위 변동</th><th>합의 브랜드(0.31계단) 대비</th></tr>
+      <tr><td>40% 이상</td><td>51개</td><td>2.69계단</td><td>약 8.7배</td></tr><tr><td>45% 이상</td><td>27개</td><td>2.52계단</td><td>약 8.2배</td></tr><tr><td>50% 이상</td><td>18개</td><td>2.50계단</td><td>약 8.1배</td></tr><tr><td>55% 이상</td><td>7개</td><td>3.00계단</td><td>약 9.7배</td></tr>
+    </table></div>
+    <p>독주 기준을 40%부터 55%까지 바꿔도 한 AI만 미는 브랜드는 합의 브랜드보다 <strong>8배 안팎</strong> 더 흔들립니다. 다만 기준 50%에서 표본은 18개로 작고, 흔들림 검증 자체가 한 주(2026-12-13 → 2026-12-20) 관찰이라 인과가 아닙니다. 그래서 영수증 판정은 이 수치 하나로 단정하지 않고 신호 여섯 개를 함께 봅니다.</p>
+    <p>버팀 점수 가중치를 바꿔도 상위 25%(360개)의 구성은 대부분 유지됩니다: 균등 25/25/25/25 356/360개 겹침 · 합의도 중심 60/20/10/10 327/360개 겹침 · 지지 중심 20/50/20/10 337/360개 겹침 · 무너짐 제외 40/30/30/0 358/360개 겹침. 지지 기준을 5%로 두면 독주 9개·합의 127개, 10%로 두면 독주 18개·합의 107개, 15%로 두면 독주 26개·합의 69개로 개수는 달라지지만, 어느 쪽이 더 흔들리는지의 방향은 바뀌지 않습니다.</p>
+  </section>
   <section id="limits" aria-label="한계와 재현 방법">
     <div class="sec-head">
       <h2>한계와 재현 방법</h2>

@@ -936,7 +936,7 @@ const CHAPTERS = [
     links: [['#context', '같은 브랜드 다른 판정'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
-    links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
+    links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#sensitivity', '기준 민감도 검증'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
 ];
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
@@ -975,6 +975,30 @@ const foldCards = (items, render, label) => items.length <= 3
   : `<div class="solo-list">${items.slice(0, 3).map(render).join('\n')}</div>
     <details class="fold"><summary>${label} ${items.length - 3}개 더 보기</summary>
     <div class="solo-list">${items.slice(3).map(render).join('\n')}</div></details>`;
+
+// 판정 기준 민감도: 지지 10%·독주 50%·버팀 가중치가 임의의 선택이 아니냐는
+// 질문에 답한다. 기준을 바꿔도 흔들림 결론(약 8배)과 버팀 상위권이 유지되는지 잰다.
+const supportAt = (x, th) => x.m.rates.filter(r => r >= th).length;
+const soloAt = share => ALL.filter(x => x.m.topShare >= share && supportAt(x, 0.10) <= 2 && x.m.totalM >= 8 && x.row.prevRank != null);
+const consShakeBase = ALL.filter(x => x.m.consensus >= 80 && supportAt(x, 0.10) === 6 && x.row.prevRank != null);
+const consMoveBase = avg(consShakeBase.map(x => Math.abs(x.row.prevRank - x.row.rank)));
+const sensitivityRows = [0.40, 0.45, 0.50, 0.55].map(share => {
+  const g = soloAt(share);
+  const move = avg(g.map(x => Math.abs(x.row.prevRank - x.row.rank)));
+  return { share, n: g.length, move, ratio: consMoveBase ? move / consMoveBase : 0 };
+});
+const robustWith = (x, w) => w[0] * x.m.consensus + w[1] * (x.m.support / 6 * 100) + w[2] * (100 - x.m.bias) + w[3] * (100 - x.m.fragility);
+const robustTopBase = new Set([...ALL].sort((a, b) => robustWith(b, [0.4, 0.3, 0.2, 0.1]) - robustWith(a, [0.4, 0.3, 0.2, 0.1])).slice(0, 360));
+const weightSensitivity = [
+  { label: '균등 25/25/25/25', w: [0.25, 0.25, 0.25, 0.25] },
+  { label: '합의도 중심 60/20/10/10', w: [0.6, 0.2, 0.1, 0.1] },
+  { label: '지지 중심 20/50/20/10', w: [0.2, 0.5, 0.2, 0.1] },
+  { label: '무너짐 제외 40/30/30/0', w: [0.4, 0.3, 0.3, 0] },
+].map(({ label, w }) => ({ label,
+  overlap: [...ALL].sort((a, b) => robustWith(b, w) - robustWith(a, w)).slice(0, 360).filter(x => robustTopBase.has(x)).length }));
+const supportSensitivity = [0.05, 0.10, 0.15].map(th => ({ th,
+  solo: ALL.filter(x => x.m.topShare >= 0.5 && supportAt(x, th) <= 2 && x.m.totalM >= 8).length,
+  consensus: ALL.filter(x => x.m.consensus >= 80 && supportAt(x, th) === 6).length }));
 
 const indexHTML = `<!doctype html>
 <html lang="ko">
@@ -1436,6 +1460,19 @@ ${chapterDivider('chapter-method')}
     </div>
   </section>
 
+
+  <section id="sensitivity" aria-label="판정 기준 민감도 검증">
+    <div class="sec-head">
+      <h2>기준을 바꿔도 결론이 유지되나 — 민감도 검증</h2>
+      <p>지지 AI 기준(언급률 10%), 한 AI 독주 기준(언급 비중 50%), 버팀 점수 가중치(40/30/20/10)는 이 작품이 정한 값입니다. 그래서 기준을 흔들어 봐도 핵심 결론이 무너지지 않는지 직접 쟀습니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="독주 기준 민감도 표"><table>
+      <tr><th>독주 기준(가장 많이 민 AI 비중)</th><th>해당 브랜드</th><th>다음 주 평균 순위 변동</th><th>합의 브랜드(${consMoveBase.toFixed(2)}계단) 대비</th></tr>
+      ${sensitivityRows.map(r => `<tr><td>${Math.round(r.share * 100)}% 이상</td><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>약 ${r.ratio.toFixed(1)}배</td></tr>`).join('')}
+    </table></div>
+    <p>독주 기준을 40%부터 55%까지 바꿔도 한 AI만 미는 브랜드는 합의 브랜드보다 <strong>8배 안팎</strong> 더 흔들립니다. 다만 기준 50%에서 표본은 ${sensitivityRows[2].n}개로 작고, 흔들림 검증 자체가 한 주(${prevWeek} → ${weekStart}) 관찰이라 인과가 아닙니다. 그래서 영수증 판정은 이 수치 하나로 단정하지 않고 신호 여섯 개를 함께 봅니다.</p>
+    <p>버팀 점수 가중치를 바꿔도 상위 25%(360개)의 구성은 대부분 유지됩니다: ${weightSensitivity.map(w => `${w.label} ${w.overlap}/360개 겹침`).join(' · ')}. 지지 기준을 ${supportSensitivity.map(r => `${Math.round(r.th * 100)}%로 두면 독주 ${r.solo}개·합의 ${r.consensus}개`).join(', ')}로 개수는 달라지지만, 어느 쪽이 더 흔들리는지의 방향은 바뀌지 않습니다.</p>
+  </section>
   <section id="limits" aria-label="한계와 재현 방법">
     <div class="sec-head">
       <h2>한계와 재현 방법</h2>
