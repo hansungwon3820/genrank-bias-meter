@@ -1,0 +1,26 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 빌드 산출물 최신인지 확인
+        run: |
+          node scripts/build.mjs
+          git diff --exit-code -- index.html sitemap.xml robots.txt 404.html en/ || (echo "빌드 산출물이 코드와 어긋납니다. node scripts/build.mjs 후 커밋하세요."; exit 1)
+      - name: 지표 재현 검증
+        run: npm run verify
+      - name: 안정성·app.js 실행 테스트
+        run: npm test

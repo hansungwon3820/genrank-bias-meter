@@ -1,0 +1,77 @@
+// app.js 실행 테스트: 브라우저 영수증 숫자가 정적 페이지·독립 재계산과
+// 어긋나지 않는지, DOM 없이 VM으로 app.js를 실제로 실행해 전 브랜드 대조한다.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(readFileSync(join(root, 'data/data.json'), 'utf8'));
+const code = readFileSync(join(root, 'app.js'), 'utf8');
+
+const el = () => null;
+const sandbox = {
+  console, URL, URLSearchParams, setTimeout, clearTimeout, requestAnimationFrame: fn => fn(),
+  document: {
+    querySelector: el, querySelectorAll: () => [], getElementById: el, addEventListener: () => {},
+    createElement: () => ({ style: {}, setAttribute: () => {}, appendChild: () => {} }),
+    body: { appendChild: () => {} }, currentScript: { src: 'https://example.test/app.js?v=test' },
+    activeElement: null,
+  },
+  window: { matchMedia: () => ({ matches: false }), addEventListener: () => {} },
+  location: { search: '', hash: '', href: 'https://example.test/', origin: 'https://example.test', pathname: '/' },
+  history: { replaceState: () => {} },
+  navigator: {},
+  localStorage: { getItem: () => null, setItem: () => {} },
+  IntersectionObserver: class { observe() {} },
+  fetch: () => Promise.reject(new Error('no network in test')),
+  AbortController,
+};
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(code + `
+;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML,
+  setData(d) { DATA = d; MODELS = d.models;
+    ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
+    for (const cat of d.categories) {
+      const items = ALL.filter(x => x.cat.key === cat.key)
+        .sort((a, b) => b.m.adjScore - a.m.adjScore || b.m.mean - a.m.mean);
+      items.forEach((x, i) => { x.adjRank = i + 1; x.adjGap = x.adjRank - x.row.rank; });
+    }
+    return ALL; } };`, sandbox, { filename: 'app.js' });
+
+const api = sandbox.__api;
+assert.ok(api, 'app.js API 노출');
+const ALL = api.setData(data);
+assert.equal(ALL.length, 1440, '브랜드 1440개');
+
+// 독립 재계산과 전수 대조
+let checked = 0;
+for (const cat of data.categories) for (const row of cat.rows) {
+  const rates = row.cells.map(c => c.mentions / c.trials);
+  const mentions = row.cells.map(c => c.mentions);
+  const totalM = mentions.reduce((a, b) => a + b, 0);
+  const mx = Math.max(...rates), mn = Math.min(...rates);
+  const consensus = mx + mn === 0 ? 0 : Math.round(100 * (1 - (mx - mn) / (mx + mn)));
+  const shares = mentions.map(m => totalM ? m / totalM : 0);
+  const hhi = shares.reduce((a, p) => a + p * p, 0);
+  const bias = Math.round(100 * Math.max(0, (hhi - 1 / 6) / (5 / 6)));
+  const support = rates.filter(r => r >= 0.10).length;
+  const m = api.metrics(row);
+  assert.equal(m.consensus, consensus, `${row.name} 합의도`);
+  assert.equal(m.bias, bias, `${row.name} 편향도`);
+  assert.equal(m.support, support, `${row.name} 지지`);
+  assert.equal(m.totalM, totalM, `${row.name} 총 언급`);
+  assert.ok(Number.isFinite(m.robustScore) && Number.isFinite(m.fragility), `${row.name} 유한값`);
+  checked++;
+}
+// 행동 가이드·2축 요약이 전 브랜드에서 예외 없이 생성되는지
+for (const item of ALL) {
+  const guide = api.decisionGuide(item);
+  assert.ok(['hold', 'check', 'compare', 'go'].includes(guide.level), `${item.row.name} 가이드 단계`);
+  const html = api.twoAxisHTML(item, guide);
+  assert.ok(html.includes('언급 수준') && html.includes('합의 수준'), `${item.row.name} 2축 요약`);
+  assert.ok(!html.includes('NaN') && !html.includes('undefined'), `${item.row.name} 2축 NaN 없음`);
+}
+console.log(`app.js 실행 테스트 통과: 브랜드 ${checked}개 지표 독립 재계산 일치, 행동 가이드·2축 요약 전수 생성`);

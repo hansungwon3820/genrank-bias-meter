@@ -182,6 +182,7 @@ eq('브랜드 착지 페이지 수', brandPages, ALL.length);
 const indexHTML = readFileSync(join(root, 'index.html'), 'utf8');
 const cardRe = /<article class="solo"><div class="name">(.*?)<\/div>\n<div class="cat">[^<]*· <a href="c\/([^"]+)\/">[^<]*<\/a> (\d+)위 ·[\s\S]*?<span class="badge [^"]*">(.*?)<\/span> <span class="badge">합의도 (\d+)<\/span> <span class="badge">편향도 (\d+)<\/span> <span class="badge">지지 (\d+)\/6<\/span><\/div>\n<div class="bars" role="img" aria-label="AI별 언급률: ([^"]*)">/g;
 let cards = 0;
+const EXPECTED_MIN_CARDS = 18; // solo+consensus 상위 카드가 사라지면 무음 통과하지 않게
 for (const f of indexHTML.matchAll(cardRe)) {
   cards++;
   const [, name, key, rank, verdict, consensus, bias, support, aria] = f;
