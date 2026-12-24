@@ -343,6 +343,22 @@ const auditExampleRows = top1NotMax.slice(0, 4).map(({ cat, top1, mentionMax }) 
 const auditCoefRows = MODELS.map((model, i) =>
   `<tr><th>${model.name}</th><td>${model.weight}</td><td>${auditOls.coef[i].toFixed(2)}점</td><td>${auditPerWeight[i].toFixed(1)}</td></tr>`);
 
+// 순위 변동 폭별 합의도(역방향 검증): prevRank와 재계산 합의도로 다시 센다.
+const moveOf = x => x.row.prevRank == null ? null : x.row.prevRank - x.row.rank;
+const moveGroupRows = [
+  ['순위 유지', x => moveOf(x) === 0],
+  ['1~2계단 변동', x => moveOf(x) != null && Math.abs(moveOf(x)) >= 1 && Math.abs(moveOf(x)) <= 2],
+  ['3계단 이상 변동', x => moveOf(x) != null && Math.abs(moveOf(x)) >= 3],
+].map(([label, f]) => {
+  const items = ALL.filter(f);
+  return `<tr><th>${label}</th><td>${items.length}개</td><td>${avgOf(items.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(items.map(x => x.m.support)).toFixed(2)}/6</td><td>${pct(avgOf(items.map(x => x.m.mean)))}</td></tr>`;
+});
+const moveBandText = [[1, 5], [6, 10], [11, 20]].map(([lo, hi]) => {
+  const kept = ALL.filter(x => x.row.rank >= lo && x.row.rank <= hi && moveOf(x) === 0);
+  const moved = ALL.filter(x => x.row.rank >= lo && x.row.rank <= hi && moveOf(x) != null && Math.abs(moveOf(x)) >= 3);
+  return `${lo}~${hi}위 유지 ${avgOf(kept.map(x => x.m.consensus)).toFixed(1)} 대 3계단 이상 변동 ${avgOf(moved.map(x => x.m.consensus)).toFixed(1)}`;
+}).join(' · ');
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -368,6 +384,8 @@ for (const [label, needle] of [
   ['점수 역산 가중치당 값', `높은 네 AI가 ${auditPerWeightSorted[2].toFixed(1)}~${auditPerWeightSorted[5].toFixed(1)}로 비슷하지만 ${MODELS[auditPerWeightOrder[0]].name} ${auditPerWeight[auditPerWeightOrder[0]].toFixed(1)}, ${MODELS[auditPerWeightOrder[1]].name} ${auditPerWeight[auditPerWeightOrder[1]].toFixed(1)}로 낮아`],
   ...auditCoefRows.map((row, i) => [`점수 역산 표 ${MODELS[i].name} 행`, row]),
   ['점수 역산 민감도(언급 20회 이상)', `총 언급 20회 이상 브랜드 ${auditOls20.n.toLocaleString()}개만으로 다시 역산해도 R² ${auditOls20.r2.toFixed(3)}, 최고·최저 AI의 언급 1회 추정 점수 비율은 ${(Math.max(...auditOls20.coef) / Math.min(...auditOls20.coef)).toFixed(2)}배`],
+  ...moveGroupRows.map((row, i) => [`순위 변동 폭별 합의도 표 ${i + 1}행`, row]),
+  ['순위 구간 안 변동·합의도', moveBandText],
 ]) {
   checks++;
   if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label}: 본문에 "${needle}" 없음 (빌드가 원본과 어긋남)`);

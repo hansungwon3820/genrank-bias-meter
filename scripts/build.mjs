@@ -408,6 +408,20 @@ const fragileShake = shakeStats(fragilePrev), sturdyShake = shakeStats(sturdyPre
 const moversUp = [...withPrev].sort((a,b) => b.move - a.move).slice(0,6);
 const moversDown = [...withPrev].sort((a,b) => a.move - b.move).slice(0,6);
 const newEntries = ALL.filter(x => x.row.prevRank == null);
+// 역방향 검증: 흔들림 검증이 "판정 → 다음 주 변동"이라면, 여기서는 실제
+// 변동 폭으로 나눈 그룹의 현재 합의도를 본다. 순위를 지킨 브랜드일수록
+// 합의가 높으면 판정이 사후에도 일관된다. 순위 구간 안에서도 같은지 함께 잰다.
+const moveGroups = [
+  { label: '순위 유지', items: withPrev.filter(x => x.move === 0) },
+  { label: '1~2계단 변동', items: withPrev.filter(x => Math.abs(x.move) >= 1 && Math.abs(x.move) <= 2) },
+  { label: '3계단 이상 변동', items: withPrev.filter(x => Math.abs(x.move) >= 3) },
+].map(g => ({ ...g, cons: avg(g.items.map(x => x.m.consensus)),
+  sup: avg(g.items.map(x => x.m.support)), mean: avg(g.items.map(x => x.m.mean)) }));
+const moveBandCons = [[1, 5], [6, 10], [11, 20]].map(([lo, hi]) => ({
+  label: `${lo}~${hi}위`,
+  kept: avg(withPrev.filter(x => x.row.rank >= lo && x.row.rank <= hi && x.move === 0).map(x => x.m.consensus)),
+  moved: avg(withPrev.filter(x => x.row.rank >= lo && x.row.rank <= hi && Math.abs(x.move) >= 3).map(x => x.m.consensus)),
+}));
 const domainAgg = new Map();
 for (const cat of DATA.categories) for (const d of cat.citations?.domains || []) {
   const cur = domainAgg.get(d.domain) || { domain: d.domain, type: d.type, responses: 0, cats: 0 };
@@ -1257,6 +1271,11 @@ ${chapterDivider('chapter-shake')}
       <h2>이번 주 가장 흔들린 브랜드</h2>
       <p>${prevWeek} 주 순위에서 ${weekStart} 주 순위로 가장 크게 오르내린 브랜드입니다. 이름을 누르면 검증 영수증을 찍어줍니다. 신규 진입은 ${newEntries.length}개입니다${newEntries.length ? ` (${newEntries.map(x=>esc(x.row.name)).join(', ')})` : ''}.</p>
     </div>
+    <p>변동 폭으로 나눠 보면 판정이 사후에도 일관됩니다. <strong>순위를 지킨 브랜드 ${moveGroups[0].items.length}개의 평균 합의도는 ${moveGroups[0].cons.toFixed(1)}</strong>인데, <strong>3계단 이상 움직인 브랜드 ${moveGroups[2].items.length}개는 ${moveGroups[2].cons.toFixed(1)}</strong>입니다. 순위 구간 안에서도 마찬가지입니다(${moveBandCons.map(b => `${b.label} 유지 ${b.kept.toFixed(1)} 대 3계단 이상 변동 ${b.moved.toFixed(1)}`).join(' · ')}). 즉 크게 흔들린 브랜드는 원래부터 AI들이 갈리던 브랜드였습니다.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="순위 변동 폭별 합의도 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>지난주 대비 변동</th><th>브랜드</th><th>평균 합의도</th><th>평균 지지 AI</th><th>평균 언급률</th></tr>
+      ${moveGroups.map(g => `<tr><th>${g.label}</th><td>${g.items.length}개</td><td>${g.cons.toFixed(1)}</td><td>${g.sup.toFixed(2)}/6</td><td>${pct(g.mean)}</td></tr>`).join('\n')}
+    </table></div>
     <h3 class="mover-head">급등</h3>
     ${foldCards(moversUp, moverCard, '급등 브랜드')}
     <h3 class="mover-head">급락</h3>
