@@ -186,13 +186,13 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 48개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 49개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
       <ul><li><a href="#checker">브랜드 검사</a></li><li><a href="#paste-audit">AI 답변 붙여넣기 검사</a></li><li><a href="#my-ai">내 AI 프로필</a></li><li><a href="#compare">후보 비교</a></li><li><a href="#overview">전체 조망</a></li><li><a href="#solo-brands">한 AI만 미는 브랜드</a></li><li><a href="#consensus-brands">여섯 AI 합의</a></li><li><a href="#similarity">AI끼리 닮은 정도</a></li><li><a href="#categories">카테고리별 계기판</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-shake"><span class="chapter-no">02</span>흔들림 검증</a>
-      <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li><li><a href="#persistence">순위 지속성</a></li></ul></div>
+      <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li><li><a href="#persistence">순위 지속성</a></li><li><a href="#support-stability">지지와 안정성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
       <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#list-length">답변 목록 길이</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
@@ -616,6 +616,25 @@
     </div>
     <a class="chapter-toc-link" href="#toc">목차 ↑</a>
   </div>
+
+
+  <section id="support-stability" aria-label="지지 AI 수와 순위 안정성">
+    <div class="sec-head">
+      <h2>지지하는 AI가 많을수록, 다음 주에도 그 자리에 있습니다</h2>
+      <p>지난주 순위가 있는 브랜드를 지지 AI 수(언급률 10% 이상)별로 나눠 순위 변동을 재면, 지지 0/6인 브랜드는 평균 <strong>2.40계단</strong> 움직이고 24%가 3계단 이상 흔들린 반면, 지지 6/6인 브랜드는 평균 <strong>0.41계단</strong>, 3계단 이상 변동은 2%뿐입니다. 중간 단계는 표본이 작아 오르내리지만, 양끝의 차이는 분명합니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>지지 AI</th><th>브랜드</th><th>평균 순위 변동</th><th>3계단 이상 변동</th><th>평균 합의도</th></tr>
+        <tr><th>0/6</th><td>411개</td><td>2.40계단</td><td>24%</td><td>45.6</td></tr>
+<tr><th>1/6</th><td>75개</td><td>1.65계단</td><td>24%</td><td>30.3</td></tr>
+<tr><th>2/6</th><td>99개</td><td>2.41계단</td><td>34%</td><td>16.5</td></tr>
+<tr><th>3/6</th><td>154개</td><td>1.94계단</td><td>27%</td><td>17.1</td></tr>
+<tr><th>4/6</th><td>216개</td><td>1.58계단</td><td>22%</td><td>19.8</td></tr>
+<tr><th>5/6</th><td>187개</td><td>1.18계단</td><td>16%</td><td>33.4</td></tr>
+<tr><th>6/6</th><td>294개</td><td>0.41계단</td><td>2%</td><td>71.7</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">한 주 관찰이라 인과는 아니고, 지지 1~2/6 구간은 브랜드 수가 적어 평균이 출렁입니다. 그래도 영수증에서 지지 AI 수를 볼 때 "지금 몇 곳이 미는가"를 넘어 "다음 측정에서도 남아 있을 추천인가"의 눈금으로 읽을 근거가 됩니다. 지지 0/6인데 순위권에 있는 브랜드는 상대 지지와 함께 보세요.</p>
+    </div>
+  </section>
 
   <section id="fingerprint" aria-label="AI 편향 지문">
     <div class="sec-head">

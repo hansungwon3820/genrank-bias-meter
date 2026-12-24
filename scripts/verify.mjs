@@ -619,6 +619,16 @@ const hiddenV = ALL.filter(x => x.row.rank >= 11 && x.m.consensus >= 80)
 const topLowV = ALL.filter(x => x.row.rank <= 3 && x.m.consensus < 30);
 const hiddenRowsV = hiddenV.slice(0, 10).map(x => `<tr><th><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${escHtml(x.row.name)}</a></th><td><a href="c/${x.cat.key}/">${escHtml(x.cat.name)}</a></td><td>${x.row.rank}위</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td></tr>`);
 
+
+// 지지-안정성: 지지 단계별 순위 변동을 prevRank 원시값에서 재계산한다.
+const supportMoveRowsV = [0, 1, 2, 3, 4, 5, 6].map(k => {
+  const g = ALL.filter(x => x.row.prevRank != null && x.m.support === k);
+  return { k, n: g.length, move: avgOf(g.map(x => Math.abs(x.row.prevRank - x.row.rank))),
+    big: g.length ? g.filter(x => Math.abs(x.row.prevRank - x.row.rank) >= 3).length / g.length : 0,
+    cons: avgOf(g.map(x => x.m.consensus)) };
+});
+const supportMoveTableV = supportMoveRowsV.map(r => `<tr><th>${r.k}/6</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${Math.round(r.big * 100)}%</td><td>${r.cons.toFixed(1)}</td></tr>`);
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -692,6 +702,8 @@ for (const [label, needle] of [
   ['숨은 합의 평균', `평균 공식 순위 ${avgOf(hiddenV.map(x => x.row.rank)).toFixed(1)}위, 평균 합의도 ${avgOf(hiddenV.map(x => x.m.consensus)).toFixed(1)}, 그중 지지 6/6인 브랜드 ${hiddenV.filter(x => x.m.support === 6).length}개`],
   ['상위권 저합의 수', `합의도가 30 미만인 브랜드도 ${topLowV.length}개라`],
   ...hiddenRowsV.map((row, i) => [`숨은 합의 표 ${i + 1}행`, row]),
+  ['지지 안정성 양끝', `지지 0/6인 브랜드는 평균 <strong>${supportMoveRowsV[0].move.toFixed(2)}계단</strong> 움직이고 ${Math.round(supportMoveRowsV[0].big * 100)}%가 3계단 이상 흔들린 반면, 지지 6/6인 브랜드는 평균 <strong>${supportMoveRowsV[6].move.toFixed(2)}계단</strong>, 3계단 이상 변동은 ${Math.round(supportMoveRowsV[6].big * 100)}%뿐입니다`],
+  ...supportMoveTableV.map((row, i) => [`지지 안정성 표 ${i + 1}행`, row]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;

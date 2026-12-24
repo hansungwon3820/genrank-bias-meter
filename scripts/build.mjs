@@ -1273,6 +1273,19 @@ const hiddenSupport6 = hiddenConsensus.filter(x => x.m.support === 6).length;
 const topLowConsensus = ALL.filter(x => x.row.rank <= 3 && x.m.consensus < 30)
   .sort((a, b) => a.m.consensus - b.m.consensus || a.row.rank - b.row.rank);
 
+
+// 지지 개수와 흔들림의 용량반응: 흔들림 검증이 판정 두 그룹 비교라면,
+// 여기서는 지지 AI 수 0~6 단계마다 지난주 순위 변동을 잰다. 지지가
+// 늘수록 변동이 줄어드는 단조 경향이 있으면, 영수증의 지지 숫자가
+// "다음 주에도 남아 있을 추천인가"의 눈금으로 읽힌다.
+const supportMoveRows = [0, 1, 2, 3, 4, 5, 6].map(k => {
+  const g = withPrev.filter(x => x.m.support === k);
+  return { k, n: g.length, move: avg(g.map(x => Math.abs(x.move))),
+    big: g.length ? g.filter(x => Math.abs(x.move) >= 3).length / g.length : 0,
+    cons: avg(g.map(x => x.m.consensus)) };
+});
+const supportMove0 = supportMoveRows[0], supportMove6 = supportMoveRows[6];
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1282,7 +1295,7 @@ const CHAPTERS = [
     links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
-    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성']] },
+    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리']] },
@@ -1650,6 +1663,19 @@ ${chapterDivider('chapter-shake')}
   </section>
 
 ${chapterDivider('chapter-ai')}
+
+
+  <section id="support-stability" aria-label="지지 AI 수와 순위 안정성">
+    <div class="sec-head">
+      <h2>지지하는 AI가 많을수록, 다음 주에도 그 자리에 있습니다</h2>
+      <p>지난주 순위가 있는 브랜드를 지지 AI 수(언급률 10% 이상)별로 나눠 순위 변동을 재면, 지지 0/6인 브랜드는 평균 <strong>${supportMove0.move.toFixed(2)}계단</strong> 움직이고 ${Math.round(supportMove0.big * 100)}%가 3계단 이상 흔들린 반면, 지지 6/6인 브랜드는 평균 <strong>${supportMove6.move.toFixed(2)}계단</strong>, 3계단 이상 변동은 ${Math.round(supportMove6.big * 100)}%뿐입니다. 중간 단계는 표본이 작아 오르내리지만, 양끝의 차이는 분명합니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>지지 AI</th><th>브랜드</th><th>평균 순위 변동</th><th>3계단 이상 변동</th><th>평균 합의도</th></tr>
+        ${supportMoveRows.map(r => `<tr><th>${r.k}/6</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${Math.round(r.big * 100)}%</td><td>${r.cons.toFixed(1)}</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">한 주 관찰이라 인과는 아니고, 지지 1~2/6 구간은 브랜드 수가 적어 평균이 출렁입니다. 그래도 영수증에서 지지 AI 수를 볼 때 "지금 몇 곳이 미는가"를 넘어 "다음 측정에서도 남아 있을 추천인가"의 눈금으로 읽을 근거가 됩니다. 지지 0/6인데 순위권에 있는 브랜드는 상대 지지와 함께 보세요.</p>
+    </div>
+  </section>
 
   <section id="fingerprint" aria-label="AI 편향 지문">
     <div class="sec-head">
