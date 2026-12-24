@@ -3159,20 +3159,31 @@ const sitemapXML =
     `</url>`).join('\n') + '\n</urlset>\n';
 const robotsTXT = `User-agent: *\nAllow: /\nSitemap: ${BASE}sitemap.xml\n`;
 
+// 접근성: 스크린리더가 표를 읽을 때 머리글 방향을 알 수 있게, scope 없는
+// th에 첫 행은 col, 이후 행은 row를 붙인다. 템플릿 수백 곳을 고치는 대신
+// 완성된 HTML 한 번을 변환하고, verify가 전 페이지에서 잔여를 검사한다.
+const scopeTables = html => html.replace(/<table[\s\S]*?<\/table>/g, table => {
+  let rowIdx = -1;
+  return table.replace(/<tr[\s>][\s\S]*?<\/tr>/g, row => {
+    rowIdx++;
+    return row.replace(/<th>/g, `<th scope="${rowIdx === 0 ? 'col' : 'row'}">`);
+  });
+});
+
 // 쓰기는 여기서 한 번에: 검증·렌더링을 모두 통과한 뒤에만 기존 산출물을 교체한다.
-writeFileSync(join(root, 'index.html'), indexHTML);
+writeFileSync(join(root, 'index.html'), scopeTables(indexHTML));
 rmSync(join(root, 'c'), { recursive: true, force: true });
 for (const [key, html] of catPages) {
   mkdirSync(join(root, 'c', key), { recursive: true });
-  writeFileSync(join(root, 'c', key, 'index.html'), html);
+  writeFileSync(join(root, 'c', key, 'index.html'), scopeTables(html));
 }
 rmSync(join(root, 'b'), { recursive: true, force: true });
 for (const [key, slug, html] of brandPages) {
   mkdirSync(join(root, 'b', key, slug), { recursive: true });
-  writeFileSync(join(root, 'b', key, slug, 'index.html'), html);
+  writeFileSync(join(root, 'b', key, slug, 'index.html'), scopeTables(html));
 }
 mkdirSync(join(root, 'en'), { recursive: true });
-writeFileSync(join(root, 'en', 'index.html'), enHTML);
+writeFileSync(join(root, 'en', 'index.html'), scopeTables(enHTML));
 writeFileSync(join(root, 'sitemap.xml'), sitemapXML);
 writeFileSync(join(root, 'robots.txt'), robotsTXT);
 writeFileSync(join(root, 'data/brands.csv'), brandsCSV);

@@ -286,7 +286,7 @@ const trialBandRows = [[0, 16], [17, 32], [33, Infinity]].map(([lo, hi]) => {
   const items = ALL.filter(x => x.row.cells[0].trials >= lo && x.row.cells[0].trials <= hi);
   const cats = [...new Set(items.map(x => x.cat))];
   const zero = items.filter(x => x.m.consensus === 0).length;
-  return `<tr><th>질문 ${Math.min(...cats.map(c => c.questions))}~${Math.max(...cats.map(c => c.questions))}개 (${Math.min(...items.map(x => x.row.cells[0].trials))}~${Math.max(...items.map(x => x.row.cells[0].trials))}회)</th><td>${cats.length}개</td><td>${items.length}개</td><td>${avgOf(items.map(x => x.m.consensus)).toFixed(1)}</td><td>${Math.round(zero / items.length * 100)}% (${zero}개)</td><td>${avgOf(items.map(x => x.trimConsensus)).toFixed(1)}</td></tr>`;
+  return `<tr><th scope="row">질문 ${Math.min(...cats.map(c => c.questions))}~${Math.max(...cats.map(c => c.questions))}개 (${Math.min(...items.map(x => x.row.cells[0].trials))}~${Math.max(...items.map(x => x.row.cells[0].trials))}회)</th><td>${cats.length}개</td><td>${items.length}개</td><td>${avgOf(items.map(x => x.m.consensus)).toFixed(1)}</td><td>${Math.round(zero / items.length * 100)}% (${zero}개)</td><td>${avgOf(items.map(x => x.trimConsensus)).toFixed(1)}</td></tr>`;
 });
 const kingmakerRows = MODELS.map((model, i) => {
   let top1Changed = 0, top5Out = 0; const shifts = [];
@@ -305,7 +305,7 @@ const kingmakerRows = MODELS.map((model, i) => {
   const soloPush = ALL.filter(x => x.m.topIdx === i && x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8).length;
   const soleSupport = ALL.filter(x => x.m.rates[i] >= 0.10 && x.m.rates.every((r, j) => j === i || r < 0.10)).length;
   const excess = avgOf(ALL.map(x => Math.max(0, x.m.rates[i] - avgOf(x.m.rates.filter((_, j) => j !== i))))) * 100;
-  return `<tr><th>${model.name}</th><td>${soloPush}개</td><td>${soleSupport}개</td><td>${excess.toFixed(2)}%p</td><td>${top1Changed}곳</td><td>${top5Out}개</td><td>${avgOf(shifts).toFixed(2)}계단</td></tr>`;
+  return `<tr><th scope="row">${model.name}</th><td>${soloPush}개</td><td>${soleSupport}개</td><td>${excess.toFixed(2)}%p</td><td>${top1Changed}곳</td><td>${top5Out}개</td><td>${avgOf(shifts).toFixed(2)}계단</td></tr>`;
 });
 // 공식 점수 감사: score 순서·언급 역전·언급 순위·언급 1회당 점수·점수 역산
 // 회귀를 원시 cells(mentions)와 row.score만으로 독립 재계산한다. 회귀는
@@ -391,9 +391,9 @@ const auditPerWeight = auditOls.coef.map((c, i) => c / MODELS[i].weight);
 const auditPerWeightSorted = [...auditPerWeight].sort((a, b) => a - b);
 const auditPerWeightOrder = MODELS.map((_, i) => i).sort((a, b) => auditPerWeight[a] - auditPerWeight[b]);
 const auditExampleRows = top1NotMax.slice(0, 4).map(({ cat, top1, mentionMax }) =>
-  `<tr><th>${escHtml(cat.name)}</th><td><a href="?brand=${encodeURIComponent(top1.row.name)}&cat=${encodeURIComponent(cat.key)}">${escHtml(top1.row.name)}</a> (${top1.m.totalM}회 · ${top1.row.score.toFixed(1)}점)</td><td><a href="?brand=${encodeURIComponent(mentionMax.row.name)}&cat=${encodeURIComponent(cat.key)}">${escHtml(mentionMax.row.name)}</a> (${mentionMax.row.rank}위 · ${mentionMax.m.totalM}회 · ${mentionMax.row.score.toFixed(1)}점)</td></tr>`);
+  `<tr><th scope="row">${escHtml(cat.name)}</th><td><a href="?brand=${encodeURIComponent(top1.row.name)}&cat=${encodeURIComponent(cat.key)}">${escHtml(top1.row.name)}</a> (${top1.m.totalM}회 · ${top1.row.score.toFixed(1)}점)</td><td><a href="?brand=${encodeURIComponent(mentionMax.row.name)}&cat=${encodeURIComponent(cat.key)}">${escHtml(mentionMax.row.name)}</a> (${mentionMax.row.rank}위 · ${mentionMax.m.totalM}회 · ${mentionMax.row.score.toFixed(1)}점)</td></tr>`);
 const auditCoefRows = MODELS.map((model, i) =>
-  `<tr><th>${model.name}</th><td>${model.weight}</td><td>${auditOls.coef[i].toFixed(2)}점</td><td>${auditPerWeight[i].toFixed(1)}</td></tr>`);
+  `<tr><th scope="row">${model.name}</th><td>${model.weight}</td><td>${auditOls.coef[i].toFixed(2)}점</td><td>${auditPerWeight[i].toFixed(1)}</td></tr>`);
 
 // 순위 변동 폭별 합의도(역방향 검증): prevRank와 재계산 합의도로 다시 센다.
 const moveOf = x => x.row.prevRank == null ? null : x.row.prevRank - x.row.rank;
@@ -403,7 +403,7 @@ const moveGroupRows = [
   ['3계단 이상 변동', x => moveOf(x) != null && Math.abs(moveOf(x)) >= 3],
 ].map(([label, f]) => {
   const items = ALL.filter(f);
-  return `<tr><th>${label}</th><td>${items.length}개</td><td>${avgOf(items.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(items.map(x => x.m.support)).toFixed(2)}/6</td><td>${pct(avgOf(items.map(x => x.m.mean)))}</td></tr>`;
+  return `<tr><th scope="row">${label}</th><td>${items.length}개</td><td>${avgOf(items.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(items.map(x => x.m.support)).toFixed(2)}/6</td><td>${pct(avgOf(items.map(x => x.m.mean)))}</td></tr>`;
 });
 const moveBandText = [[1, 5], [6, 10], [11, 20]].map(([lo, hi]) => {
   const kept = ALL.filter(x => x.row.rank >= lo && x.row.rank <= hi && moveOf(x) === 0);
@@ -421,7 +421,7 @@ const scriptRows = ['한글만', '영문만', '한글+영문 혼합'].map(label 
   const items = ALL.filter(x => scriptOf(x.row.name) === label);
   const consDev = avgOf(items.map(x => x.m.consensus - catConsAvgV.get(x.cat.key)));
   const supDev = avgOf(items.map(x => x.m.support - catSupAvgV.get(x.cat.key)));
-  return `<tr><th>${label}</th><td>${items.length}개</td><td>${avgOf(items.map(x => x.m.consensus)).toFixed(1)}</td><td>${consDev >= 0 ? '+' : ''}${consDev.toFixed(1)}</td><td>${avgOf(items.map(x => x.m.support)).toFixed(2)}/6</td><td>${supDev >= 0 ? '+' : ''}${supDev.toFixed(2)}</td><td>${pct(avgOf(items.map(x => x.m.mean)))}</td></tr>`;
+  return `<tr><th scope="row">${label}</th><td>${items.length}개</td><td>${avgOf(items.map(x => x.m.consensus)).toFixed(1)}</td><td>${consDev >= 0 ? '+' : ''}${consDev.toFixed(1)}</td><td>${avgOf(items.map(x => x.m.support)).toFixed(2)}/6</td><td>${supDev >= 0 ? '+' : ''}${supDev.toFixed(2)}</td><td>${pct(avgOf(items.map(x => x.m.mean)))}</td></tr>`;
 });
 
 // 언급 집중도: 카테고리별 1~5위 총 언급 비중과 합의도 상관을 재계산한다.
@@ -453,14 +453,14 @@ const pickCatsV = DATA.categories.map(cat => {
   return { picks, distinct: new Set(picks.map(p2 => p2.pick.row.name)).size };
 });
 const pickUnanimousV = pickCatsV.filter(c => c.distinct === 1).length;
-const pickRowsV = MODELS.map((model, i) => `<tr><th>${model.name}</th><td>${pickCatsV.filter(c => c.picks[i].pick.row.rank === 1).length}/${DATA.categories.length}곳</td><td>${avgOf(pickCatsV.map(c => c.picks[i].pick.m.consensus)).toFixed(1)}</td><td>${pickCatsV.filter(c => c.picks[i].tied > 1).length}곳</td></tr>`);
+const pickRowsV = MODELS.map((model, i) => `<tr><th scope="row">${model.name}</th><td>${pickCatsV.filter(c => c.picks[i].pick.row.rank === 1).length}/${DATA.categories.length}곳</td><td>${avgOf(pickCatsV.map(c => c.picks[i].pick.m.consensus)).toFixed(1)}</td><td>${pickCatsV.filter(c => c.picks[i].tied > 1).length}곳</td></tr>`);
 
 // 침묵의 정체: AI별 언급 0회 브랜드 수를 원시 cells에서 재계산한다.
 const silenceRowsV = MODELS.map((model, i) => {
   const silent = ALL.filter(x => x.row.cells[i].mentions === 0);
   const sup4 = silent.filter(x => x.m.support >= 4).length;
   const sole = silent.filter(x => x.row.cells.every((c, j) => j === i || c.mentions > 0)).length;
-  return `<tr><th>${model.name}</th><td>${silent.length}개</td><td>${sup4}개</td><td>${sole}개</td></tr>`;
+  return `<tr><th scope="row">${model.name}</th><td>${silent.length}개</td><td>${sup4}개</td><td>${sole}개</td></tr>`;
 });
 const silenceCellsV = ALL.reduce((a, x) => a + x.row.cells.filter(c => c.mentions === 0).length, 0);
 
@@ -468,8 +468,8 @@ const silenceCellsV = ALL.reduce((a, x) => a + x.row.cells.filter(c => c.mention
 const entrantsV = ALL.filter(x => x.row.prevRank == null || x.row.prevRank > 20);
 const incumbentsV = ALL.filter(x => x.row.prevRank != null && x.row.prevRank <= 20);
 const boundaryRowsV = [
-  `<tr><th>순위권 밖에서 진입</th><td>${entrantsV.length}개</td><td>${avgOf(entrantsV.map(x => x.row.rank)).toFixed(1)}위</td><td>${avgOf(entrantsV.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(entrantsV.map(x => x.m.support)).toFixed(2)}/6</td></tr>`,
-  `<tr><th>지난주에도 순위권 안</th><td>${incumbentsV.length}개</td><td>${avgOf(incumbentsV.map(x => x.row.rank)).toFixed(1)}위</td><td>${avgOf(incumbentsV.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(incumbentsV.map(x => x.m.support)).toFixed(2)}/6</td></tr>`,
+  `<tr><th scope="row">순위권 밖에서 진입</th><td>${entrantsV.length}개</td><td>${avgOf(entrantsV.map(x => x.row.rank)).toFixed(1)}위</td><td>${avgOf(entrantsV.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(entrantsV.map(x => x.m.support)).toFixed(2)}/6</td></tr>`,
+  `<tr><th scope="row">지난주에도 순위권 안</th><td>${incumbentsV.length}개</td><td>${avgOf(incumbentsV.map(x => x.row.rank)).toFixed(1)}위</td><td>${avgOf(incumbentsV.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(incumbentsV.map(x => x.m.support)).toFixed(2)}/6</td></tr>`,
 ];
 
 // 판정 경계 불안정: 지지 기준선 ±1회 칸을 바꿔 독립 재계산으로 판정 뒤집힘을 센다.
@@ -496,7 +496,7 @@ for (const x of ALL) for (const pp of x.row.partners || [])
 for (const x of ALL) x.hubIndegree = hubCountV.get(x.cat.key + '/' + x.row.slug) || 0;
 const hubTopV = [...ALL].sort((a, b) => b.hubIndegree - a.hubIndegree || a.row.rank - b.row.rank).slice(0, 8);
 const hubZeroV = ALL.filter(x => x.hubIndegree === 0).length;
-const hubRowsV = hubTopV.map(x => `<tr><th><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${escHtml(x.row.name)}</a></th><td><a href="c/${x.cat.key}/">${escHtml(x.cat.name)}</a></td><td>${x.row.rank}위</td><td>${x.hubIndegree}회</td><td>${x.m.consensus}</td></tr>`);
+const hubRowsV = hubTopV.map(x => `<tr><th scope="row"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${escHtml(x.row.name)}</a></th><td><a href="c/${x.cat.key}/">${escHtml(x.cat.name)}</a></td><td>${x.row.rank}위</td><td>${x.hubIndegree}회</td><td>${x.m.consensus}</td></tr>`);
 
 // AI 쌍별 TOP5 겹침: 언급률 상위 5개 집합의 교집합을 독립 재계산한다.
 const top5RowsV = [];
@@ -512,14 +512,14 @@ for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
 }
 const top5OverallV = avgOf(top5RowsV.map(x => x.avgOverlap));
 const top5TableRowsV = [...top5RowsV].sort((a, b) => b.avgOverlap - a.avgOverlap)
-  .map(x => `<tr><th>${x.a.name} – ${x.b.name}</th><td>${x.family ? '예' : '아니오'}</td><td>${x.avgOverlap.toFixed(2)}개</td><td>${x.identical}곳</td></tr>`);
+  .map(x => `<tr><th scope="row">${x.a.name} – ${x.b.name}</th><td>${x.family ? '예' : '아니오'}</td><td>${x.avgOverlap.toFixed(2)}개</td><td>${x.identical}곳</td></tr>`);
 
 // 순위 지속성: 지난주 구간별 분모(카테고리 수 × 구간 폭)와 잔류 수를 재계산한다.
 const persistRowsV = [[1, 1], [2, 3], [4, 5], [6, 10], [11, 15], [16, 20]].map(([lo, hi]) => {
   const observed = ALL.filter(x => x.row.prevRank != null && x.row.prevRank >= lo && x.row.prevRank <= hi);
   const denom = DATA.categories.length * (hi - lo + 1);
   const label = lo === hi ? `지난주 ${lo}위` : `지난주 ${lo}~${hi}위`;
-  return `<tr><th>${label}</th><td>${denom}개</td><td>${observed.length}개 (${Math.round(observed.length / denom * 100)}%)</td><td>${avgOf(observed.map(x => x.row.rank)).toFixed(1)}위</td><td>${observed.filter(x => x.row.rank >= lo && x.row.rank <= hi).length}개</td></tr>`;
+  return `<tr><th scope="row">${label}</th><td>${denom}개</td><td>${observed.length}개 (${Math.round(observed.length / denom * 100)}%)</td><td>${avgOf(observed.map(x => x.row.rank)).toFixed(1)}위</td><td>${observed.filter(x => x.row.rank >= lo && x.row.rank <= hi).length}개</td></tr>`;
 });
 const top1KeptV = ALL.filter(x => x.row.prevRank === 1 && x.row.rank === 1).length;
 
@@ -531,7 +531,7 @@ const citeRowsV = MODELS.map((model, i) => {
     if (!a) continue;
     asked += a.asked; cited += a.cited; if (a.cited === 0) zeroCats++;
   }
-  return `<tr><th>${model.name}</th><td>${cited.toLocaleString()}/${asked.toLocaleString()}</td><td>${Math.round(cited / asked * 100)}%</td><td>${zeroCats}개</td></tr>`;
+  return `<tr><th scope="row">${model.name}</th><td>${cited.toLocaleString()}/${asked.toLocaleString()}</td><td>${Math.round(cited / asked * 100)}%</td><td>${zeroCats}개</td></tr>`;
 });
 const catCiteV = DATA.categories.map(cat => {
   const answers = cat.citations?.answers || [];
@@ -570,7 +570,7 @@ const rMC = corrOf(demeanedV(x => x.m.mean), demeanedV(x => x.m.consensus));
 const partialV = (rSC - rSM * rMC) / Math.sqrt((1 - rSM ** 2) * (1 - rMC ** 2));
 const consBandRowsV = [[0, 19], [20, 39], [40, 59], [60, 79], [80, 100]].map(([lo, hi]) => {
   const g = ALL.filter(x => x.m.consensus >= lo && x.m.consensus <= hi);
-  return `<tr><th>${lo}~${hi}</th><td>${g.length}개</td><td>${avgOf(g.map(x => x.row.rank)).toFixed(1)}위</td><td>${(avgOf(g.map(x => x.m.mean)) * 100).toFixed(1)}%</td></tr>`;
+  return `<tr><th scope="row">${lo}~${hi}</th><td>${g.length}개</td><td>${avgOf(g.map(x => x.row.rank)).toFixed(1)}위</td><td>${(avgOf(g.map(x => x.m.mean)) * 100).toFixed(1)}%</td></tr>`;
 });
 
 
@@ -614,11 +614,11 @@ const supRootRowsV = [...new Set(DATA.categories.map(c => c.rootName))].map(rn =
   return { rn, cats: DATA.categories.filter(c => c.rootName === rn).length,
     sup: avgOf(items.map(x => x.m.support)), rel: avgOf(items.map(x => relSupV.get(x))) };
 }).sort((a, b) => a.sup - b.sup)
-  .map(r => `<tr><th>${escHtml(r.rn)}</th><td>${r.cats}개</td><td>${r.sup.toFixed(2)}/6</td><td>${r.rel.toFixed(2)}/6</td></tr>`);
+  .map(r => `<tr><th scope="row">${escHtml(r.rn)}</th><td>${r.cats}개</td><td>${r.sup.toFixed(2)}/6</td><td>${r.rel.toFixed(2)}/6</td></tr>`);
 
 
 // 가중치 역설: 단독 최고/최저 AI 수와 가중 재정렬을 원시 rates에서 재계산한다.
-const weightRowsV = MODELS.map((model, i) => `<tr><th>${model.name}</th><td>${model.weight}</td><td>${(avgOf(ALL.map(x => x.m.rates[i])) * 100).toFixed(1)}%</td><td>${ALL.filter(x => x.m.rates[i] === Math.max(...x.m.rates) && x.m.rates.filter(r => r === x.m.rates[i]).length === 1).length}개</td><td>${ALL.filter(x => x.m.rates[i] === Math.min(...x.m.rates) && x.m.rates.filter(r => r === x.m.rates[i]).length === 1).length}개</td></tr>`);
+const weightRowsV = MODELS.map((model, i) => `<tr><th scope="row">${model.name}</th><td>${model.weight}</td><td>${(avgOf(ALL.map(x => x.m.rates[i])) * 100).toFixed(1)}%</td><td>${ALL.filter(x => x.m.rates[i] === Math.max(...x.m.rates) && x.m.rates.filter(r => r === x.m.rates[i]).length === 1).length}개</td><td>${ALL.filter(x => x.m.rates[i] === Math.min(...x.m.rates) && x.m.rates.filter(r => r === x.m.rates[i]).length === 1).length}개</td></tr>`);
 let wTopMeanV = 0, wTopOffV = 0, wGap5V = 0; const wGapsV = [];
 for (const cat of DATA.categories) {
   const items = ALL.filter(x => x.cat.key === cat.key);
@@ -641,14 +641,14 @@ const listLenRowsV = MODELS.map((model, i) => {
   });
   return { model, mean: avgOf(perCat), median: medianUp(perCat) };
 }).sort((a, b) => b.mean - a.mean);
-const listLenTableV = listLenRowsV.map(x => `<tr><th>${x.model.name}</th><td>${x.mean.toFixed(2)}개</td><td>${x.median.toFixed(2)}개</td></tr>`);
+const listLenTableV = listLenRowsV.map(x => `<tr><th scope="row">${x.model.name}</th><td>${x.mean.toFixed(2)}개</td><td>${x.median.toFixed(2)}개</td></tr>`);
 
 
 // 숨은 합의 후보: 순위·합의도 조건을 원시 재계산값으로 다시 세어 표와 대조한다.
 const hiddenV = ALL.filter(x => x.row.rank >= 11 && x.m.consensus >= 80)
   .sort((a, b) => b.m.consensus - a.m.consensus || b.m.support - a.m.support || a.row.rank - b.row.rank);
 const topLowV = ALL.filter(x => x.row.rank <= 3 && x.m.consensus < 30);
-const hiddenRowsV = hiddenV.slice(0, 10).map(x => `<tr><th><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${escHtml(x.row.name)}</a></th><td><a href="c/${x.cat.key}/">${escHtml(x.cat.name)}</a></td><td>${x.row.rank}위</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td></tr>`);
+const hiddenRowsV = hiddenV.slice(0, 10).map(x => `<tr><th scope="row"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${escHtml(x.row.name)}</a></th><td><a href="c/${x.cat.key}/">${escHtml(x.cat.name)}</a></td><td>${x.row.rank}위</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td></tr>`);
 
 
 // 지지-안정성: 지지 단계별 순위 변동을 prevRank 원시값에서 재계산한다.
@@ -658,7 +658,7 @@ const supportMoveRowsV = [0, 1, 2, 3, 4, 5, 6].map(k => {
     big: g.length ? g.filter(x => Math.abs(x.row.prevRank - x.row.rank) >= 3).length / g.length : 0,
     cons: avgOf(g.map(x => x.m.consensus)) };
 });
-const supportMoveTableV = supportMoveRowsV.map(r => `<tr><th>${r.k}/6</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${Math.round(r.big * 100)}%</td><td>${r.cons.toFixed(1)}</td></tr>`);
+const supportMoveTableV = supportMoveRowsV.map(r => `<tr><th scope="row">${r.k}/6</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${Math.round(r.big * 100)}%</td><td>${r.cons.toFixed(1)}</td></tr>`);
 
 
 // 가족 내 갈림: 같은 제공자 쌍의 언급률 차이를 원시 rates에서 재계산한다.
@@ -674,7 +674,7 @@ const nonFamilyGapsV = [];
 for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++)
   if (MODELS[i].provider !== MODELS[j].provider)
     for (const x of ALL) nonFamilyGapsV.push(Math.abs(x.m.rates[i] - x.m.rates[j]));
-const familyGapTableV = familyGapRowsV.map(r => `<tr><th>${r.a.name} – ${r.b.name}</th><td>${(r.mean * 100).toFixed(1)}%p</td><td>${(r.median * 100).toFixed(1)}%p</td><td>${r.over30}개</td><td>${r.over50}개</td></tr>`);
+const familyGapTableV = familyGapRowsV.map(r => `<tr><th scope="row">${r.a.name} – ${r.b.name}</th><td>${(r.mean * 100).toFixed(1)}%p</td><td>${(r.median * 100).toFixed(1)}%p</td><td>${r.over30}개</td><td>${r.over50}개</td></tr>`);
 
 
 // 점수 집중도: 카테고리별 1~5위 점수·언급 비중을 원시 score/totalM에서 재계산한다.
@@ -687,13 +687,13 @@ const scoreConcRowsV = DATA.categories.map(cat => {
     mentionTop5: mentionTotal ? items.slice(0, 5).reduce((a, x) => a + x.m.totalM, 0) / mentionTotal : 0 };
 });
 const scoreConcTopV = [...scoreConcRowsV].sort((a, b) => (b.scoreTop5 - b.mentionTop5) - (a.scoreTop5 - a.mentionTop5)).slice(0, 5);
-const scoreConcTableV = scoreConcTopV.map(r => `<tr><th><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${pct(r.scoreTop5)}</td><td>${pct(r.mentionTop5)}</td><td>+${((r.scoreTop5 - r.mentionTop5) * 100).toFixed(1)}%p</td></tr>`);
+const scoreConcTableV = scoreConcTopV.map(r => `<tr><th scope="row"><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${pct(r.scoreTop5)}</td><td>${pct(r.mentionTop5)}</td><td>+${((r.scoreTop5 - r.mentionTop5) * 100).toFixed(1)}%p</td></tr>`);
 
 // 언급 격차: 최고−최저 언급률 절대 차이 분포를 원시 rates에서 재계산한다.
 const gapRowsV = ALL.map(x => ({ x, gap: Math.max(...x.m.rates) - Math.min(...x.m.rates) }));
 const gapBandsV = [[0, 0.05, '5%p 미만'], [0.05, 0.10, '5~10%p'], [0.10, 0.20, '10~20%p'], [0.20, 0.35, '20~35%p'], [0.35, 1.01, '35%p 이상']]
   .map(([lo, hi, label]) => { const g = gapRowsV.filter(r => r.gap >= lo && r.gap < hi);
-    return `<tr><th>${label}</th><td>${g.length.toLocaleString()}개</td><td>${avgOf(g.map(r => r.x.m.consensus)).toFixed(1)}</td></tr>`; });
+    return `<tr><th scope="row">${label}</th><td>${g.length.toLocaleString()}개</td><td>${avgOf(g.map(r => r.x.m.consensus)).toFixed(1)}</td></tr>`; });
 const gapTopV = [...gapRowsV].sort((a, b) => b.gap - a.gap).slice(0, 5);
 
 // 카테고리 양극화: 카테고리별 합의도 평균·표준편차·80+/0 개수를 재계산한다.
@@ -827,7 +827,7 @@ const singleTrustRowsV = MODELS.map((model, i) => {
 
 for (const [label, needle] of [
   ...singleTrustRowsV.map(r => [`한 AI만 믿으면 표 ${r.model.name} 행`,
-    `<tr><th>${r.model.name}</th><td>${r.meanRank.toFixed(1)}위</td><td>${r.medianRank}위</td><td>${r.outside5}/${DATA.categories.length}곳</td><td>${r.cons.toFixed(1)}</td><td>${r.sup.toFixed(2)}/6</td></tr>`]),
+    `<tr><th scope="row">${r.model.name}</th><td>${r.meanRank.toFixed(1)}위</td><td>${r.medianRank}위</td><td>${r.outside5}/${DATA.categories.length}곳</td><td>${r.cons.toFixed(1)}</td><td>${r.sup.toFixed(2)}/6</td></tr>`]),
   ['인용 집중도 상관·절반 비교', `집중도와 카테고리 평균 합의도의 상관은 <strong>${citeConcCorrV.toFixed(2)}</strong>입니다. 집중도가 낮은 절반(카테고리 ${citeConcLowV.length}개)의 평균 합의도는 ${avgOf(citeConcLowV.map(r => r.cons)).toFixed(1)}, 높은 절반(${citeConcHighV.length}개)은 ${avgOf(citeConcHighV.map(r => r.cons)).toFixed(1)}로`],
   ...citeConcTopV.map(r => [`인용 집중도 상위 행 ${r.cat.name}`,
     `<td>${r.hhi.toFixed(3)}</td><td>${pct(r.topShare)}</td><td>${r.cons.toFixed(1)}</td>`]),
@@ -839,7 +839,7 @@ for (const [label, needle] of [
   ...paretoWidestV.front.map(x => [`파레토 최광 카테고리 행 ${x.row.name}`,
     `<td>${x.row.rank}위</td><td>${pct(x.m.mean)}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td>`]),
   ['버팀 5분위 양끝', `하위 20%(버팀 ${robustQuintilesV[0].lo}~${robustQuintilesV[0].hi})는 평균 <strong>${robustQuintilesV[0].move.toFixed(2)}계단</strong> 움직였고 3계단 이상 변동이 ${pct(robustQuintilesV[0].big)}였지만, 상위 20%(버팀 ${robustQuintilesV[4].lo}~${robustQuintilesV[4].hi})는 평균 <strong>${robustQuintilesV[4].move.toFixed(2)}계단</strong>, 3계단 이상은 ${pct(robustQuintilesV[4].big)}뿐이었습니다`],
-  ...robustQuintilesV.map(r => [`버팀 5분위 표 ${r.q + 1}행`, `<tr><th>${r.q === 0 ? '하위 20%' : r.q === 4 ? '상위 20%' : `중간 ${r.q + 1}/5`} (버팀 ${r.lo}~${r.hi})</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${pct(r.big)}</td></tr>`]),
+  ...robustQuintilesV.map(r => [`버팀 5분위 표 ${r.q + 1}행`, `<tr><th scope="row">${r.q === 0 ? '하위 20%' : r.q === 4 ? '상위 20%' : `중간 ${r.q + 1}/5`} (버팀 ${r.lo}~${r.hi})</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${pct(r.big)}</td></tr>`]),
   ...[['safe', '안전 후보', ALL.filter(x => x.m.support >= 5 && x.m.fragility <= 10 && x.m.consensus >= 50).length],
     ['hidden', '숨은 합의', ALL.filter(x => x.row.rank >= 11 && x.m.consensus >= 80).length],
     ['risk', '흔들릴 위험', ALL.filter(x => x.m.fragility >= 40).length]]
@@ -937,24 +937,24 @@ for (const [label, needle] of [
   ...gapBandsV.map((row, i) => [`언급 격차 구간 표 ${i + 1}행`, row]),
   ['언급 격차 최대 사례', `격차가 가장 큰 사례: ${gapTopV.map(r => `${escHtml(r.x.row.name)}(${escHtml(r.x.cat.name)}, ${(r.gap * 100).toFixed(0)}%p)`).join(' · ')}`],
   ['양극화 중앙값·공존 카테고리', `표준편차의 중앙값은 <strong>${medianUp(polarRowsV.map(r => r.sd)).toFixed(1)}</strong>입니다. 카테고리 ${DATA.categories.length}곳 중 <strong>${polarRowsV.filter(r => r.high > 0 && r.zero > 0).length}곳</strong>은`],
-  ...polarTopV.map((r, i) => [`양극화 표 ${i + 1}행`, `<tr><th><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${r.mean.toFixed(1)}</td><td>${r.sd.toFixed(1)}</td><td>${r.high}개</td><td>${r.zero}개</td></tr>`]),
+  ...polarTopV.map((r, i) => [`양극화 표 ${i + 1}행`, `<tr><th scope="row"><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${r.mean.toFixed(1)}</td><td>${r.sd.toFixed(1)}</td><td>${r.high}개</td><td>${r.zero}개</td></tr>`]),
   ['양극화 최소 카테고리', `가장 고른 카테고리는 ${polarLowV.map(r => `${escHtml(r.cat.name)}(표준편차 ${r.sd.toFixed(1)})`).join(' · ')}입니다`],
   ['지니계수 중앙값·극단', `카테고리 중앙값은 <strong>${medianUp(giniRowsV.map(r => r.gini)).toFixed(2)}</strong>입니다. 가장 몰린 <a href="c/${giniTopV[0].cat.key}/">${escHtml(giniTopV[0].cat.name)}</a>은 <strong>${giniTopV[0].gini.toFixed(2)}</strong>, 가장 고른 <a href="c/${giniLowV.cat.key}/">${escHtml(giniLowV.cat.name)}</a>은 <strong>${giniLowV.gini.toFixed(2)}</strong>`],
   ['지니계수·합의도 상관', `지니계수와 평균 합의도의 상관은 ${corrOf(giniRowsV.map(r => r.gini), giniRowsV.map(r => r.cons)).toFixed(2)}로`],
-  ...giniTopV.map((r, i) => [`지니계수 표 ${i + 1}행`, `<tr><th><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${r.gini.toFixed(2)}</td><td>${r.cons.toFixed(1)}</td></tr>`]),
+  ...giniTopV.map((r, i) => [`지니계수 표 ${i + 1}행`, `<tr><th scope="row"><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${r.gini.toFixed(2)}</td><td>${r.cons.toFixed(1)}</td></tr>`]),
   ['이동 비대칭 상승·하락', `브랜드 ${moveSignedV.length.toLocaleString()}개 중 상승은 <strong>${moveUpV.length}개(평균 ${avgOf(moveUpV).toFixed(2)}계단)</strong>, 하락은 <strong>${moveDownV.length}개(평균 ${avgOf(moveDownV.map(m => -m)).toFixed(2)}계단)</strong>, 제자리는 ${moveSignedV.filter(m => m === 0).length}개입니다`],
   ['이동 비대칭 진입자', `그 빈자리를 채운 진입자는 ${ALL.filter(x => x.row.prevRank == null || x.row.prevRank > 20).length}개입니다`],
-  ['이동 비대칭 표 상승 행', `<tr><th>상승</th><td>${moveUpV.length}개</td><td>${avgOf(moveUpV).toFixed(2)}계단</td></tr>`],
-  ['이동 비대칭 표 하락 행', `<tr><th>하락</th><td>${moveDownV.length}개</td><td>${avgOf(moveDownV.map(m => -m)).toFixed(2)}계단</td></tr>`],
+  ['이동 비대칭 표 상승 행', `<tr><th scope="row">상승</th><td>${moveUpV.length}개</td><td>${avgOf(moveUpV).toFixed(2)}계단</td></tr>`],
+  ['이동 비대칭 표 하락 행', `<tr><th scope="row">하락</th><td>${moveDownV.length}개</td><td>${avgOf(moveDownV.map(m => -m)).toFixed(2)}계단</td></tr>`],
   ['인용 유형 단독 최다·포털', `<strong>${citeTypeRowsV[0].label}</strong> 유형이 ${citeTypeRowsV[0].n}개 중 ${citeTypeRowsV[0].single}개(<strong>${Math.round(citeTypeRowsV[0].single / citeTypeRowsV[0].n * 100)}%</strong>)로 가장 단독 인용이 잦고, 포털은 ${citeTypeRowsV.find(r => r.type === 'portal').n}개 중 ${citeTypeRowsV.find(r => r.type === 'portal').single}개(${Math.round(citeTypeRowsV.find(r => r.type === 'portal').single / citeTypeRowsV.find(r => r.type === 'portal').n * 100)}%)뿐입니다`],
-  ...citeTypeRowsV.map((r, i) => [`인용 유형 표 ${i + 1}행`, `<tr><th>${r.label}</th><td>${r.n}개</td><td>${r.single}개</td><td>${Math.round(r.single / r.n * 100)}%</td><td>${r.responses.toLocaleString()}회</td></tr>`]),
+  ...citeTypeRowsV.map((r, i) => [`인용 유형 표 ${i + 1}행`, `<tr><th scope="row">${r.label}</th><td>${r.n}개</td><td>${r.single}개</td><td>${Math.round(r.single / r.n * 100)}%</td><td>${r.responses.toLocaleString()}회</td></tr>`]),
   ['이름 길이 구간 비교', `4~6자 브랜드 ${nameLenRowsV[1].n}개의 평균 합의도는 ${nameLenRowsV[1].cons.toFixed(1)}인데, 11자 이상 브랜드 ${nameLenRowsV[3].n}개는 <strong>${nameLenRowsV[3].cons.toFixed(1)}</strong>입니다. 카테고리 평균을 빼도 11자 이상 구간은 <strong>편차 ${nameLenRowsV[3].dev.toFixed(1)}</strong>`],
-  ...nameLenRowsV.map((r, i) => [`이름 길이 표 ${i + 1}행`, `<tr><th>${r.label}</th><td>${r.n}개</td><td>${r.cons.toFixed(1)}</td><td>${r.dev >= 0 ? '+' : ''}${r.dev.toFixed(1)}</td></tr>`]),
+  ...nameLenRowsV.map((r, i) => [`이름 길이 표 ${i + 1}행`, `<tr><th scope="row">${r.label}</th><td>${r.n}개</td><td>${r.cons.toFixed(1)}</td><td>${r.dev >= 0 ? '+' : ''}${r.dev.toFixed(1)}</td></tr>`]),
   ['강한 추천 희소성', `어느 한 AI에서라도 언급률 50% 이상인 브랜드는 <strong>${ALL.filter(x => Math.max(...x.m.rates) >= 0.5).length}개(${Math.round(ALL.filter(x => Math.max(...x.m.rates) >= 0.5).length / ALL.length * 100)}%)</strong>, 여섯 AI 모두 50% 이상인 브랜드는 <strong>${strongAllV.length}개</strong>뿐입니다. 카테고리 1위 ${DATA.categories.length}개 중에서도 한 AI 이상이 절반 넘게 언급하는 경우는 ${ALL.filter(x => x.row.rank === 1 && Math.max(...x.m.rates) >= 0.5).length}개라`],
-  ...strongRowsV.map((r, i) => [`강한 추천 표 ${MODELS[i].name} 행`, `<tr><th>${r.model.name}</th><td>${r.n}개</td></tr>`]),
+  ...strongRowsV.map((r, i) => [`강한 추천 표 ${MODELS[i].name} 행`, `<tr><th scope="row">${r.model.name}</th><td>${r.n}개</td></tr>`]),
   ['강한 추천 전원 목록', `여섯 AI 모두 50% 이상인 브랜드: ${strongAllV.map(x => `${escHtml(x.row.name)}(${escHtml(x.cat.name)})`).join(' · ')}.`],
   ['지지·합의 괴리 양쪽', `지지 6/6인데 합의도 50 미만인 브랜드가 <strong>${supConsRowsV[0].g.length}개</strong>(전부 언급은 하지만 세기가 갈림), 지지 2곳 이하인데 합의도 80 이상인 브랜드가 <strong>${supConsRowsV[2].g.length}개</strong>(전부 드물게만 언급해 고르게 낮음, 평균 언급률 ${pct(supConsRowsV[2].meanRate)}) 있습니다`],
-  ...supConsRowsV.map((r, i) => [`지지·합의 괴리 표 ${i + 1}행`, `<tr><th>${r.label}</th><td>${r.g.length}개</td><td>${pct(r.meanRate)}</td></tr>`]),
+  ...supConsRowsV.map((r, i) => [`지지·합의 괴리 표 ${i + 1}행`, `<tr><th scope="row">${r.label}</th><td>${r.g.length}개</td><td>${pct(r.meanRate)}</td></tr>`]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
@@ -1200,6 +1200,37 @@ for (const [label, needle] of [
     if (!indexHTML.includes('href="data/manifest.json"'))
       mismatches.push('루트 본문에 매니페스트 링크 없음');
   }
+}
+
+// ── 3h) 접근성 감사: scope 없는 th·중복 id·제목 단계 건너뜀·alt 없는 img ──
+{
+  const audit = (label, html) => {
+    checks++;
+    const bareTh = (html.match(/<th>/g) || []).length;
+    if (bareTh) mismatches.push(`${label}: scope 없는 th ${bareTh}개`);
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+    checks++;
+    if (new Set(ids).size !== ids.length)
+      mismatches.push(`${label}: 중복 id ${ids.length - new Set(ids).size}개`);
+    const heads = [...html.matchAll(/<h([1-6])[\s>]/g)].map(m => Number(m[1]));
+    checks++;
+    if (heads.filter(h => h === 1).length !== 1)
+      mismatches.push(`${label}: h1이 ${heads.filter(h => h === 1).length}개`);
+    checks++;
+    const skips = heads.filter((h, i) => i > 0 && h > heads[i - 1] + 1).length;
+    if (skips) mismatches.push(`${label}: 제목 단계 건너뜀 ${skips}곳`);
+    checks++;
+    const noAlt = [...html.matchAll(/<img(?![^>]*\salt=)[^>]*>/g)].length;
+    if (noAlt) mismatches.push(`${label}: alt 없는 img ${noAlt}개`);
+  };
+  audit('루트 index.html', indexHTML);
+  audit('영어 en/index.html', readFileSync(join(root, 'en/index.html'), 'utf8'));
+  for (const cat of DATA.categories)
+    audit(`c/${cat.key}`, readFileSync(join(root, 'c', cat.key, 'index.html'), 'utf8'));
+  // 브랜드 1,440페이지는 th scope만 전수 (id·제목은 같은 템플릿이라 표본으로 충분하지 않아 함께 본다)
+  for (const item of ALL)
+    audit(`b/${item.cat.key}/${item.row.slug}`,
+      readFileSync(join(root, 'b', item.cat.key, item.row.slug, 'index.html'), 'utf8'));
 }
 
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────

@@ -28,7 +28,7 @@
 <meta name="twitter:image" content="https://hansungwon3820.github.io/genrank-bias-meter/og.png">
 <meta name="twitter:image:alt" content="AI 추천 편향 계기판 — 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개, 카테고리 72개·브랜드 1,440개">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1a15'/%3E%3Cpath d='M10 44 A24 24 0 0 1 54 44' fill='none' stroke='%23f7f3ea' stroke-width='7'/%3E%3Cline x1='32' y1='44' x2='44' y2='28' stroke='%23c47b12' stroke-width='6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=6d688e05">
+<link rel="stylesheet" href="style.css?v=ac333912">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-512.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AI 추천 편향 계기판","url":"https://hansungwon3820.github.io/genrank-bias-meter/","applicationCategory":"UtilitiesApplication","description":"AI가 추천한 브랜드, 사기 전에 10초 검사. ChatGPT·Claude·Gemini·네이버 AI 등 여섯 AI의 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 72개·브랜드 1,440개, 평균 합의도 40, 한 AI만 미는 브랜드 18개.","inLanguage":"ko","image":"https://hansungwon3820.github.io/genrank-bias-meter/og.png","isAccessibleForFree":true,"dateModified":"2026-12-22T22:11:51.696Z","creator":{"@type":"Person","name":"한승원"},"keywords":"AI 추천, 브랜드 추천, 합의도, 편향도, ChatGPT, Claude, Gemini, 네이버 AI, GenRank","featureList":["구매 전 검증 영수증","AI 답변 붙여넣기 검사(답변 속 브랜드 일괄 판정, 브라우저 내 처리)","내 AI 프로필(쓰는 AI별 교차 확인율·독주·킹메이커 개인 카드)","순위권 밖 브랜드 교차검증 질문 생성기(다른 AI에 붙여넣을 중립 질문)","브랜드 1440개 개별 착지 페이지","한 AI를 빼는 반사실 검사","AI별 교차 확인율","AI별 독주·킹메이커 지수(한 AI 제외 재정렬)","합의도 0의 함정·절사 합의도·표본 해상도 분석","출처 한 우물 지수","순위 흔들림 검증","독립 목소리 검사(네 가족·실효 AI 수)","1위 착시 분석","같은 브랜드 다른 판정","동반자 그늘 지수","AI 제외 시뮬레이터","증거 등급","합의 보정 재순위","통계적 동률 그룹","공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)","전체 1440개 브랜드 히트맵 조망","전체 브랜드 탐색기(분야·판정·지지 필터와 정렬)","원본 mentions/trials 병기·재현 검증"]}</script>
@@ -239,7 +239,7 @@
 <p class="hint">아래 히트맵은 72개 카테고리(행, 평균 합의도 높은 순) × 공식 순위 1~20위(열) 전체 1440개 브랜드입니다. 칸 숫자는 합의도, 색이 초록일수록 여섯 AI가 고르게, 빨갈수록 갈립니다. 칸을 누르면 그 브랜드 영수증으로 갑니다. 행 정렬 버튼으로 합의가 낮은 카테고리부터, 또는 분야·이름 순으로 다시 줄 세울 수 있습니다.</p>
 <div class="heat-filters" role="group" aria-label="히트맵 행 정렬"><span class="hint">행 정렬</span><button type="button" class="alt-btn heat-sort" data-heat-sort="avg-desc" aria-pressed="true">합의 높은 순</button><button type="button" class="alt-btn heat-sort" data-heat-sort="avg-asc" aria-pressed="false">합의 낮은 순</button><button type="button" class="alt-btn heat-sort" data-heat-sort="root-name" aria-pressed="false">분야·이름 순</button><span class="hint" id="heatSortStatus" role="status"></span></div>
 <div class="heat-filters" role="group" aria-label="히트맵 판정 필터"><button type="button" class="alt-btn heat-filter" data-heat-filter="전체" aria-pressed="true">전체 1440</button><button type="button" class="alt-btn heat-filter" data-heat-filter="의견 갈림" aria-pressed="false">의견 갈림 899</button><button type="button" class="alt-btn heat-filter" data-heat-filter="대체로 합의" aria-pressed="false">대체로 합의 374</button><button type="button" class="alt-btn heat-filter" data-heat-filter="여섯 AI 합의" aria-pressed="false">여섯 AI 합의 107</button><button type="button" class="alt-btn heat-filter" data-heat-filter="한 AI만 밉니다" aria-pressed="false">한 AI만 밉니다 60</button><span class="hint" id="heatFilterStatus" role="status"></span></div>
-<div class="table-scroll" tabindex="0" role="region" aria-label="전체 브랜드 합의도 히트맵 (좌우 스크롤 가능)"><table class="corr heatmap"><tr><th>카테고리 (평균)</th><th>1위</th><th>2위</th><th>3위</th><th>4위</th><th>5위</th><th>6위</th><th>7위</th><th>8위</th><th>9위</th><th>10위</th><th>11위</th><th>12위</th><th>13위</th><th>14위</th><th>15위</th><th>16위</th><th>17위</th><th>18위</th><th>19위</th><th>20위</th></tr><tr data-heat-cat="software-entertainment" data-avg-consensus="78" data-root="소프트웨어 및 디지털 제품" data-name="엔터테인먼트 및 미디어 앱"><th scope="row"><a href="c/software-entertainment/">엔터테인먼트 및 미디어 앱</a> <span class="cat-avg">78</span></th><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EB%84%B7%ED%94%8C%EB%A6%AD%EC%8A%A4&cat=software-entertainment#checker" title="넷플릭스 (엔터테인먼트 및 미디어 앱 1위) 합의도 92 · 지지 6/6 · 원본 154/624" aria-label="넷플릭스 합의도 92 검사하기">92</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=Spotify&cat=software-entertainment#checker" title="Spotify (엔터테인먼트 및 미디어 앱 2위) 합의도 86 · 지지 6/6 · 원본 144/624" aria-label="Spotify 합의도 86 검사하기">86</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=TVING&cat=software-entertainment#checker" title="TVING (엔터테인먼트 및 미디어 앱 3위) 합의도 68 · 지지 6/6 · 원본 141/624" aria-label="TVING 합의도 68 검사하기">68</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=YouTube%20Music&cat=software-entertainment#checker" title="YouTube Music (엔터테인먼트 및 미디어 앱 4위) 합의도 80 · 지지 6/6 · 원본 140/624" aria-label="YouTube Music 합의도 80 검사하기">80</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EC%B9%B4%EC%B9%B4%EC%98%A4%ED%8E%98%EC%9D%B4%EC%A7%80&cat=software-entertainment#checker" title="카카오페이지 (엔터테인먼트 및 미디어 앱 5위) 합의도 83 · 지지 6/6 · 원본 141/624" aria-label="카카오페이지 합의도 83 검사하기">83</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EB%84%A4%EC%9D%B4%EB%B2%84%EC%9B%B9%ED%88%B0&cat=software-entertainment#checker" title="네이버웹툰 (엔터테인먼트 및 미디어 앱 6위) 합의도 94 · 지지 6/6 · 원본 96/624" aria-label="네이버웹툰 합의도 94 검사하기">94</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EC%BF%A0%ED%8C%A1%ED%94%8C%EB%A0%88%EC%9D%B4&cat=software-entertainment#checker" title="쿠팡플레이 (엔터테인먼트 및 미디어 앱 7위) 합의도 80 · 지지 6/6 · 원본 124/624" aria-label="쿠팡플레이 합의도 80 검사하기">80</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=Melon&cat=software-entertainment#checker" title="Melon (엔터테인먼트 및 미디어 앱 8위) 합의도 76 · 지지 6/6 · 원본 105/624" aria-label="Melon 합의도 76 검사하기">76</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EC%B9%98%EC%A7%80%EC%A7%81&cat=software-entertainment#checker" title="치지직 (엔터테인먼트 및 미디어 앱 9위) 합의도 87 · 지지 6/6 · 원본 88/624" aria-label="치지직 합의도 87 검사하기">87</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EB%A6%AC%EB%94%94&cat=software-entertainment#checker" title="리디 (엔터테인먼트 및 미디어 앱 10위) 합의도 86 · 지지 6/6 · 원본 116/624" aria-label="리디 합의도 86 검사하기">86</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=%EB%94%94%EC%A6%88%EB%8B%88%2B&cat=software-entertainment#checker" title="디즈니+ (엔터테인먼트 및 미디어 앱 11위) 합의도 63 · 지지 5/6 · 원본 97/624" aria-label="디즈니+ 합의도 63 검사하기">63</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EB%84%A4%EC%9D%B4%EB%B2%84%EC%8B%9C%EB%A6%AC%EC%A6%88&cat=software-entertainment#checker" title="네이버시리즈 (엔터테인먼트 및 미디어 앱 12위) 합의도 80 · 지지 6/6 · 원본 89/624" aria-label="네이버시리즈 합의도 80 검사하기">80</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=%EC%95%A0%ED%94%8C%EB%AE%A4%EC%A7%81&cat=software-entertainment#checker" title="애플뮤직 (엔터테인먼트 및 미디어 앱 13위) 합의도 62 · 지지 5/6 · 원본 83/624" aria-label="애플뮤직 합의도 62 검사하기">62</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=SOOP&cat=software-entertainment#checker" title="SOOP (엔터테인먼트 및 미디어 앱 14위) 합의도 77 · 지지 5/6 · 원본 83/624" aria-label="SOOP 합의도 77 검사하기">77</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EB%AC%B8%ED%94%BC%EC%95%84&cat=software-entertainment#checker" title="문피아 (엔터테인먼트 및 미디어 앱 15위) 합의도 96 · 지지 6/6 · 원본 69/624" aria-label="문피아 합의도 96 검사하기">96</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=Wavve&cat=software-entertainment#checker" title="Wavve (엔터테인먼트 및 미디어 앱 16위) 합의도 53 · 지지 4/6 · 원본 91/624" aria-label="Wavve 합의도 53 검사하기">53</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EC%B9%B4%EC%B9%B4%EC%98%A4%EC%9B%B9%ED%88%B0&cat=software-entertainment#checker" title="카카오웹툰 (엔터테인먼트 및 미디어 앱 17위) 합의도 77 · 지지 4/6 · 원본 76/624" aria-label="카카오웹툰 합의도 77 검사하기">77</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=YouTube&cat=software-entertainment#checker" title="YouTube (엔터테인먼트 및 미디어 앱 18위) 합의도 67 · 지지 4/6 · 원본 71/624" aria-label="YouTube 합의도 67 검사하기">67</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EB%A0%88%EC%A7%84%EC%BD%94%EB%AF%B9%EC%8A%A4&cat=software-entertainment#checker" title="레진코믹스 (엔터테인먼트 및 미디어 앱 19위) 합의도 77 · 지지 4/6 · 원본 75/624" aria-label="레진코믹스 합의도 77 검사하기">77</a></td><td data-verdict="의견 갈림" style="background:#2e7d4f"><a href="?brand=YouTube%20Live&cat=software-entertainment#checker" title="YouTube Live (엔터테인먼트 및 미디어 앱 20위) 합의도 84 · 지지 2/6 · 원본 54/624" aria-label="YouTube Live 합의도 84 검사하기">84</a></td></tr>
+<div class="table-scroll" tabindex="0" role="region" aria-label="전체 브랜드 합의도 히트맵 (좌우 스크롤 가능)"><table class="corr heatmap"><tr><th scope="col">카테고리 (평균)</th><th scope="col">1위</th><th scope="col">2위</th><th scope="col">3위</th><th scope="col">4위</th><th scope="col">5위</th><th scope="col">6위</th><th scope="col">7위</th><th scope="col">8위</th><th scope="col">9위</th><th scope="col">10위</th><th scope="col">11위</th><th scope="col">12위</th><th scope="col">13위</th><th scope="col">14위</th><th scope="col">15위</th><th scope="col">16위</th><th scope="col">17위</th><th scope="col">18위</th><th scope="col">19위</th><th scope="col">20위</th></tr><tr data-heat-cat="software-entertainment" data-avg-consensus="78" data-root="소프트웨어 및 디지털 제품" data-name="엔터테인먼트 및 미디어 앱"><th scope="row"><a href="c/software-entertainment/">엔터테인먼트 및 미디어 앱</a> <span class="cat-avg">78</span></th><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EB%84%B7%ED%94%8C%EB%A6%AD%EC%8A%A4&cat=software-entertainment#checker" title="넷플릭스 (엔터테인먼트 및 미디어 앱 1위) 합의도 92 · 지지 6/6 · 원본 154/624" aria-label="넷플릭스 합의도 92 검사하기">92</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=Spotify&cat=software-entertainment#checker" title="Spotify (엔터테인먼트 및 미디어 앱 2위) 합의도 86 · 지지 6/6 · 원본 144/624" aria-label="Spotify 합의도 86 검사하기">86</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=TVING&cat=software-entertainment#checker" title="TVING (엔터테인먼트 및 미디어 앱 3위) 합의도 68 · 지지 6/6 · 원본 141/624" aria-label="TVING 합의도 68 검사하기">68</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=YouTube%20Music&cat=software-entertainment#checker" title="YouTube Music (엔터테인먼트 및 미디어 앱 4위) 합의도 80 · 지지 6/6 · 원본 140/624" aria-label="YouTube Music 합의도 80 검사하기">80</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EC%B9%B4%EC%B9%B4%EC%98%A4%ED%8E%98%EC%9D%B4%EC%A7%80&cat=software-entertainment#checker" title="카카오페이지 (엔터테인먼트 및 미디어 앱 5위) 합의도 83 · 지지 6/6 · 원본 141/624" aria-label="카카오페이지 합의도 83 검사하기">83</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EB%84%A4%EC%9D%B4%EB%B2%84%EC%9B%B9%ED%88%B0&cat=software-entertainment#checker" title="네이버웹툰 (엔터테인먼트 및 미디어 앱 6위) 합의도 94 · 지지 6/6 · 원본 96/624" aria-label="네이버웹툰 합의도 94 검사하기">94</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EC%BF%A0%ED%8C%A1%ED%94%8C%EB%A0%88%EC%9D%B4&cat=software-entertainment#checker" title="쿠팡플레이 (엔터테인먼트 및 미디어 앱 7위) 합의도 80 · 지지 6/6 · 원본 124/624" aria-label="쿠팡플레이 합의도 80 검사하기">80</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=Melon&cat=software-entertainment#checker" title="Melon (엔터테인먼트 및 미디어 앱 8위) 합의도 76 · 지지 6/6 · 원본 105/624" aria-label="Melon 합의도 76 검사하기">76</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EC%B9%98%EC%A7%80%EC%A7%81&cat=software-entertainment#checker" title="치지직 (엔터테인먼트 및 미디어 앱 9위) 합의도 87 · 지지 6/6 · 원본 88/624" aria-label="치지직 합의도 87 검사하기">87</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EB%A6%AC%EB%94%94&cat=software-entertainment#checker" title="리디 (엔터테인먼트 및 미디어 앱 10위) 합의도 86 · 지지 6/6 · 원본 116/624" aria-label="리디 합의도 86 검사하기">86</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=%EB%94%94%EC%A6%88%EB%8B%88%2B&cat=software-entertainment#checker" title="디즈니+ (엔터테인먼트 및 미디어 앱 11위) 합의도 63 · 지지 5/6 · 원본 97/624" aria-label="디즈니+ 합의도 63 검사하기">63</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EB%84%A4%EC%9D%B4%EB%B2%84%EC%8B%9C%EB%A6%AC%EC%A6%88&cat=software-entertainment#checker" title="네이버시리즈 (엔터테인먼트 및 미디어 앱 12위) 합의도 80 · 지지 6/6 · 원본 89/624" aria-label="네이버시리즈 합의도 80 검사하기">80</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=%EC%95%A0%ED%94%8C%EB%AE%A4%EC%A7%81&cat=software-entertainment#checker" title="애플뮤직 (엔터테인먼트 및 미디어 앱 13위) 합의도 62 · 지지 5/6 · 원본 83/624" aria-label="애플뮤직 합의도 62 검사하기">62</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=SOOP&cat=software-entertainment#checker" title="SOOP (엔터테인먼트 및 미디어 앱 14위) 합의도 77 · 지지 5/6 · 원본 83/624" aria-label="SOOP 합의도 77 검사하기">77</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EB%AC%B8%ED%94%BC%EC%95%84&cat=software-entertainment#checker" title="문피아 (엔터테인먼트 및 미디어 앱 15위) 합의도 96 · 지지 6/6 · 원본 69/624" aria-label="문피아 합의도 96 검사하기">96</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=Wavve&cat=software-entertainment#checker" title="Wavve (엔터테인먼트 및 미디어 앱 16위) 합의도 53 · 지지 4/6 · 원본 91/624" aria-label="Wavve 합의도 53 검사하기">53</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EC%B9%B4%EC%B9%B4%EC%98%A4%EC%9B%B9%ED%88%B0&cat=software-entertainment#checker" title="카카오웹툰 (엔터테인먼트 및 미디어 앱 17위) 합의도 77 · 지지 4/6 · 원본 76/624" aria-label="카카오웹툰 합의도 77 검사하기">77</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=YouTube&cat=software-entertainment#checker" title="YouTube (엔터테인먼트 및 미디어 앱 18위) 합의도 67 · 지지 4/6 · 원본 71/624" aria-label="YouTube 합의도 67 검사하기">67</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EB%A0%88%EC%A7%84%EC%BD%94%EB%AF%B9%EC%8A%A4&cat=software-entertainment#checker" title="레진코믹스 (엔터테인먼트 및 미디어 앱 19위) 합의도 77 · 지지 4/6 · 원본 75/624" aria-label="레진코믹스 합의도 77 검사하기">77</a></td><td data-verdict="의견 갈림" style="background:#2e7d4f"><a href="?brand=YouTube%20Live&cat=software-entertainment#checker" title="YouTube Live (엔터테인먼트 및 미디어 앱 20위) 합의도 84 · 지지 2/6 · 원본 54/624" aria-label="YouTube Live 합의도 84 검사하기">84</a></td></tr>
 <tr data-heat-cat="software-ai" data-avg-consensus="70" data-root="소프트웨어 및 디지털 제품" data-name="AI 및 자동화"><th scope="row"><a href="c/software-ai/">AI 및 자동화</a> <span class="cat-avg">70</span></th><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=ChatGPT&cat=software-ai#checker" title="ChatGPT (AI 및 자동화 1위) 합의도 88 · 지지 6/6 · 원본 308/888" aria-label="ChatGPT 합의도 88 검사하기">88</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=Claude&cat=software-ai#checker" title="Claude (AI 및 자동화 2위) 합의도 68 · 지지 6/6 · 원본 234/888" aria-label="Claude 합의도 68 검사하기">68</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=Google%20Gemini&cat=software-ai#checker" title="Google Gemini (AI 및 자동화 3위) 합의도 85 · 지지 6/6 · 원본 215/888" aria-label="Google Gemini 합의도 85 검사하기">85</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=Perplexity%20AI&cat=software-ai#checker" title="Perplexity AI (AI 및 자동화 4위) 합의도 72 · 지지 5/6 · 원본 133/888" aria-label="Perplexity AI 합의도 72 검사하기">72</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=ClovaNote&cat=software-ai#checker" title="ClovaNote (AI 및 자동화 5위) 합의도 60 · 지지 4/6 · 원본 97/888" aria-label="ClovaNote 합의도 60 검사하기">60</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Adobe%20Firefly&cat=software-ai#checker" title="Adobe Firefly (AI 및 자동화 6위) 합의도 78 · 지지 0/6 · 원본 75/888" aria-label="Adobe Firefly 합의도 78 검사하기">78</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Fathom%20AI%20Notetaker&cat=software-ai#checker" title="Fathom AI Notetaker (AI 및 자동화 7위) 합의도 61 · 지지 1/6 · 원본 63/888" aria-label="Fathom AI Notetaker 합의도 61 검사하기">61</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EC%BA%A1%EC%BB%B7&cat=software-ai#checker" title="캡컷 (AI 및 자동화 8위) 합의도 67 · 지지 0/6 · 원본 58/888" aria-label="캡컷 합의도 67 검사하기">67</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Cursor&cat=software-ai#checker" title="Cursor (AI 및 자동화 9위) 합의도 63 · 지지 0/6 · 원본 59/888" aria-label="Cursor 합의도 63 검사하기">63</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Fireflies.ai&cat=software-ai#checker" title="Fireflies.ai (AI 및 자동화 10위) 합의도 64 · 지지 1/6 · 원본 57/888" aria-label="Fireflies.ai 합의도 64 검사하기">64</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Zapier&cat=software-ai#checker" title="Zapier (AI 및 자동화 11위) 합의도 75 · 지지 0/6 · 원본 48/888" aria-label="Zapier 합의도 75 검사하기">75</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Midjourney&cat=software-ai#checker" title="Midjourney (AI 및 자동화 12위) 합의도 74 · 지지 0/6 · 원본 55/888" aria-label="Midjourney 합의도 74 검사하기">74</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%ED%97%A4%EC%9D%B4%EC%A0%A0&cat=software-ai#checker" title="헤이젠 (AI 및 자동화 13위) 합의도 60 · 지지 0/6 · 원본 59/888" aria-label="헤이젠 합의도 60 검사하기">60</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=GitHub%20Copilot&cat=software-ai#checker" title="GitHub Copilot (AI 및 자동화 14위) 합의도 78 · 지지 0/6 · 원본 56/888" aria-label="GitHub Copilot 합의도 78 검사하기">78</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=%EC%BA%94%EB%B0%94%20(Canva)&cat=software-ai#checker" title="캔바 (Canva) (AI 및 자동화 15위) 합의도 53 · 지지 0/6 · 원본 62/888" aria-label="캔바 (Canva) 합의도 53 검사하기">53</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Make&cat=software-ai#checker" title="Make (AI 및 자동화 16위) 합의도 71 · 지지 0/6 · 원본 46/888" aria-label="Make 합의도 71 검사하기">71</a></td><td data-verdict="의견 갈림" style="background:#2e7d4f"><a href="?brand=%EB%8B%A4%EA%B8%80%EB%A1%9C&cat=software-ai#checker" title="다글로 (AI 및 자동화 17위) 합의도 80 · 지지 0/6 · 원본 47/888" aria-label="다글로 합의도 80 검사하기">80</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=Microsoft%20Power%20Automate&cat=software-ai#checker" title="Microsoft Power Automate (AI 및 자동화 18위) 합의도 50 · 지지 0/6 · 원본 49/888" aria-label="Microsoft Power Automate 합의도 50 검사하기">50</a></td><td data-verdict="의견 갈림" style="background:#2e7d4f"><a href="?brand=Claude%20Code&cat=software-ai#checker" title="Claude Code (AI 및 자동화 19위) 합의도 82 · 지지 0/6 · 원본 48/888" aria-label="Claude Code 합의도 82 검사하기">82</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=n8n&cat=software-ai#checker" title="n8n (AI 및 자동화 20위) 합의도 75 · 지지 0/6 · 원본 49/888" aria-label="n8n 합의도 75 검사하기">75</a></td></tr>
 <tr data-heat-cat="content-music" data-avg-consensus="68" data-root="인물" data-name="음악 아티스트"><th scope="row"><a href="c/content-music/">음악 아티스트</a> <span class="cat-avg">68</span></th><td data-verdict="대체로 합의" style="background:#2e7d4f"><a href="?brand=%EB%B0%A9%ED%83%84%EC%86%8C%EB%85%84%EB%8B%A8&cat=content-music#checker" title="방탄소년단 (음악 아티스트 1위) 합의도 81 · 지지 5/6 · 원본 170/1464" aria-label="방탄소년단 합의도 81 검사하기">81</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EC%9E%84%EC%98%81%EC%9B%85&cat=content-music#checker" title="임영웅 (음악 아티스트 2위) 합의도 61 · 지지 1/6 · 원본 110/1464" aria-label="임영웅 합의도 61 검사하기">61</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Bad%20Bunny&cat=content-music#checker" title="Bad Bunny (음악 아티스트 3위) 합의도 79 · 지지 0/6 · 원본 84/1464" aria-label="Bad Bunny 합의도 79 검사하기">79</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Taylor%20Swift&cat=content-music#checker" title="Taylor Swift (음악 아티스트 4위) 합의도 74 · 지지 0/6 · 원본 92/1464" aria-label="Taylor Swift 합의도 74 검사하기">74</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EB%B8%94%EB%9E%99%ED%95%91%ED%81%AC&cat=content-music#checker" title="블랙핑크 (음악 아티스트 5위) 합의도 69 · 지지 0/6 · 원본 101/1464" aria-label="블랙핑크 합의도 69 검사하기">69</a></td><td data-verdict="의견 갈림" style="background:#2e7d4f"><a href="?brand=The%20Beatles&cat=content-music#checker" title="The Beatles (음악 아티스트 6위) 합의도 83 · 지지 0/6 · 원본 73/1464" aria-label="The Beatles 합의도 83 검사하기">83</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EC%86%A1%EA%B0%80%EC%9D%B8&cat=content-music#checker" title="송가인 (음악 아티스트 7위) 합의도 73 · 지지 0/6 · 원본 67/1464" aria-label="송가인 합의도 73 검사하기">73</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=%EC%95%84%EC%9D%B4%EC%9C%A0&cat=content-music#checker" title="아이유 (음악 아티스트 8위) 합의도 54 · 지지 0/6 · 원본 74/1464" aria-label="아이유 합의도 54 검사하기">54</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Shakira&cat=content-music#checker" title="Shakira (음악 아티스트 9위) 합의도 72 · 지지 0/6 · 원본 71/1464" aria-label="Shakira 합의도 72 검사하기">72</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Arijit%20Singh&cat=content-music#checker" title="Arijit Singh (음악 아티스트 10위) 합의도 78 · 지지 0/6 · 원본 54/1464" aria-label="Arijit Singh 합의도 78 검사하기">78</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=%EC%8A%A4%ED%8A%B8%EB%A0%88%EC%9D%B4%20%ED%82%A4%EC%A6%88&cat=content-music#checker" title="스트레이 키즈 (음악 아티스트 11위) 합의도 45 · 지지 0/6 · 원본 70/1464" aria-label="스트레이 키즈 합의도 45 검사하기">45</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=Beyonc%C3%A9&cat=content-music#checker" title="Beyoncé (음악 아티스트 12위) 합의도 70 · 지지 0/6 · 원본 62/1464" aria-label="Beyoncé 합의도 70 검사하기">70</a></td><td data-verdict="의견 갈림" style="background:#2e7d4f"><a href="?brand=%EB%B9%88%EC%A7%80%EB%85%B8&cat=content-music#checker" title="빈지노 (음악 아티스트 13위) 합의도 86 · 지지 0/6 · 원본 63/1464" aria-label="빈지노 합의도 86 검사하기">86</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=Daft%20Punk&cat=content-music#checker" title="Daft Punk (음악 아티스트 14위) 합의도 50 · 지지 0/6 · 원본 54/1464" aria-label="Daft Punk 합의도 50 검사하기">50</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=%EB%9D%BC%EB%B9%84%20%EC%83%B9%EC%B9%B4%EB%A5%B4&cat=content-music#checker" title="라비 샹카르 (음악 아티스트 15위) 합의도 47 · 지지 0/6 · 원본 57/1464" aria-label="라비 샹카르 합의도 47 검사하기">47</a></td><td data-verdict="의견 갈림" style="background:#2e7d4f"><a href="?brand=%EB%B3%BC%ED%94%84%EA%B0%95%20%EC%95%84%EB%A7%88%EB%8D%B0%EC%9A%B0%EC%8A%A4%20%EB%AA%A8%EC%B0%A8%EB%A5%B4%ED%8A%B8&cat=content-music#checker" title="볼프강 아마데우스 모차르트 (음악 아티스트 16위) 합의도 89 · 지지 0/6 · 원본 50/1464" aria-label="볼프강 아마데우스 모차르트 합의도 89 검사하기">89</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EC%9E%A5%EC%9C%A4%EC%A0%95&cat=content-music#checker" title="장윤정 (음악 아티스트 17위) 합의도 74 · 지지 0/6 · 원본 61/1464" aria-label="장윤정 합의도 74 검사하기">74</a></td><td data-verdict="의견 갈림" style="background:#d97b4f"><a href="?brand=%EC%84%B1%EC%8B%9C%EA%B2%BD&cat=content-music#checker" title="성시경 (음악 아티스트 18위) 합의도 35 · 지지 0/6 · 원본 59/1464" aria-label="성시경 합의도 35 검사하기">35</a></td><td data-verdict="의견 갈림" style="background:#2e7d4f"><a href="?brand=Burna%20Boy&cat=content-music#checker" title="Burna Boy (음악 아티스트 19위) 합의도 94 · 지지 0/6 · 원본 49/1464" aria-label="Burna Boy 합의도 94 검사하기">94</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=%EB%A6%AC%EC%84%BC%EB%8A%90&cat=content-music#checker" title="리센느 (음악 아티스트 20위) 합의도 40 · 지지 0/6 · 원본 52/1464" aria-label="리센느 합의도 40 검사하기">40</a></td></tr>
 <tr data-heat-cat="software-lifestyle" data-avg-consensus="66" data-root="소프트웨어 및 디지털 제품" data-name="라이프스타일 및 유틸리티"><th scope="row"><a href="c/software-lifestyle/">라이프스타일 및 유틸리티</a> <span class="cat-avg">66</span></th><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%EB%84%A4%EC%9D%B4%EB%B2%84%20%EC%A7%80%EB%8F%84&cat=software-lifestyle#checker" title="네이버 지도 (라이프스타일 및 유틸리티 1위) 합의도 89 · 지지 6/6 · 원본 107/624" aria-label="네이버 지도 합의도 89 검사하기">89</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%ED%8B%B0%EB%A7%B5&cat=software-lifestyle#checker" title="티맵 (라이프스타일 및 유틸리티 2위) 합의도 86 · 지지 6/6 · 원본 84/624" aria-label="티맵 합의도 86 검사하기">86</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=%ED%98%B8%EA%B0%B1%EB%85%B8%EB%85%B8&cat=software-lifestyle#checker" title="호갱노노 (라이프스타일 및 유틸리티 3위) 합의도 77 · 지지 6/6 · 원본 95/624" aria-label="호갱노노 합의도 77 검사하기">77</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=%ED%8C%8C%ED%8C%8C%EA%B3%A0&cat=software-lifestyle#checker" title="파파고 (라이프스타일 및 유틸리티 4위) 합의도 83 · 지지 6/6 · 원본 84/624" aria-label="파파고 합의도 83 검사하기">83</a></td><td data-verdict="여섯 AI 합의" style="background:#2e7d4f"><a href="?brand=Google%20Translate&cat=software-lifestyle#checker" title="Google Translate (라이프스타일 및 유틸리티 5위) 합의도 90 · 지지 6/6 · 원본 93/624" aria-label="Google Translate 합의도 90 검사하기">90</a></td><td data-verdict="대체로 합의" style="background:#7fb069"><a href="?brand=DeepL&cat=software-lifestyle#checker" title="DeepL (라이프스타일 및 유틸리티 6위) 합의도 76 · 지지 5/6 · 원본 69/624" aria-label="DeepL 합의도 76 검사하기">76</a></td><td data-verdict="대체로 합의" style="background:#e0b34c"><a href="?brand=%EB%84%A4%EC%9D%B4%EB%B2%84%20%EB%B6%80%EB%8F%99%EC%82%B0&cat=software-lifestyle#checker" title="네이버 부동산 (라이프스타일 및 유틸리티 7위) 합의도 52 · 지지 5/6 · 원본 75/624" aria-label="네이버 부동산 합의도 52 검사하기">52</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=%EA%B5%AC%EA%B8%80%20%EC%A7%80%EB%8F%84&cat=software-lifestyle#checker" title="구글 지도 (라이프스타일 및 유틸리티 8위) 합의도 40 · 지지 2/6 · 원본 51/624" aria-label="구글 지도 합의도 40 검사하기">40</a></td><td data-verdict="의견 갈림" style="background:#2e7d4f"><a href="?brand=%EC%A7%81%EB%B0%A9&cat=software-lifestyle#checker" title="직방 (라이프스타일 및 유틸리티 9위) 합의도 80 · 지지 2/6 · 원본 58/624" aria-label="직방 합의도 80 검사하기">80</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EC%B9%B4%EC%B9%B4%EC%98%A4%EB%A7%B5&cat=software-lifestyle#checker" title="카카오맵 (라이프스타일 및 유틸리티 10위) 합의도 60 · 지지 3/6 · 원본 58/624" aria-label="카카오맵 합의도 60 검사하기">60</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=%EC%95%84%EC%8B%A4&cat=software-lifestyle#checker" title="아실 (라이프스타일 및 유틸리티 11위) 합의도 45 · 지지 3/6 · 원본 63/624" aria-label="아실 합의도 45 검사하기">45</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EC%B9%B4%EC%B9%B4%EC%98%A4%EB%82%B4%EB%B9%84&cat=software-lifestyle#checker" title="카카오내비 (라이프스타일 및 유틸리티 12위) 합의도 71 · 지지 1/6 · 원본 56/624" aria-label="카카오내비 합의도 71 검사하기">71</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=Perplexity%20AI&cat=software-lifestyle#checker" title="Perplexity AI (라이프스타일 및 유틸리티 13위) 합의도 53 · 지지 1/6 · 원본 44/624" aria-label="Perplexity AI 합의도 53 검사하기">53</a></td><td data-verdict="의견 갈림" style="background:#2e7d4f"><a href="?brand=%EB%8B%A4%EB%B0%A9&cat=software-lifestyle#checker" title="다방 (라이프스타일 및 유틸리티 14위) 합의도 94 · 지지 0/6 · 원본 49/624" aria-label="다방 합의도 94 검사하기">94</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=DuckDuckGo&cat=software-lifestyle#checker" title="DuckDuckGo (라이프스타일 및 유틸리티 15위) 합의도 67 · 지지 0/6 · 원본 38/624" aria-label="DuckDuckGo 합의도 67 검사하기">67</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=Brave%20Search&cat=software-lifestyle#checker" title="Brave Search (라이프스타일 및 유틸리티 16위) 합의도 53 · 지지 1/6 · 원본 39/624" aria-label="Brave Search 합의도 53 검사하기">53</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=%EC%B2%AD%EC%95%BD%ED%99%88&cat=software-lifestyle#checker" title="청약홈 (라이프스타일 및 유틸리티 17위) 합의도 67 · 지지 0/6 · 원본 31/624" aria-label="청약홈 합의도 67 검사하기">67</a></td><td data-verdict="의견 갈림" style="background:#b3372a"><a href="?brand=KB%EB%B6%80%EB%8F%99%EC%82%B0&cat=software-lifestyle#checker" title="KB부동산 (라이프스타일 및 유틸리티 18위) 합의도 18 · 지지 0/6 · 원본 36/624" aria-label="KB부동산 합의도 18 검사하기">18</a></td><td data-verdict="의견 갈림" style="background:#7fb069"><a href="?brand=OBS%20Studio&cat=software-lifestyle#checker" title="OBS Studio (라이프스타일 및 유틸리티 19위) 합의도 67 · 지지 0/6 · 원본 27/624" aria-label="OBS Studio 합의도 67 검사하기">67</a></td><td data-verdict="의견 갈림" style="background:#e0b34c"><a href="?brand=Snipping%20Tool&cat=software-lifestyle#checker" title="Snipping Tool (라이프스타일 및 유틸리티 20위) 합의도 57 · 지지 0/6 · 원본 26/624" aria-label="Snipping Tool 합의도 57 검사하기">57</a></td></tr>
@@ -458,7 +458,7 @@
       <h2>AI끼리 얼마나 닮았나</h2>
       <p>모든 브랜드의 AI별 언급률을 놓고 두 AI의 상관계수를 계산했습니다. 1에 가까울수록 같은 브랜드를 밉니다.</p>
     </div>
-    <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table id="corrTable" class="corr"><tr><th></th><th>GPT-6 Luna</th><th>Naver AI Briefing</th><th>Claude Haiku 5.5</th><th>Gemini 3.5 Flash-Lite</th><th>Google AI Overviews</th><th>Naver AI Tab</th></tr><tr><th>GPT-6 Luna</th><td>—</td><td style="background:#f3e8c8">0.60</td><td style="background:#f3e8c8">0.65</td><td style="background:#f3e8c8">0.68</td><td style="background:#dcead9">0.74</td><td style="background:#f3e8c8">0.70</td></tr><tr><th>Naver AI Briefing</th><td style="background:#f3e8c8">0.60</td><td>—</td><td style="background:#f3e8c8">0.64</td><td style="background:#dcead9">0.71</td><td style="background:#dcead9">0.73</td><td style="background:#dcead9">0.76</td></tr><tr><th>Claude Haiku 5.5</th><td style="background:#f3e8c8">0.65</td><td style="background:#f3e8c8">0.64</td><td>—</td><td style="background:#dcead9">0.73</td><td style="background:#dcead9">0.74</td><td style="background:#f3e8c8">0.70</td></tr><tr><th>Gemini 3.5 Flash-Lite</th><td style="background:#f3e8c8">0.68</td><td style="background:#dcead9">0.71</td><td style="background:#dcead9">0.73</td><td>—</td><td style="background:#dcead9">0.82</td><td style="background:#dcead9">0.71</td></tr><tr><th>Google AI Overviews</th><td style="background:#dcead9">0.74</td><td style="background:#dcead9">0.73</td><td style="background:#dcead9">0.74</td><td style="background:#dcead9">0.82</td><td>—</td><td style="background:#dcead9">0.76</td></tr><tr><th>Naver AI Tab</th><td style="background:#f3e8c8">0.70</td><td style="background:#dcead9">0.76</td><td style="background:#f3e8c8">0.70</td><td style="background:#dcead9">0.71</td><td style="background:#dcead9">0.76</td><td>—</td></tr></table></div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table id="corrTable" class="corr"><tr><th scope="col"></th><th scope="col">GPT-6 Luna</th><th scope="col">Naver AI Briefing</th><th scope="col">Claude Haiku 5.5</th><th scope="col">Gemini 3.5 Flash-Lite</th><th scope="col">Google AI Overviews</th><th scope="col">Naver AI Tab</th></tr><tr><th scope="row">GPT-6 Luna</th><td>—</td><td style="background:#f3e8c8">0.60</td><td style="background:#f3e8c8">0.65</td><td style="background:#f3e8c8">0.68</td><td style="background:#dcead9">0.74</td><td style="background:#f3e8c8">0.70</td></tr><tr><th scope="row">Naver AI Briefing</th><td style="background:#f3e8c8">0.60</td><td>—</td><td style="background:#f3e8c8">0.64</td><td style="background:#dcead9">0.71</td><td style="background:#dcead9">0.73</td><td style="background:#dcead9">0.76</td></tr><tr><th scope="row">Claude Haiku 5.5</th><td style="background:#f3e8c8">0.65</td><td style="background:#f3e8c8">0.64</td><td>—</td><td style="background:#dcead9">0.73</td><td style="background:#dcead9">0.74</td><td style="background:#f3e8c8">0.70</td></tr><tr><th scope="row">Gemini 3.5 Flash-Lite</th><td style="background:#f3e8c8">0.68</td><td style="background:#dcead9">0.71</td><td style="background:#dcead9">0.73</td><td>—</td><td style="background:#dcead9">0.82</td><td style="background:#dcead9">0.71</td></tr><tr><th scope="row">Google AI Overviews</th><td style="background:#dcead9">0.74</td><td style="background:#dcead9">0.73</td><td style="background:#dcead9">0.74</td><td style="background:#dcead9">0.82</td><td>—</td><td style="background:#dcead9">0.76</td></tr><tr><th scope="row">Naver AI Tab</th><td style="background:#f3e8c8">0.70</td><td style="background:#dcead9">0.76</td><td style="background:#f3e8c8">0.70</td><td style="background:#dcead9">0.71</td><td style="background:#dcead9">0.76</td><td>—</td></tr></table></div>
     <div id="modelCards" class="model-cards">
 <article class="solo"><div class="name">GPT-6 Luna</div><div class="cat">OpenAI · 패널 가중치 0.25</div>
 <div class="verdict">평균 언급률 <strong>11%</strong> · 혼자 미는 브랜드 <strong>1개</strong><br>가장 닮은 AI: <strong>Google AI Overviews</strong> (상관 0.74)</div></article>
@@ -538,11 +538,11 @@
       <p>순위 API(rankings)의 지난주 순위와 매트릭스 API의 합의도를 결합해 1,436개 브랜드의 실제 순위 변동을 쟀습니다(2026-12-13 주 → 2026-12-20 주). <strong>한 AI만 미는 브랜드 18개는 평균 2.5계단</strong> 움직였고, <strong>여섯 AI가 합의한 브랜드 107개는 평균 0.31계단</strong>만 움직였습니다. 편향도가 높은 구간일수록 변동 폭이 커집니다: 편향도 0~1 구간 평균 0.8계단 → 편향도 1~3 구간 평균 1.2계단 → 편향도 3~7 구간 평균 1.6계단 → 편향도 7~100 구간 평균 2.9계단.</p>
       <p>그래서 영수증 판정은 장식이 아닙니다. "한 AI만 밉니다"가 뜨면, 그 추천은 다음 주 측정에서 사라질 수 있는 추천입니다. 사기 전에 다른 AI 의견과 대안을 같이 보세요.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>그룹</th><th>브랜드</th><th>평균 변동</th><th>중앙값</th><th>3계단 이상 변동</th></tr>
-        <tr><th>한 AI만 미는 브랜드</th><td>18개</td><td>2.5계단</td><td>2계단</td><td>39%</td></tr>
-        <tr><th>여섯 AI 합의 브랜드</th><td>107개</td><td>0.31계단</td><td>0계단</td><td>1%</td></tr>
-        <tr><th>무너짐 지수 25 이상</th><td>129개</td><td>2.1계단</td><td>1계단</td><td>33%</td></tr>
-        <tr><th>무너짐 지수 10 미만</th><td>628개</td><td>0.9계단</td><td>0계단</td><td>9%</td></tr>
+        <tr><th scope="col">그룹</th><th scope="col">브랜드</th><th scope="col">평균 변동</th><th scope="col">중앙값</th><th scope="col">3계단 이상 변동</th></tr>
+        <tr><th scope="row">한 AI만 미는 브랜드</th><td>18개</td><td>2.5계단</td><td>2계단</td><td>39%</td></tr>
+        <tr><th scope="row">여섯 AI 합의 브랜드</th><td>107개</td><td>0.31계단</td><td>0계단</td><td>1%</td></tr>
+        <tr><th scope="row">무너짐 지수 25 이상</th><td>129개</td><td>2.1계단</td><td>1계단</td><td>33%</td></tr>
+        <tr><th scope="row">무너짐 지수 10 미만</th><td>628개</td><td>0.9계단</td><td>0계단</td><td>9%</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">평균 차이의 부트스트랩 95% 구간은 1.1~3.6계단입니다. 지난주 30위 밖 극단값과 언급 8회 미만 브랜드를 뺀 민감도 분석(1,383개)에서도 한 AI만 미는 브랜드 2.5계단 vs 합의 브랜드 0.31계단으로 결론이 유지됐습니다. 한 주치 관찰이라 인과를 단정하지는 않습니다.</p>
     </div>
@@ -560,10 +560,10 @@
     </div>
     <p>변동 폭으로 나눠 보면 판정이 사후에도 일관됩니다. <strong>순위를 지킨 브랜드 571개의 평균 합의도는 49.8</strong>인데, <strong>3계단 이상 움직인 브랜드 276개는 26.8</strong>입니다. 순위 구간 안에서도 마찬가지입니다(1~5위 유지 59.9 대 3계단 이상 변동 35.0 · 6~10위 유지 48.5 대 3계단 이상 변동 34.1 · 11~20위 유지 33.4 대 3계단 이상 변동 25.1). 즉 크게 흔들린 브랜드는 원래부터 AI들이 갈리던 브랜드였습니다.</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="순위 변동 폭별 합의도 표 (좌우 스크롤 가능)"><table class="corr">
-      <tr><th>지난주 대비 변동</th><th>브랜드</th><th>평균 합의도</th><th>평균 지지 AI</th><th>평균 언급률</th></tr>
-      <tr><th>순위 유지</th><td>571개</td><td>49.8</td><td>3.59/6</td><td>17%</td></tr>
-<tr><th>1~2계단 변동</th><td>589개</td><td>35.7</td><td>2.83/6</td><td>11%</td></tr>
-<tr><th>3계단 이상 변동</th><td>276개</td><td>26.8</td><td>2.10/6</td><td>8%</td></tr>
+      <tr><th scope="col">지난주 대비 변동</th><th scope="col">브랜드</th><th scope="col">평균 합의도</th><th scope="col">평균 지지 AI</th><th scope="col">평균 언급률</th></tr>
+      <tr><th scope="row">순위 유지</th><td>571개</td><td>49.8</td><td>3.59/6</td><td>17%</td></tr>
+<tr><th scope="row">1~2계단 변동</th><td>589개</td><td>35.7</td><td>2.83/6</td><td>11%</td></tr>
+<tr><th scope="row">3계단 이상 변동</th><td>276개</td><td>26.8</td><td>2.10/6</td><td>8%</td></tr>
     </table></div>
     <h3 class="mover-head">급등</h3>
     <div class="solo-list"><article class="solo"><div class="name"><a href="?brand=%EC%BD%94%EC%97%91%EC%8A%A4%20%EC%9B%A8%EB%8D%B1%EC%8A%A4%20%EC%9B%A8%EB%94%A9%EB%B0%95%EB%9E%8C%ED%9A%8C&cat=events-professional">코엑스 웨덱스 웨딩박람회</a></div>
@@ -624,9 +624,9 @@
       <h2>TOP20 아래쪽은 매주 갈리고, 위쪽은 닫혀 있습니다</h2>
       <p>이번 주 상위 20개 중 지난주 순위권 밖에서 들어온 브랜드는 <strong>99개(7%)</strong>입니다(지난주 21위 아래 95개 + 신규 4개). 그런데 이들의 평균 현재 순위는 18.3위이고, 10위권에 든 것은 1개, 5위권에 든 것은 0개입니다. 경계 교체는 전부 아래쪽에서 일어납니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>구분</th><th>브랜드</th><th>평균 현재 순위</th><th>평균 합의도</th><th>평균 지지 AI</th></tr>
-        <tr><th>순위권 밖에서 진입</th><td>99개</td><td>18.3위</td><td>22.9</td><td>1.69/6</td></tr>
-        <tr><th>지난주에도 순위권 안</th><td>1341개</td><td>9.9위</td><td>40.8</td><td>3.08/6</td></tr>
+        <tr><th scope="col">구분</th><th scope="col">브랜드</th><th scope="col">평균 현재 순위</th><th scope="col">평균 합의도</th><th scope="col">평균 지지 AI</th></tr>
+        <tr><th scope="row">순위권 밖에서 진입</th><td>99개</td><td>18.3위</td><td>22.9</td><td>1.69/6</td></tr>
+        <tr><th scope="row">지난주에도 순위권 안</th><td>1341개</td><td>9.9위</td><td>40.8</td><td>3.08/6</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">밖에서 들어온 브랜드는 합의도와 지지가 모두 낮아, 다음 주에 다시 밀려날 가능성이 큰 자리입니다. 하위권 브랜드를 살 때는 "이번 주 TOP20에 들었다"는 사실보다 영수증의 지지 AI 수와 무너짐 지수를 보세요. 반대로 5위권은 지난주에도 순위권 안에 있던 브랜드들로만 채워져 있어, 상위권 추천은 그만큼 굳어 있습니다.</p>
     </div>
@@ -638,13 +638,13 @@
       <h2>지난주 1위는 64/72곳이 그대로 1위입니다</h2>
       <p>경계 교체가 "이번 주 명단에 새로 들어온 브랜드"를 봤다면, 이번에는 반대 방향으로 지난주 순위 구간마다 이번 주에도 TOP20에 남아 있는지를 쟀습니다. 분모는 카테고리 72개 × 구간 폭이라, 순위권 밖으로 떨어져 이번 주 데이터에 없는 브랜드도 분모에 남습니다. 지난주 1위 72개는 전부 이번 주에도 TOP20 안에 있고 그중 <strong>64개(89%)가 1위를 지켰으며</strong>, 나머지 8개도 평균 1.1위에 머물렀습니다. 반대로 지난주 16~20위 360개 중 이번 주에도 남아 있는 것은 <strong>275개(76%)</strong>뿐입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>지난주 순위</th><th>전체</th><th>이번 주도 TOP20</th><th>남은 브랜드 평균 현재 순위</th><th>같은 구간 유지</th></tr>
-        <tr><th>지난주 1위</th><td>72개</td><td>72개 (100%)</td><td>1.1위</td><td>64개</td></tr>
-<tr><th>지난주 2~3위</th><td>144개</td><td>144개 (100%)</td><td>2.6위</td><td>124개</td></tr>
-<tr><th>지난주 4~5위</th><td>144개</td><td>144개 (100%)</td><td>4.5위</td><td>118개</td></tr>
-<tr><th>지난주 6~10위</th><td>360개</td><td>359개 (100%)</td><td>8.3위</td><td>293개</td></tr>
-<tr><th>지난주 11~15위</th><td>360개</td><td>347개 (96%)</td><td>13.2위</td><td>240개</td></tr>
-<tr><th>지난주 16~20위</th><td>360개</td><td>275개 (76%)</td><td>16.9위</td><td>202개</td></tr>
+        <tr><th scope="col">지난주 순위</th><th scope="col">전체</th><th scope="col">이번 주도 TOP20</th><th scope="col">남은 브랜드 평균 현재 순위</th><th scope="col">같은 구간 유지</th></tr>
+        <tr><th scope="row">지난주 1위</th><td>72개</td><td>72개 (100%)</td><td>1.1위</td><td>64개</td></tr>
+<tr><th scope="row">지난주 2~3위</th><td>144개</td><td>144개 (100%)</td><td>2.6위</td><td>124개</td></tr>
+<tr><th scope="row">지난주 4~5위</th><td>144개</td><td>144개 (100%)</td><td>4.5위</td><td>118개</td></tr>
+<tr><th scope="row">지난주 6~10위</th><td>360개</td><td>359개 (100%)</td><td>8.3위</td><td>293개</td></tr>
+<tr><th scope="row">지난주 11~15위</th><td>360개</td><td>347개 (96%)</td><td>13.2위</td><td>240개</td></tr>
+<tr><th scope="row">지난주 16~20위</th><td>360개</td><td>275개 (76%)</td><td>16.9위</td><td>202개</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">순위의 무게는 자리에 따라 다릅니다. 1~5위 추천은 한 주가 지나도 대체로 같은 이름이라 "지금 1위"라는 말에 지속성이 있지만, 16~20위는 네 개 중 하나꼴로 다음 주 명단에서 사라지는 자리라 순위 숫자보다 영수증의 지지 AI 수와 합의도를 먼저 봐야 합니다. 한 주치 관찰이라 장기 지속성으로 단정하지는 않습니다.</p>
     </div>
@@ -656,10 +656,10 @@
       <h2>상승이 하락보다 커 보이는 것은 떨어진 브랜드가 안 보이기 때문입니다</h2>
       <p>지난주 순위가 있는 브랜드 1,436개 중 상승은 <strong>477개(평균 3.31계단)</strong>, 하락은 <strong>388개(평균 1.94계단)</strong>, 제자리는 571개입니다. 상승이 더 많고 더 크게 보이는 이유는 순위권 밖으로 떨어진 브랜드가 이번 주 상위 20개 데이터에 없어 하락 쪽이 잘려 보이기 때문이며, 그 빈자리를 채운 진입자는 99개입니다. 급등 목록만 보고 시장 전체가 오르는 것으로 읽으면 안 됩니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>이동 방향</th><th>브랜드 수</th><th>평균 이동 폭</th></tr>
-        <tr><th>상승</th><td>477개</td><td>3.31계단</td></tr>
-        <tr><th>제자리</th><td>571개</td><td>0계단</td></tr>
-        <tr><th>하락</th><td>388개</td><td>1.94계단</td></tr>
+        <tr><th scope="col">이동 방향</th><th scope="col">브랜드 수</th><th scope="col">평균 이동 폭</th></tr>
+        <tr><th scope="row">상승</th><td>477개</td><td>3.31계단</td></tr>
+        <tr><th scope="row">제자리</th><td>571개</td><td>0계단</td></tr>
+        <tr><th scope="row">하락</th><td>388개</td><td>1.94계단</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">이 표는 이번 주 상위 20개에 남은 브랜드만 셉니다. 지난주 순위권에서 사라진 브랜드까지 분모에 넣은 지속성 분석과 함께 읽으세요.</p>
     </div>
@@ -680,14 +680,14 @@
       <h2>지지하는 AI가 많을수록, 다음 주에도 그 자리에 있습니다</h2>
       <p>지난주 순위가 있는 브랜드를 지지 AI 수(언급률 10% 이상)별로 나눠 순위 변동을 재면, 지지 0/6인 브랜드는 평균 <strong>2.40계단</strong> 움직이고 24%가 3계단 이상 흔들린 반면, 지지 6/6인 브랜드는 평균 <strong>0.41계단</strong>, 3계단 이상 변동은 2%뿐입니다. 중간 단계는 표본이 작아 오르내리지만, 양끝의 차이는 분명합니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>지지 AI</th><th>브랜드</th><th>평균 순위 변동</th><th>3계단 이상 변동</th><th>평균 합의도</th></tr>
-        <tr><th>0/6</th><td>411개</td><td>2.40계단</td><td>24%</td><td>45.6</td></tr>
-<tr><th>1/6</th><td>75개</td><td>1.65계단</td><td>24%</td><td>30.3</td></tr>
-<tr><th>2/6</th><td>99개</td><td>2.41계단</td><td>34%</td><td>16.5</td></tr>
-<tr><th>3/6</th><td>154개</td><td>1.94계단</td><td>27%</td><td>17.1</td></tr>
-<tr><th>4/6</th><td>216개</td><td>1.58계단</td><td>22%</td><td>19.8</td></tr>
-<tr><th>5/6</th><td>187개</td><td>1.18계단</td><td>16%</td><td>33.4</td></tr>
-<tr><th>6/6</th><td>294개</td><td>0.41계단</td><td>2%</td><td>71.7</td></tr>
+        <tr><th scope="col">지지 AI</th><th scope="col">브랜드</th><th scope="col">평균 순위 변동</th><th scope="col">3계단 이상 변동</th><th scope="col">평균 합의도</th></tr>
+        <tr><th scope="row">0/6</th><td>411개</td><td>2.40계단</td><td>24%</td><td>45.6</td></tr>
+<tr><th scope="row">1/6</th><td>75개</td><td>1.65계단</td><td>24%</td><td>30.3</td></tr>
+<tr><th scope="row">2/6</th><td>99개</td><td>2.41계단</td><td>34%</td><td>16.5</td></tr>
+<tr><th scope="row">3/6</th><td>154개</td><td>1.94계단</td><td>27%</td><td>17.1</td></tr>
+<tr><th scope="row">4/6</th><td>216개</td><td>1.58계단</td><td>22%</td><td>19.8</td></tr>
+<tr><th scope="row">5/6</th><td>187개</td><td>1.18계단</td><td>16%</td><td>33.4</td></tr>
+<tr><th scope="row">6/6</th><td>294개</td><td>0.41계단</td><td>2%</td><td>71.7</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">한 주 관찰이라 인과는 아니고, 지지 1~2/6 구간은 브랜드 수가 적어 평균이 출렁입니다. 그래도 영수증에서 지지 AI 수를 볼 때 "지금 몇 곳이 미는가"를 넘어 "다음 측정에서도 남아 있을 추천인가"의 눈금으로 읽을 근거가 됩니다. 지지 0/6인데 순위권에 있는 브랜드는 상대 지지와 함께 보세요.</p>
     </div>
@@ -698,12 +698,12 @@
       <h2>버팀 점수 하위 20%는 상위 20%보다 6.4배 더 흔들렸습니다</h2>
       <p>영수증의 버팀 점수(합의도·지지·편향도·무너짐 합성)가 실제 순위 변동과 맞는지, 지난주 순위가 있는 브랜드 1,436개를 버팀 점수 5분위로 나눠 확인했습니다. 하위 20%(버팀 5~41)는 평균 <strong>3.25계단</strong> 움직였고 3계단 이상 변동이 32%였지만, 상위 20%(버팀 80~100)는 평균 <strong>0.51계단</strong>, 3계단 이상은 4%뿐이었습니다. 다섯 구간이 단조롭게 줄어, 버팀 점수가 높을수록 순위가 덜 흔들리는 방향이 일관됩니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>버팀 점수 구간</th><th>브랜드 수</th><th>평균 순위 변동</th><th>3계단 이상 변동</th></tr>
-        <tr><th>하위 20% (버팀 5~41)</th><td>287개</td><td>3.25계단</td><td>32%</td></tr>
-<tr><th>중간 2/5 (버팀 41~50)</th><td>287개</td><td>1.70계단</td><td>26%</td></tr>
-<tr><th>중간 3/5 (버팀 50~61)</th><td>287개</td><td>1.57계단</td><td>22%</td></tr>
-<tr><th>중간 4/5 (버팀 61~80)</th><td>287개</td><td>1.08계단</td><td>13%</td></tr>
-<tr><th>상위 20% (버팀 80~100)</th><td>288개</td><td>0.51계단</td><td>4%</td></tr>
+        <tr><th scope="col">버팀 점수 구간</th><th scope="col">브랜드 수</th><th scope="col">평균 순위 변동</th><th scope="col">3계단 이상 변동</th></tr>
+        <tr><th scope="row">하위 20% (버팀 5~41)</th><td>287개</td><td>3.25계단</td><td>32%</td></tr>
+<tr><th scope="row">중간 2/5 (버팀 41~50)</th><td>287개</td><td>1.70계단</td><td>26%</td></tr>
+<tr><th scope="row">중간 3/5 (버팀 50~61)</th><td>287개</td><td>1.57계단</td><td>22%</td></tr>
+<tr><th scope="row">중간 4/5 (버팀 61~80)</th><td>287개</td><td>1.08계단</td><td>13%</td></tr>
+<tr><th scope="row">상위 20% (버팀 80~100)</th><td>288개</td><td>0.51계단</td><td>4%</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">같은 측정 주의 버팀 점수와 지난주 대비 변동을 나란히 본 일관성 검증이라, 버팀 점수가 변동을 일으켰다는 인과나 다음 주 예측으로 읽으면 안 됩니다. 순위권 밖으로 떨어진 브랜드는 이번 주 데이터에 없어 변동 폭이 잘려 보이는 한계도 있습니다.</p>
     </div>
@@ -756,13 +756,13 @@
       <p>각 AI가 언급률 10% 이상으로 민 브랜드 중, 다른 AI 3곳 이상도 지지한 비율입니다. 낮을수록 그 AI 혼자 미는 경우가 많다는 뜻입니다. 브랜드 검사에서 "어느 AI에서 봤는지"를 고르면 이 기준을 영수증에 같이 찍어줍니다.</p>
     </div>
     <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-      <tr><th>추천을 본 AI</th><th>10% 이상 언급한 브랜드</th><th>다른 AI 3곳 이상도 지지</th><th>교차 확인율</th></tr>
-      <tr><th>Claude Haiku 5.5</th><td>835개</td><td>643개</td><td><strong>77%</strong></td></tr>
-<tr><th>Gemini 3.5 Flash-Lite</th><td>830개</td><td>659개</td><td><strong>79%</strong></td></tr>
-<tr><th>Google AI Overviews</th><td>797개</td><td>658개</td><td><strong>83%</strong></td></tr>
-<tr><th>Naver AI Briefing</th><td>676개</td><td>566개</td><td><strong>84%</strong></td></tr>
-<tr><th>GPT-6 Luna</th><td>600개</td><td>522개</td><td><strong>87%</strong></td></tr>
-<tr><th>Naver AI Tab</th><td>560개</td><td>515개</td><td><strong>92%</strong></td></tr>
+      <tr><th scope="col">추천을 본 AI</th><th scope="col">10% 이상 언급한 브랜드</th><th scope="col">다른 AI 3곳 이상도 지지</th><th scope="col">교차 확인율</th></tr>
+      <tr><th scope="row">Claude Haiku 5.5</th><td>835개</td><td>643개</td><td><strong>77%</strong></td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite</th><td>830개</td><td>659개</td><td><strong>79%</strong></td></tr>
+<tr><th scope="row">Google AI Overviews</th><td>797개</td><td>658개</td><td><strong>83%</strong></td></tr>
+<tr><th scope="row">Naver AI Briefing</th><td>676개</td><td>566개</td><td><strong>84%</strong></td></tr>
+<tr><th scope="row">GPT-6 Luna</th><td>600개</td><td>522개</td><td><strong>87%</strong></td></tr>
+<tr><th scope="row">Naver AI Tab</th><td>560개</td><td>515개</td><td><strong>92%</strong></td></tr>
     </table></div>
   </section>
 
@@ -771,13 +771,13 @@
       <h2>가장 세게 미는 AI와, 순위판을 가장 흔드는 AI는 다릅니다</h2>
       <p>AI마다 <strong>독주 강도</strong>(브랜드마다 나머지 다섯 AI 평균을 넘는 만큼만 모아 1,440개로 평균한 %p)와, 그 AI를 패널에서 빼고 평균 언급률로 다시 줄 세웠을 때 바뀌는 카테고리 1위를 쟀습니다. 혼자 미는 브랜드는 Gemini 3.5 Flash-Lite가 9개로 가장 많고, 다른 AI는 다 외면하는데 혼자 지지하는 브랜드는 Claude Haiku 5.5가 27개로 가장 많습니다. 그런데 빼면 1위가 가장 많이 바뀌는 AI는 Naver AI Tab(72개 카테고리 중 13곳)입니다. 빼는 AI가 외면하던 브랜드가 상대적으로 올라오기 때문으로, 실제로 13곳 모두 새 1위의 Naver AI Tab 언급률이 옛 1위보다 낮았습니다(13/13곳).</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>AI</th><th>혼자 미는 브랜드</th><th>단독 지지 브랜드</th><th>독주 강도</th><th>빼면 바뀌는 카테고리 1위</th><th>5위권 이탈</th><th>평균 순위 이동</th></tr>
-        <tr><th>Claude Haiku 5.5</th><td>6개</td><td>27개</td><td>4.21%p</td><td>7곳</td><td>28개</td><td>1.15계단</td></tr>
-<tr><th>Gemini 3.5 Flash-Lite</th><td>9개</td><td>17개</td><td>3.86%p</td><td>8곳</td><td>21개</td><td>1.13계단</td></tr>
-<tr><th>Google AI Overviews</th><td>0개</td><td>9개</td><td>2.76%p</td><td>9곳</td><td>24개</td><td>0.90계단</td></tr>
-<tr><th>Naver AI Briefing</th><td>2개</td><td>15개</td><td>2.29%p</td><td>12곳</td><td>30개</td><td>1.09계단</td></tr>
-<tr><th>GPT-6 Luna</th><td>1개</td><td>5개</td><td>1.29%p</td><td>10곳</td><td>16개</td><td>0.91계단</td></tr>
-<tr><th>Naver AI Tab</th><td>0개</td><td>2개</td><td>1.12%p</td><td>13곳</td><td>25개</td><td>1.00계단</td></tr>
+        <tr><th scope="col">AI</th><th scope="col">혼자 미는 브랜드</th><th scope="col">단독 지지 브랜드</th><th scope="col">독주 강도</th><th scope="col">빼면 바뀌는 카테고리 1위</th><th scope="col">5위권 이탈</th><th scope="col">평균 순위 이동</th></tr>
+        <tr><th scope="row">Claude Haiku 5.5</th><td>6개</td><td>27개</td><td>4.21%p</td><td>7곳</td><td>28개</td><td>1.15계단</td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite</th><td>9개</td><td>17개</td><td>3.86%p</td><td>8곳</td><td>21개</td><td>1.13계단</td></tr>
+<tr><th scope="row">Google AI Overviews</th><td>0개</td><td>9개</td><td>2.76%p</td><td>9곳</td><td>24개</td><td>0.90계단</td></tr>
+<tr><th scope="row">Naver AI Briefing</th><td>2개</td><td>15개</td><td>2.29%p</td><td>12곳</td><td>30개</td><td>1.09계단</td></tr>
+<tr><th scope="row">GPT-6 Luna</th><td>1개</td><td>5개</td><td>1.29%p</td><td>10곳</td><td>16개</td><td>0.91계단</td></tr>
+<tr><th scope="row">Naver AI Tab</th><td>0개</td><td>2개</td><td>1.12%p</td><td>13곳</td><td>25개</td><td>1.00계단</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">재정렬은 공식 점수가 아니라 평균 언급률 기준 반사실입니다. 추천을 본 AI의 독주 강도가 높으면 그 추천이 그 AI 특유의 취향일 가능성을, 킹메이커 영향이 크면 그 AI를 빼는 것만으로 순위판이 달라진다는 점을 같이 보세요. 영수증의 AI 제외 시뮬레이터로 브랜드별로도 확인할 수 있습니다.</p>
     </div>
@@ -788,13 +788,13 @@
       <h2>여섯 AI에게 1위를 물으면, 같은 답은 12곳뿐입니다</h2>
       <p>합의도가 브랜드 하나를 여섯 AI가 고르게 미는지 잰다면, 이번에는 카테고리마다 각 AI가 언급률로 가장 세게 미는 브랜드(그 AI의 <strong>1위 픽</strong>)를 뽑아 서로 비교했습니다. 여섯 AI의 1위 픽이 전부 같은 카테고리는 72개 중 <strong>12개(17%)</strong>뿐이고, 카테고리마다 서로 다른 1위 픽이 평균 2.88개 나옵니다(1개 12곳 · 2개 19곳 · 3개 18곳 · 4개 이상 23곳). 가장 갈린 곳은 <a href="c/products-baby/">베이비 및 키즈</a>으로, 여섯 AI가 6개의 서로 다른 1위를 밀었습니다(GPT-6 Luna → 탑텐키즈 · Naver AI Briefing → 하기스 · Claude Haiku 5.5 → 할리갈리 · Gemini 3.5 Flash-Lite → 다빈치 코드 · Google AI Overviews → 모이몰른 · Naver AI Tab → 노스페이스 키즈 (The North Face Kids)).</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>AI</th><th>1위 픽이 공식 1위와 일치</th><th>픽 브랜드 평균 합의도</th><th>언급률 동률 픽</th></tr>
-        <tr><th>GPT-6 Luna</th><td>55/72곳</td><td>60.0</td><td>22곳</td></tr>
-<tr><th>Naver AI Briefing</th><td>32/72곳</td><td>52.0</td><td>17곳</td></tr>
-<tr><th>Claude Haiku 5.5</th><td>45/72곳</td><td>57.1</td><td>21곳</td></tr>
-<tr><th>Gemini 3.5 Flash-Lite</th><td>32/72곳</td><td>52.9</td><td>17곳</td></tr>
-<tr><th>Google AI Overviews</th><td>46/72곳</td><td>57.2</td><td>19곳</td></tr>
-<tr><th>Naver AI Tab</th><td>44/72곳</td><td>67.0</td><td>23곳</td></tr>
+        <tr><th scope="col">AI</th><th scope="col">1위 픽이 공식 1위와 일치</th><th scope="col">픽 브랜드 평균 합의도</th><th scope="col">언급률 동률 픽</th></tr>
+        <tr><th scope="row">GPT-6 Luna</th><td>55/72곳</td><td>60.0</td><td>22곳</td></tr>
+<tr><th scope="row">Naver AI Briefing</th><td>32/72곳</td><td>52.0</td><td>17곳</td></tr>
+<tr><th scope="row">Claude Haiku 5.5</th><td>45/72곳</td><td>57.1</td><td>21곳</td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite</th><td>32/72곳</td><td>52.9</td><td>17곳</td></tr>
+<tr><th scope="row">Google AI Overviews</th><td>46/72곳</td><td>57.2</td><td>19곳</td></tr>
+<tr><th scope="row">Naver AI Tab</th><td>44/72곳</td><td>67.0</td><td>23곳</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">공식 1위와 가장 자주 같은 답을 내는 AI는 GPT-6 Luna(55/72곳), 가장 다른 답을 내는 AI는 Naver AI Briefing(32/72곳)입니다. 언급률이 동률이면 공식 순위가 앞선 브랜드를 픽으로 셌고, 동률 픽이 있던 카테고리 수도 표에 함께 적었습니다. "AI가 1위로 추천했다"는 말은 어느 AI에게 물었는지를 빼면 성립하지 않습니다.</p>
     </div>
@@ -806,13 +806,13 @@
       <h2>Gemini 3.5 Flash-Lite만 믿으면, 그 AI의 1위 픽이 공식 5위권 밖인 카테고리가 11/72곳입니다</h2>
       <p>평소 쓰는 AI 하나만 보고 산다면 그 AI가 가장 세게 미는 브랜드를 고르게 됩니다. 카테고리마다 각 AI의 언급률 1위 픽을 뽑아 공식 순위와 대조하면, GPT-6 Luna의 픽은 5위권 밖이 1곳뿐이지만 Gemini 3.5 Flash-Lite의 픽은 <strong>11곳</strong>에서 공식 5위권 밖이고 평균 공식 순위는 3.3위입니다. 어느 AI를 쓰느냐가 후보 자체를 바꾸므로, 사기 전에 다른 가족 AI로 한 번 더 확인하는 것이 이 표의 결론입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>믿는 AI</th><th>그 AI 1위 픽의 평균 공식 순위</th><th>중앙값</th><th>공식 5위권 밖 픽</th><th>픽 평균 합의도</th><th>픽 평균 지지</th></tr>
-        <tr><th>GPT-6 Luna</th><td>1.5위</td><td>1위</td><td>1/72곳</td><td>60.0</td><td>4.53/6</td></tr>
-<tr><th>Naver AI Briefing</th><td>2.7위</td><td>2위</td><td>6/72곳</td><td>52.0</td><td>4.32/6</td></tr>
-<tr><th>Claude Haiku 5.5</th><td>2.8위</td><td>1위</td><td>10/72곳</td><td>57.1</td><td>4.38/6</td></tr>
-<tr><th>Gemini 3.5 Flash-Lite</th><td>3.3위</td><td>2위</td><td>11/72곳</td><td>52.9</td><td>4.39/6</td></tr>
-<tr><th>Google AI Overviews</th><td>2.2위</td><td>1위</td><td>5/72곳</td><td>57.2</td><td>4.56/6</td></tr>
-<tr><th>Naver AI Tab</th><td>2.5위</td><td>1위</td><td>8/72곳</td><td>67.0</td><td>4.49/6</td></tr>
+        <tr><th scope="col">믿는 AI</th><th scope="col">그 AI 1위 픽의 평균 공식 순위</th><th scope="col">중앙값</th><th scope="col">공식 5위권 밖 픽</th><th scope="col">픽 평균 합의도</th><th scope="col">픽 평균 지지</th></tr>
+        <tr><th scope="row">GPT-6 Luna</th><td>1.5위</td><td>1위</td><td>1/72곳</td><td>60.0</td><td>4.53/6</td></tr>
+<tr><th scope="row">Naver AI Briefing</th><td>2.7위</td><td>2위</td><td>6/72곳</td><td>52.0</td><td>4.32/6</td></tr>
+<tr><th scope="row">Claude Haiku 5.5</th><td>2.8위</td><td>1위</td><td>10/72곳</td><td>57.1</td><td>4.38/6</td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite</th><td>3.3위</td><td>2위</td><td>11/72곳</td><td>52.9</td><td>4.39/6</td></tr>
+<tr><th scope="row">Google AI Overviews</th><td>2.2위</td><td>1위</td><td>5/72곳</td><td>57.2</td><td>4.56/6</td></tr>
+<tr><th scope="row">Naver AI Tab</th><td>2.5위</td><td>1위</td><td>8/72곳</td><td>67.0</td><td>4.49/6</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">공식 순위가 정답이라는 뜻은 아닙니다. 공식 순위는 점수 순위이고, 이 표는 "한 AI의 1위 픽이 나머지 AI들과 얼마나 어긋나는지"를 공식 순위를 자로 써서 잰 것입니다. 픽 평균 합의도와 지지를 함께 보세요.</p>
     </div>
@@ -823,22 +823,22 @@
       <h2>다른 AI에게 물으면, 후보 다섯 중 평균 1.9개가 바뀝니다</h2>
       <p>1위 픽이 "같은 답 하나"를 봤다면, 이번에는 후보 목록 전체를 봤습니다. 카테고리마다 AI별 언급률 상위 5개 브랜드 집합을 뽑아 두 AI 사이 겹치는 개수를 72개 카테고리에서 평균냈습니다. 열다섯 쌍 전체 평균은 <strong>다섯 중 3.09개 겹침</strong>이라, 어느 AI에게 묻느냐에 따라 후보의 약 38%가 갈립니다. 가장 닮은 쌍은 Gemini 3.5 Flash-Lite–Google AI Overviews(3.39개), 가장 다른 쌍은 Claude Haiku 5.5–Naver AI Tab(2.69개)입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>AI 쌍</th><th>같은 가족</th><th>평균 겹침(5개 중)</th><th>다섯 전부 일치한 카테고리</th></tr>
-        <tr><th>Gemini 3.5 Flash-Lite – Google AI Overviews</th><td>예</td><td>3.39개</td><td>13곳</td></tr>
-<tr><th>Naver AI Briefing – Google AI Overviews</th><td>아니오</td><td>3.32개</td><td>9곳</td></tr>
-<tr><th>Naver AI Briefing – Naver AI Tab</th><td>예</td><td>3.29개</td><td>7곳</td></tr>
-<tr><th>GPT-6 Luna – Google AI Overviews</th><td>아니오</td><td>3.28개</td><td>5곳</td></tr>
-<tr><th>Google AI Overviews – Naver AI Tab</th><td>아니오</td><td>3.22개</td><td>7곳</td></tr>
-<tr><th>GPT-6 Luna – Naver AI Briefing</th><td>아니오</td><td>3.17개</td><td>7곳</td></tr>
-<tr><th>Naver AI Briefing – Gemini 3.5 Flash-Lite</th><td>아니오</td><td>3.13개</td><td>7곳</td></tr>
-<tr><th>Claude Haiku 5.5 – Google AI Overviews</th><td>아니오</td><td>3.13개</td><td>8곳</td></tr>
-<tr><th>GPT-6 Luna – Gemini 3.5 Flash-Lite</th><td>아니오</td><td>3.11개</td><td>6곳</td></tr>
-<tr><th>Gemini 3.5 Flash-Lite – Naver AI Tab</th><td>아니오</td><td>2.99개</td><td>6곳</td></tr>
-<tr><th>GPT-6 Luna – Claude Haiku 5.5</th><td>아니오</td><td>2.93개</td><td>7곳</td></tr>
-<tr><th>GPT-6 Luna – Naver AI Tab</th><td>아니오</td><td>2.93개</td><td>2곳</td></tr>
-<tr><th>Claude Haiku 5.5 – Gemini 3.5 Flash-Lite</th><td>아니오</td><td>2.92개</td><td>5곳</td></tr>
-<tr><th>Naver AI Briefing – Claude Haiku 5.5</th><td>아니오</td><td>2.86개</td><td>3곳</td></tr>
-<tr><th>Claude Haiku 5.5 – Naver AI Tab</th><td>아니오</td><td>2.69개</td><td>2곳</td></tr>
+        <tr><th scope="col">AI 쌍</th><th scope="col">같은 가족</th><th scope="col">평균 겹침(5개 중)</th><th scope="col">다섯 전부 일치한 카테고리</th></tr>
+        <tr><th scope="row">Gemini 3.5 Flash-Lite – Google AI Overviews</th><td>예</td><td>3.39개</td><td>13곳</td></tr>
+<tr><th scope="row">Naver AI Briefing – Google AI Overviews</th><td>아니오</td><td>3.32개</td><td>9곳</td></tr>
+<tr><th scope="row">Naver AI Briefing – Naver AI Tab</th><td>예</td><td>3.29개</td><td>7곳</td></tr>
+<tr><th scope="row">GPT-6 Luna – Google AI Overviews</th><td>아니오</td><td>3.28개</td><td>5곳</td></tr>
+<tr><th scope="row">Google AI Overviews – Naver AI Tab</th><td>아니오</td><td>3.22개</td><td>7곳</td></tr>
+<tr><th scope="row">GPT-6 Luna – Naver AI Briefing</th><td>아니오</td><td>3.17개</td><td>7곳</td></tr>
+<tr><th scope="row">Naver AI Briefing – Gemini 3.5 Flash-Lite</th><td>아니오</td><td>3.13개</td><td>7곳</td></tr>
+<tr><th scope="row">Claude Haiku 5.5 – Google AI Overviews</th><td>아니오</td><td>3.13개</td><td>8곳</td></tr>
+<tr><th scope="row">GPT-6 Luna – Gemini 3.5 Flash-Lite</th><td>아니오</td><td>3.11개</td><td>6곳</td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite – Naver AI Tab</th><td>아니오</td><td>2.99개</td><td>6곳</td></tr>
+<tr><th scope="row">GPT-6 Luna – Claude Haiku 5.5</th><td>아니오</td><td>2.93개</td><td>7곳</td></tr>
+<tr><th scope="row">GPT-6 Luna – Naver AI Tab</th><td>아니오</td><td>2.93개</td><td>2곳</td></tr>
+<tr><th scope="row">Claude Haiku 5.5 – Gemini 3.5 Flash-Lite</th><td>아니오</td><td>2.92개</td><td>5곳</td></tr>
+<tr><th scope="row">Naver AI Briefing – Claude Haiku 5.5</th><td>아니오</td><td>2.86개</td><td>3곳</td></tr>
+<tr><th scope="row">Claude Haiku 5.5 – Naver AI Tab</th><td>아니오</td><td>2.69개</td><td>2곳</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">같은 제공자 가족 쌍(Google·Naver 각 한 쌍)의 평균 겹침은 3.34개로, 다른 가족 쌍 평균 3.05개보다 높습니다. 가족이 같으면 후보 목록까지 닮는다는 뜻이라, 교차 확인은 같은 가족의 다른 화면이 아니라 다른 가족 AI로 해야 독립적인 확인이 됩니다. 언급률 동률이면 공식 순위가 앞선 브랜드를 상위 5개에 넣었습니다.</p>
     </div>
@@ -851,13 +851,13 @@
       <h2>길게 나열하는 AI와, 짧게 추리는 AI가 다릅니다</h2>
       <p>카테고리마다 상위 20개 브랜드의 언급 합을 그 AI의 답변 수로 나누면, 답변 한 개에 상위 브랜드가 평균 몇 개 등장하는지 나옵니다. 가장 길게 나열하는 AI는 <strong>Claude Haiku 5.5(답변당 3.05개)</strong>, 가장 짧게 추리는 AI는 <strong>Naver AI Tab(2.10개)</strong>로 약 1.45배 차이입니다. 같은 질문을 던져도 어느 AI는 후보를 길게 늘어놓고, 어느 AI는 짧은 목록으로 추립니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>AI</th><th>답변당 상위 브랜드 수(카테고리 평균)</th><th>카테고리 중앙값</th></tr>
-        <tr><th>Claude Haiku 5.5</th><td>3.05개</td><td>2.64개</td></tr>
-<tr><th>Gemini 3.5 Flash-Lite</th><td>3.03개</td><td>2.95개</td></tr>
-<tr><th>Google AI Overviews</th><td>2.83개</td><td>2.70개</td></tr>
-<tr><th>Naver AI Briefing</th><td>2.47개</td><td>2.42개</td></tr>
-<tr><th>GPT-6 Luna</th><td>2.11개</td><td>2.13개</td></tr>
-<tr><th>Naver AI Tab</th><td>2.10개</td><td>1.79개</td></tr>
+        <tr><th scope="col">AI</th><th scope="col">답변당 상위 브랜드 수(카테고리 평균)</th><th scope="col">카테고리 중앙값</th></tr>
+        <tr><th scope="row">Claude Haiku 5.5</th><td>3.05개</td><td>2.64개</td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite</th><td>3.03개</td><td>2.95개</td></tr>
+<tr><th scope="row">Google AI Overviews</th><td>2.83개</td><td>2.70개</td></tr>
+<tr><th scope="row">Naver AI Briefing</th><td>2.47개</td><td>2.42개</td></tr>
+<tr><th scope="row">GPT-6 Luna</th><td>2.11개</td><td>2.13개</td></tr>
+<tr><th scope="row">Naver AI Tab</th><td>2.10개</td><td>1.79개</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">상위 20개 브랜드만 수집돼 실제 답변의 목록 길이보다는 작은 하한값입니다. 그래도 같은 카테고리·같은 브랜드 풀에서 잰 값이라 AI끼리의 상대 비교는 유효합니다. 목록이 긴 AI에서 본 추천은 그만큼 덜 골라낸 추천일 수 있으니, 짧게 추리는 AI에서도 같은 이름이 나오는지 교차 확인하세요. 카테고리마다 질문 수가 달라 카테고리 평균으로 계산했습니다.</p>
     </div>
@@ -868,13 +868,13 @@
       <h2>가장 무거운 AI가, 가장 차갑게 밉니다</h2>
       <p>GenRank.com 패널 가중치(models API)는 AI마다 다른 무게를 줍니다. 가장 무거운 AI는 GPT-6 Luna(가중치 0.25)인데, 브랜드 1,440개에서 이 AI의 언급률이 단독 최저인 경우가 <strong>282개</strong>로 여섯 AI 중 Naver AI Tab(337개) 다음으로 많고, 단독 최고인 경우는 64개뿐입니다. 반대로 가장 자주 단독 최고로 미는 AI는 Gemini 3.5 Flash-Lite(299개, 가중치 0.16)입니다. 즉 순위판에서 가장 큰 목소리를 가진 AI가, 정작 브랜드를 가장 덜 미는 AI입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>AI</th><th>패널 가중치</th><th>평균 언급률</th><th>단독 최고인 브랜드</th><th>단독 최저인 브랜드</th></tr>
-        <tr><th>GPT-6 Luna</th><td>0.25</td><td>10.5%</td><td>64개</td><td>282개</td></tr>
-<tr><th>Naver AI Briefing</th><td>0.23</td><td>12.3%</td><td>143개</td><td>176개</td></tr>
-<tr><th>Claude Haiku 5.5</th><td>0.19</td><td>15.2%</td><td>294개</td><td>76개</td></tr>
-<tr><th>Gemini 3.5 Flash-Lite</th><td>0.16</td><td>15.2%</td><td>299개</td><td>49개</td></tr>
-<tr><th>Google AI Overviews</th><td>0.09</td><td>14.1%</td><td>130개</td><td>56개</td></tr>
-<tr><th>Naver AI Tab</th><td>0.08</td><td>10.5%</td><td>52개</td><td>337개</td></tr>
+        <tr><th scope="col">AI</th><th scope="col">패널 가중치</th><th scope="col">평균 언급률</th><th scope="col">단독 최고인 브랜드</th><th scope="col">단독 최저인 브랜드</th></tr>
+        <tr><th scope="row">GPT-6 Luna</th><td>0.25</td><td>10.5%</td><td>64개</td><td>282개</td></tr>
+<tr><th scope="row">Naver AI Briefing</th><td>0.23</td><td>12.3%</td><td>143개</td><td>176개</td></tr>
+<tr><th scope="row">Claude Haiku 5.5</th><td>0.19</td><td>15.2%</td><td>294개</td><td>76개</td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite</th><td>0.16</td><td>15.2%</td><td>299개</td><td>49개</td></tr>
+<tr><th scope="row">Google AI Overviews</th><td>0.09</td><td>14.1%</td><td>130개</td><td>56개</td></tr>
+<tr><th scope="row">Naver AI Tab</th><td>0.08</td><td>10.5%</td><td>52개</td><td>337개</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">가중 언급률로 카테고리를 다시 줄 세우면 단순 평균 언급률 기준과 1위가 8곳, 공식 1위와는 21/72곳 갈리고, 브랜드별 순위는 평균 0.85계단 움직입니다(5계단 이상 15개). 가중·단순 언급률의 평균 차이는 0.61%p로 작아 보여도, 그 차이가 1위를 바꾸는 카테고리가 그만큼 있다는 뜻입니다. 영수증의 패널 가중 언급률이 단순 평균보다 낮으면, 무거운 AI들이 그 브랜드를 차갑게 본다는 신호로 읽으세요. 단독 최고·최저는 언급률 동률인 브랜드를 뺀 수입니다.</p>
     </div>
@@ -894,9 +894,9 @@
       <h2>같은 회사 화면끼리도, 브랜드마다는 갈립니다</h2>
       <p>같은 제공자 가족 쌍의 브랜드별 언급률 차이는 평균 <strong>5.3%p</strong>로 다른 가족 쌍 평균 6.6%p보다 작지만, 차이가 30%p 이상 벌어지는 경우가 두 가족 쌍을 합쳐 <strong>30건</strong> 있습니다. 가족 평균으로 접은 가족 합의도만 보면 이 갈림이 숨습니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>같은 가족 쌍</th><th>평균 언급률 차이</th><th>중앙값</th><th>30%p 이상 갈린 브랜드</th><th>50%p 이상</th></tr>
-        <tr><th>Naver AI Briefing – Naver AI Tab</th><td>5.7%p</td><td>3.5%p</td><td>17개</td><td>2개</td></tr>
-<tr><th>Gemini 3.5 Flash-Lite – Google AI Overviews</th><td>4.9%p</td><td>2.5%p</td><td>13개</td><td>2개</td></tr>
+        <tr><th scope="col">같은 가족 쌍</th><th scope="col">평균 언급률 차이</th><th scope="col">중앙값</th><th scope="col">30%p 이상 갈린 브랜드</th><th scope="col">50%p 이상</th></tr>
+        <tr><th scope="row">Naver AI Briefing – Naver AI Tab</th><td>5.7%p</td><td>3.5%p</td><td>17개</td><td>2개</td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite – Google AI Overviews</th><td>4.9%p</td><td>2.5%p</td><td>13개</td><td>2개</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">같은 가족의 다른 화면으로 교차 확인하면 평균적으로는 닮은 답이 오지만, 특정 브랜드에서는 정반대일 수 있습니다. 영수증의 AI별 언급률 막대에서 가족 안 두 화면이 갈리는지 직접 확인하고, 독립적인 확인은 다른 가족 AI로 하세요.</p>
     </div>
@@ -908,13 +908,13 @@
       <h2>답변 절반 이상에서 언급되는 브랜드는 94개뿐입니다</h2>
       <p>브랜드 1,440개 중 어느 한 AI에서라도 언급률 50% 이상인 브랜드는 <strong>94개(7%)</strong>, 여섯 AI 모두 50% 이상인 브랜드는 <strong>11개</strong>뿐입니다. 카테고리 1위 72개 중에서도 한 AI 이상이 절반 넘게 언급하는 경우는 19개라, "AI가 1위로 추천했다"는 보통 소수 답변에 등장했다는 뜻에 가깝습니다. 영수증의 언급률 자체를 먼저 보세요.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>AI</th><th>언급률 50% 이상 브랜드</th></tr>
-        <tr><th>GPT-6 Luna</th><td>26개</td></tr>
-<tr><th>Naver AI Briefing</th><td>41개</td></tr>
-<tr><th>Claude Haiku 5.5</th><td>49개</td></tr>
-<tr><th>Gemini 3.5 Flash-Lite</th><td>48개</td></tr>
-<tr><th>Google AI Overviews</th><td>44개</td></tr>
-<tr><th>Naver AI Tab</th><td>30개</td></tr>
+        <tr><th scope="col">AI</th><th scope="col">언급률 50% 이상 브랜드</th></tr>
+        <tr><th scope="row">GPT-6 Luna</th><td>26개</td></tr>
+<tr><th scope="row">Naver AI Briefing</th><td>41개</td></tr>
+<tr><th scope="row">Claude Haiku 5.5</th><td>49개</td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite</th><td>48개</td></tr>
+<tr><th scope="row">Google AI Overviews</th><td>44개</td></tr>
+<tr><th scope="row">Naver AI Tab</th><td>30개</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">여섯 AI 모두 50% 이상인 브랜드: 푸들(강아지) · 말티즈(강아지) · 비숑 프리제(강아지) · 이더리움(암호화폐) · 일본어(언어) · 스페인어(언어) · 영어(언어) · 중국어(언어) · 랙돌(고양이) · CryptoPunks(NFT 및 디지털 수집품) · 일본(국가).</p>
     </div>
@@ -934,11 +934,11 @@
       <h2>1위라고 여섯 AI가 합의한 건 아닙니다</h2>
       <p>카테고리 1위 72개 중 지지 AI가 5곳에 못 미치는 브랜드가 22개입니다 (예: 아주 작은 습관의 힘 — 도서 및 문학 1위, 지지 0/6; 이케아 — 홈 및 리빙 1위, 지지 0/6; 서울아산병원 — 의료 서비스 1위, 지지 3/6). 순위는 공식 점수, 합의는 AI들 사이의 고름이라 서로 다른 질문에 답합니다. "AI가 1위로 추천했다"와 "여섯 AI가 다 민다"를 같은 말로 듣지 마세요.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>순위 구간</th><th>브랜드</th><th>평균 합의도</th><th>지지 5곳 이상 비율</th><th>평균 실효 AI 수</th></tr>
-        <tr><th>1위</th><td>72개</td><td>66</td><td>69%</td><td>5.6곳</td></tr>
-<tr><th>2~5위</th><td>288개</td><td>57</td><td>63%</td><td>5.4곳</td></tr>
-<tr><th>6~10위</th><td>360개</td><td>44</td><td>41%</td><td>5.1곳</td></tr>
-<tr><th>11~20위</th><td>720개</td><td>28</td><td>14%</td><td>4.5곳</td></tr>
+        <tr><th scope="col">순위 구간</th><th scope="col">브랜드</th><th scope="col">평균 합의도</th><th scope="col">지지 5곳 이상 비율</th><th scope="col">평균 실효 AI 수</th></tr>
+        <tr><th scope="row">1위</th><td>72개</td><td>66</td><td>69%</td><td>5.6곳</td></tr>
+<tr><th scope="row">2~5위</th><td>288개</td><td>57</td><td>63%</td><td>5.4곳</td></tr>
+<tr><th scope="row">6~10위</th><td>360개</td><td>44</td><td>41%</td><td>5.1곳</td></tr>
+<tr><th scope="row">11~20위</th><td>720개</td><td>28</td><td>14%</td><td>4.5곳</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">영수증에는 순위와 별도로 합의도의 전체 백분위와 카테고리 안 버팀 점수 백분위를 함께 찍습니다.</p>
     </div>
@@ -950,19 +950,19 @@
       <h2>합의로 다시 줄 세우면, 1위가 18곳에서 바뀝니다</h2>
       <p>공식 순위는 언급 횟수가 아니라 공식 점수 순서입니다(<a href="#score-audit">점수 감사</a>). 평균 언급률에 버팀 점수(합의도·지지·편향·무너짐)를 곱한 <strong>합의 보정 점수</strong>로 카테고리마다 다시 줄 세우면, 카테고리 72개 중 <strong>18개(25%)에서 1위가 바뀝니다</strong>. 전체 1,440개 브랜드 중 197개는 공식 순위와 보정 순위가 5계단 이상 벌어지고, 평균 이동 폭은 2.2계단입니다. 순위표 맨 위 이름이 "여섯 AI가 가장 고르게 미는 이름"은 아니라는 뜻입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>구분</th><th>브랜드 (카테고리)</th><th>공식 순위</th><th>합의 보정 순위</th><th>합의도·지지</th></tr>
-        <tr><th>보정하면 밀림</th><td><a href="?brand=CREMA%20Pebble&cat=products-electronics">CREMA Pebble</a> (전자기기 및 가젯)</td><td>6위</td><td>19위</td><td>0 · 0/6</td></tr>
-<tr><th>보정하면 밀림</th><td><a href="?brand=DONA%20%EB%8F%84%EB%82%98&cat=content-youtube">DONA 도나</a> (유튜브 채널)</td><td>3위</td><td>16위</td><td>0 · 3/6</td></tr>
-<tr><th>보정하면 밀림</th><td><a href="?brand=EBS%20Kids&cat=content-youtube">EBS Kids</a> (유튜브 채널)</td><td>8위</td><td>20위</td><td>0 · 2/6</td></tr>
-<tr><th>보정하면 밀림</th><td><a href="?brand=%EC%9D%BC%EB%A6%AC%EC%9C%A4%20%EC%84%B8%EB%9D%BC%EB%A7%88%EC%9D%B4%EB%93%9C%20%EC%95%84%ED%86%A0%20%EC%A7%91%EC%A4%91%20%ED%81%AC%EB%A6%BC&cat=products-beauty">일리윤 세라마이드 아토 집중 크림</a> (뷰티 및 퍼스널케어)</td><td>7위</td><td>17위</td><td>0 · 0/6</td></tr>
-<tr><th>보정하면 밀림</th><td><a href="?brand=%EB%B2%8C%EC%83%88&cat=content-film">벌새</a> (영화 및 시네마)</td><td>7위</td><td>17위</td><td>38 · 0/6</td></tr>
-<tr><th>보정하면 밀림</th><td><a href="?brand=Sony%20WF-1000XM6&cat=products-electronics">Sony WF-1000XM6</a> (전자기기 및 가젯)</td><td>7위</td><td>17위</td><td>0 · 0/6</td></tr>
-        <tr><th>보정하면 오름</th><td><a href="?brand=%EC%8F%98%EC%98%81&cat=content-youtube">쏘영</a> (유튜브 채널)</td><td>20위</td><td>7위</td><td>0 · 4/6</td></tr>
-<tr><th>보정하면 오름</th><td><a href="?brand=%EC%9E%90%EC%9C%A0%EC%9D%98%20%EC%97%AC%EC%8B%A0%EC%83%81&cat=places-travel-attractions">자유의 여신상</a> (관광 명소)</td><td>17위</td><td>5위</td><td>40 · 4/6</td></tr>
-<tr><th>보정하면 오름</th><td><a href="?brand=%EC%BB%A8%ED%83%9D%ED%8A%B8%20(%EC%98%81%ED%99%94)&cat=content-film-hollywood">컨택트 (영화)</a> (할리우드)</td><td>20위</td><td>9위</td><td>67 · 5/6</td></tr>
-<tr><th>보정하면 오름</th><td><a href="?brand=%EC%9C%A0%EB%8B%88%ED%81%B4%EB%A1%9C&cat=orgs-brands">유니클로</a> (브랜드)</td><td>18위</td><td>8위</td><td>50 · 4/6</td></tr>
-<tr><th>보정하면 오름</th><td><a href="?brand=%EC%8B%A0%EA%B3%BC%ED%95%A8%EA%BB%98%3A%20%EC%A3%84%EC%99%80%20%EB%B2%8C&cat=content-film-korean">신과함께: 죄와 벌</a> (한국 영화)</td><td>19위</td><td>9위</td><td>86 · 5/6</td></tr>
-<tr><th>보정하면 오름</th><td><a href="?brand=%EB%8C%80%EC%9E%A5%EA%B8%88&cat=content-tv-kdramas">대장금</a> (K-드라마)</td><td>18위</td><td>8위</td><td>67 · 3/6</td></tr>
+        <tr><th scope="col">구분</th><th scope="col">브랜드 (카테고리)</th><th scope="col">공식 순위</th><th scope="col">합의 보정 순위</th><th scope="col">합의도·지지</th></tr>
+        <tr><th scope="row">보정하면 밀림</th><td><a href="?brand=CREMA%20Pebble&cat=products-electronics">CREMA Pebble</a> (전자기기 및 가젯)</td><td>6위</td><td>19위</td><td>0 · 0/6</td></tr>
+<tr><th scope="row">보정하면 밀림</th><td><a href="?brand=DONA%20%EB%8F%84%EB%82%98&cat=content-youtube">DONA 도나</a> (유튜브 채널)</td><td>3위</td><td>16위</td><td>0 · 3/6</td></tr>
+<tr><th scope="row">보정하면 밀림</th><td><a href="?brand=EBS%20Kids&cat=content-youtube">EBS Kids</a> (유튜브 채널)</td><td>8위</td><td>20위</td><td>0 · 2/6</td></tr>
+<tr><th scope="row">보정하면 밀림</th><td><a href="?brand=%EC%9D%BC%EB%A6%AC%EC%9C%A4%20%EC%84%B8%EB%9D%BC%EB%A7%88%EC%9D%B4%EB%93%9C%20%EC%95%84%ED%86%A0%20%EC%A7%91%EC%A4%91%20%ED%81%AC%EB%A6%BC&cat=products-beauty">일리윤 세라마이드 아토 집중 크림</a> (뷰티 및 퍼스널케어)</td><td>7위</td><td>17위</td><td>0 · 0/6</td></tr>
+<tr><th scope="row">보정하면 밀림</th><td><a href="?brand=%EB%B2%8C%EC%83%88&cat=content-film">벌새</a> (영화 및 시네마)</td><td>7위</td><td>17위</td><td>38 · 0/6</td></tr>
+<tr><th scope="row">보정하면 밀림</th><td><a href="?brand=Sony%20WF-1000XM6&cat=products-electronics">Sony WF-1000XM6</a> (전자기기 및 가젯)</td><td>7위</td><td>17위</td><td>0 · 0/6</td></tr>
+        <tr><th scope="row">보정하면 오름</th><td><a href="?brand=%EC%8F%98%EC%98%81&cat=content-youtube">쏘영</a> (유튜브 채널)</td><td>20위</td><td>7위</td><td>0 · 4/6</td></tr>
+<tr><th scope="row">보정하면 오름</th><td><a href="?brand=%EC%9E%90%EC%9C%A0%EC%9D%98%20%EC%97%AC%EC%8B%A0%EC%83%81&cat=places-travel-attractions">자유의 여신상</a> (관광 명소)</td><td>17위</td><td>5위</td><td>40 · 4/6</td></tr>
+<tr><th scope="row">보정하면 오름</th><td><a href="?brand=%EC%BB%A8%ED%83%9D%ED%8A%B8%20(%EC%98%81%ED%99%94)&cat=content-film-hollywood">컨택트 (영화)</a> (할리우드)</td><td>20위</td><td>9위</td><td>67 · 5/6</td></tr>
+<tr><th scope="row">보정하면 오름</th><td><a href="?brand=%EC%9C%A0%EB%8B%88%ED%81%B4%EB%A1%9C&cat=orgs-brands">유니클로</a> (브랜드)</td><td>18위</td><td>8위</td><td>50 · 4/6</td></tr>
+<tr><th scope="row">보정하면 오름</th><td><a href="?brand=%EC%8B%A0%EA%B3%BC%ED%95%A8%EA%BB%98%3A%20%EC%A3%84%EC%99%80%20%EB%B2%8C&cat=content-film-korean">신과함께: 죄와 벌</a> (한국 영화)</td><td>19위</td><td>9위</td><td>86 · 5/6</td></tr>
+<tr><th scope="row">보정하면 오름</th><td><a href="?brand=%EB%8C%80%EC%9E%A5%EA%B8%88&cat=content-tv-kdramas">대장금</a> (K-드라마)</td><td>18위</td><td>8위</td><td>67 · 3/6</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">영수증에도 공식 순위와 합의 보정 순위를 나란히 찍습니다. 둘이 크게 벌어지면, 그 추천은 언급량으로 올라온 것인지 고른 합의로 올라온 것인지 구분해서 보세요. 보정 순위는 품질 순위가 아니라 합의까지 반영한 참고 순위입니다.</p>
     </div>
@@ -975,17 +975,17 @@
       <h2>순위 아래에 숨은 합의 후보 25개</h2>
       <p>공식 순위 11위 아래인데 합의도가 80 이상인 브랜드가 <strong>25개</strong> 있습니다(평균 공식 순위 16.2위, 평균 합의도 86.4, 그중 지지 6/6인 브랜드 5개). 순위표 맨 위만 보면 놓치는 이름이지만, 여섯 AI가 고르게 미는 쪽이라 후보에 올려볼 가치가 있습니다. 반대로 공식 3위 안에 들었는데 합의도가 30 미만인 브랜드도 26개라, 순위가 높다고 합의가 높은 것은 아닙니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>브랜드</th><th>카테고리</th><th>공식 순위</th><th>합의도</th><th>지지</th><th>평균 언급률</th></tr>
-        <tr><th><a href="?brand=Lift&cat=products-electronics#checker">Lift</a></th><td><a href="c/products-electronics/">전자기기 및 가젯</a></td><td>14위</td><td>100</td><td>0/6</td><td>1%</td></tr>
-<tr><th><a href="?brand=%EB%82%98%EC%9D%B4%ED%82%A4%20%ED%95%98%EC%9D%B4%EB%B8%8C%EB%A6%AC%EB%93%9C%20RN&cat=products-sports#checker">나이키 하이브리드 RN</a></th><td><a href="c/products-sports/">스포츠 및 아웃도어 장비</a></td><td>19위</td><td>100</td><td>0/6</td><td>0%</td></tr>
-<tr><th><a href="?brand=%EB%AC%B8%ED%94%BC%EC%95%84&cat=software-entertainment#checker">문피아</a></th><td><a href="c/software-entertainment/">엔터테인먼트 및 미디어 앱</a></td><td>15위</td><td>96</td><td>6/6</td><td>11%</td></tr>
-<tr><th><a href="?brand=%EB%8B%A4%EB%B0%A9&cat=software-lifestyle#checker">다방</a></th><td><a href="c/software-lifestyle/">라이프스타일 및 유틸리티</a></td><td>14위</td><td>94</td><td>0/6</td><td>8%</td></tr>
-<tr><th><a href="?brand=Burna%20Boy&cat=content-music#checker">Burna Boy</a></th><td><a href="c/content-music/">음악 아티스트</a></td><td>19위</td><td>94</td><td>0/6</td><td>3%</td></tr>
-<tr><th><a href="?brand=%ED%8E%98%ED%8E%98&cat=digital-crypto#checker">페페</a></th><td><a href="c/digital-crypto/">암호화폐</a></td><td>11위</td><td>89</td><td>6/6</td><td>13%</td></tr>
-<tr><th><a href="?brand=%EC%8B%9C%EB%82%98%EC%9C%84&cat=content-music-rock#checker">시나위</a></th><td><a href="c/content-music-rock/">록 및 얼터너티브 아티스트</a></td><td>11위</td><td>89</td><td>6/6</td><td>21%</td></tr>
-<tr><th><a href="?brand=%EB%B3%BC%ED%94%84%EA%B0%95%20%EC%95%84%EB%A7%88%EB%8D%B0%EC%9A%B0%EC%8A%A4%20%EB%AA%A8%EC%B0%A8%EB%A5%B4%ED%8A%B8&cat=content-music#checker">볼프강 아마데우스 모차르트</a></th><td><a href="c/content-music/">음악 아티스트</a></td><td>16위</td><td>89</td><td>0/6</td><td>3%</td></tr>
-<tr><th><a href="?brand=SmartThings&cat=products-electronics#checker">SmartThings</a></th><td><a href="c/products-electronics/">전자기기 및 가젯</a></td><td>17위</td><td>89</td><td>0/6</td><td>1%</td></tr>
-<tr><th><a href="?brand=Trek&cat=products-sports#checker">Trek</a></th><td><a href="c/products-sports/">스포츠 및 아웃도어 장비</a></td><td>20위</td><td>89</td><td>0/6</td><td>2%</td></tr>
+        <tr><th scope="col">브랜드</th><th scope="col">카테고리</th><th scope="col">공식 순위</th><th scope="col">합의도</th><th scope="col">지지</th><th scope="col">평균 언급률</th></tr>
+        <tr><th scope="row"><a href="?brand=Lift&cat=products-electronics#checker">Lift</a></th><td><a href="c/products-electronics/">전자기기 및 가젯</a></td><td>14위</td><td>100</td><td>0/6</td><td>1%</td></tr>
+<tr><th scope="row"><a href="?brand=%EB%82%98%EC%9D%B4%ED%82%A4%20%ED%95%98%EC%9D%B4%EB%B8%8C%EB%A6%AC%EB%93%9C%20RN&cat=products-sports#checker">나이키 하이브리드 RN</a></th><td><a href="c/products-sports/">스포츠 및 아웃도어 장비</a></td><td>19위</td><td>100</td><td>0/6</td><td>0%</td></tr>
+<tr><th scope="row"><a href="?brand=%EB%AC%B8%ED%94%BC%EC%95%84&cat=software-entertainment#checker">문피아</a></th><td><a href="c/software-entertainment/">엔터테인먼트 및 미디어 앱</a></td><td>15위</td><td>96</td><td>6/6</td><td>11%</td></tr>
+<tr><th scope="row"><a href="?brand=%EB%8B%A4%EB%B0%A9&cat=software-lifestyle#checker">다방</a></th><td><a href="c/software-lifestyle/">라이프스타일 및 유틸리티</a></td><td>14위</td><td>94</td><td>0/6</td><td>8%</td></tr>
+<tr><th scope="row"><a href="?brand=Burna%20Boy&cat=content-music#checker">Burna Boy</a></th><td><a href="c/content-music/">음악 아티스트</a></td><td>19위</td><td>94</td><td>0/6</td><td>3%</td></tr>
+<tr><th scope="row"><a href="?brand=%ED%8E%98%ED%8E%98&cat=digital-crypto#checker">페페</a></th><td><a href="c/digital-crypto/">암호화폐</a></td><td>11위</td><td>89</td><td>6/6</td><td>13%</td></tr>
+<tr><th scope="row"><a href="?brand=%EC%8B%9C%EB%82%98%EC%9C%84&cat=content-music-rock#checker">시나위</a></th><td><a href="c/content-music-rock/">록 및 얼터너티브 아티스트</a></td><td>11위</td><td>89</td><td>6/6</td><td>21%</td></tr>
+<tr><th scope="row"><a href="?brand=%EB%B3%BC%ED%94%84%EA%B0%95%20%EC%95%84%EB%A7%88%EB%8D%B0%EC%9A%B0%EC%8A%A4%20%EB%AA%A8%EC%B0%A8%EB%A5%B4%ED%8A%B8&cat=content-music#checker">볼프강 아마데우스 모차르트</a></th><td><a href="c/content-music/">음악 아티스트</a></td><td>16위</td><td>89</td><td>0/6</td><td>3%</td></tr>
+<tr><th scope="row"><a href="?brand=SmartThings&cat=products-electronics#checker">SmartThings</a></th><td><a href="c/products-electronics/">전자기기 및 가젯</a></td><td>17위</td><td>89</td><td>0/6</td><td>1%</td></tr>
+<tr><th scope="row"><a href="?brand=Trek&cat=products-sports#checker">Trek</a></th><td><a href="c/products-sports/">스포츠 및 아웃도어 장비</a></td><td>20위</td><td>89</td><td>0/6</td><td>2%</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">합의도가 높아도 평균 언급률이 낮으면 "고르게, 그러나 드물게" 미는 브랜드일 수 있어 평균 언급률을 함께 찍었습니다. 후보를 눌러 영수증의 두 축(언급 수준·합의 수준)과 행동 가이드를 확인하세요. 합의는 품질이 아니므로 가격·후기는 따로 봐야 합니다.</p>
     </div>
@@ -996,13 +996,13 @@
       <h2>순위표 20개 중, 더 자주·더 고르게 미는 대안이 없는 후보는 카테고리당 중앙값 2개입니다</h2>
       <p>평균 언급량(얼마나 자주 추천되나)과 합의도(얼마나 고르게 미나)를 동시에 이기는 다른 브랜드가 없는 후보를 카테고리마다 남기면 전체 1,440개 중 <strong>177개</strong>만 남고, 나머지 1263개는 두 축 모두에서 앞선 대안이 같은 카테고리에 있습니다. 공식 1위 72개 중 64개는 이 경계 위에 있지만, 경계 후보 중 <strong>40개는 공식 6위 아래</strong>에 있어 순위표 위쪽만 보면 놓치는 후보입니다. 경계가 가장 넓은 TV 및 스트리밍 카테고리는 후보가 6개로, 언급량을 택할지 합의를 택할지가 실제로 갈립니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>TV 및 스트리밍 경계 후보</th><th>공식 순위</th><th>평균 언급률</th><th>합의도</th><th>지지 AI</th></tr>
-        <tr><th><a href="?brand=%EB%84%B7%ED%94%8C%EB%A6%AD%EC%8A%A4&cat=content-tv#checker">넷플릭스</a></th><td>1위</td><td>13%</td><td>60</td><td>5/6</td></tr>
-<tr><th><a href="?brand=%EB%9F%B0%EB%8B%9D%EB%A7%A8&cat=content-tv#checker">런닝맨</a></th><td>2위</td><td>8%</td><td>61</td><td>3/6</td></tr>
-<tr><th><a href="?brand=%ED%94%84%EB%A0%8C%EC%A6%88&cat=content-tv#checker">프렌즈</a></th><td>4위</td><td>6%</td><td>72</td><td>0/6</td></tr>
-<tr><th><a href="?brand=%EC%9C%A0%20%ED%80%B4%EC%A6%88%20%EC%98%A8%20%EB%8D%94%20%EB%B8%94%EB%A1%9D&cat=content-tv#checker">유 퀴즈 온 더 블록</a></th><td>7위</td><td>6%</td><td>67</td><td>0/6</td></tr>
-<tr><th><a href="?brand=%EB%82%98%EB%8A%94%20SOLO&cat=content-tv#checker">나는 SOLO</a></th><td>12위</td><td>5%</td><td>78</td><td>0/6</td></tr>
-<tr><th><a href="?brand=%EA%B1%B0%EC%B9%A8%EC%97%86%EC%9D%B4%20%ED%95%98%EC%9D%B4%ED%82%A5&cat=content-tv#checker">거침없이 하이킥</a></th><td>14위</td><td>4%</td><td>80</td><td>0/6</td></tr>
+        <tr><th scope="col">TV 및 스트리밍 경계 후보</th><th scope="col">공식 순위</th><th scope="col">평균 언급률</th><th scope="col">합의도</th><th scope="col">지지 AI</th></tr>
+        <tr><th scope="row"><a href="?brand=%EB%84%B7%ED%94%8C%EB%A6%AD%EC%8A%A4&cat=content-tv#checker">넷플릭스</a></th><td>1위</td><td>13%</td><td>60</td><td>5/6</td></tr>
+<tr><th scope="row"><a href="?brand=%EB%9F%B0%EB%8B%9D%EB%A7%A8&cat=content-tv#checker">런닝맨</a></th><td>2위</td><td>8%</td><td>61</td><td>3/6</td></tr>
+<tr><th scope="row"><a href="?brand=%ED%94%84%EB%A0%8C%EC%A6%88&cat=content-tv#checker">프렌즈</a></th><td>4위</td><td>6%</td><td>72</td><td>0/6</td></tr>
+<tr><th scope="row"><a href="?brand=%EC%9C%A0%20%ED%80%B4%EC%A6%88%20%EC%98%A8%20%EB%8D%94%20%EB%B8%94%EB%A1%9D&cat=content-tv#checker">유 퀴즈 온 더 블록</a></th><td>7위</td><td>6%</td><td>67</td><td>0/6</td></tr>
+<tr><th scope="row"><a href="?brand=%EB%82%98%EB%8A%94%20SOLO&cat=content-tv#checker">나는 SOLO</a></th><td>12위</td><td>5%</td><td>78</td><td>0/6</td></tr>
+<tr><th scope="row"><a href="?brand=%EA%B1%B0%EC%B9%A8%EC%97%86%EC%9D%B4%20%ED%95%98%EC%9D%B4%ED%82%A5&cat=content-tv#checker">거침없이 하이킥</a></th><td>14위</td><td>4%</td><td>80</td><td>0/6</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">경계 밖이라고 나쁜 브랜드는 아닙니다. 가격·용도처럼 AI 언급에 없는 조건이 순위를 뒤집을 수 있고, 합의도는 반올림한 화면 값 기준이라 경계 근처 후보는 동률로 봐야 합니다. 후보를 좁힌 뒤에는 영수증의 지지 AI·무너짐 지수와 결제 전 체크리스트로 정하세요.</p>
     </div>
@@ -1013,11 +1013,11 @@
       <h2>1위와 2위, 대부분은 통계적 동률입니다</h2>
       <p>순위는 한 칸 차이로 보이지만 언급률로 재면 이웃 순위 1,368쌍 중 <strong>1,272쌍(93%)은 측정 오차 안에서 구분되지 않습니다</strong>(통합 언급률 차이의 z값 1.96 미만). 1위와 2위도 카테고리 72개 중 57개(79%)가 동률이고, 5개 카테고리는 언급 횟수가 완전히 같은데도 순위가 갈렸습니다. 카테고리마다 1위와 동률인 브랜드가 중앙값 3개씩 있습니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>순위 경계</th><th>이웃 쌍</th><th>통계적 동률 비율</th></tr>
-        <tr><th>1~3위 경계</th><td>144쌍</td><td>83%</td></tr>
-<tr><th>3~5위 경계</th><td>144쌍</td><td>90%</td></tr>
-<tr><th>5~10위 경계</th><td>360쌍</td><td>91%</td></tr>
-<tr><th>10~20위 경계</th><td>720쌍</td><td>97%</td></tr>
+        <tr><th scope="col">순위 경계</th><th scope="col">이웃 쌍</th><th scope="col">통계적 동률 비율</th></tr>
+        <tr><th scope="row">1~3위 경계</th><td>144쌍</td><td>83%</td></tr>
+<tr><th scope="row">3~5위 경계</th><td>144쌍</td><td>90%</td></tr>
+<tr><th scope="row">5~10위 경계</th><td>360쌍</td><td>91%</td></tr>
+<tr><th scope="row">10~20위 경계</th><td>720쌍</td><td>97%</td></tr>
       </table></div>
       <p>공식 점수 자체의 간격도 좁습니다. 이웃 순위의 상대 점수차 중앙값은 4.2%이고, <strong>1,368쌍 중 754쌍(55%)은 5% 미만, 219쌍은 1% 미만</strong> 차이로 순위가 갈렸습니다. 언급률로 봐도 동률이고 점수로 봐도 소수점 차이인 이웃이 대부분이라, 순위 한 칸을 실력 차이로 읽으면 안 됩니다.</p>
       <p class="hint" style="margin-top:12px">"AI가 1위로 추천했다"는 말은 "동률 그룹 중 앞에 적혔다"로 읽는 게 정확합니다. 영수증에는 이 브랜드와 통계적으로 구분되지 않는 동률 그룹을 함께 찍으니, 1위만 보지 말고 동률 그룹 전체를 후보로 놓고 비교하세요. 순위는 GenRank 점수 기준이라 이 판정은 언급률 기준이며, 시행 간 독립을 가정해 실제 오차는 더 큽니다. 즉 동률 비율은 하한입니다.</p>
@@ -1029,22 +1029,22 @@
       <h2>1위는 가장 많이 언급된 브랜드가 아닙니다 — 공식 점수 감사</h2>
       <p>공식 순위는 rankings API의 점수(score) 내림차순과 이웃 순위 1,368쌍 전부 일치합니다(어긋난 쌍 0쌍). 그런데 <strong>위 순위가 아래 순위보다 총 언급 횟수가 적은 쌍이 473쌍(35%)</strong>이고, 언급 횟수가 같은 쌍도 111쌍입니다. 이런 역전은 카테고리 72개 중 72개 전부에서 최소 한 번 일어납니다. 언급 횟수만으로 다시 줄 세운 순위(동률은 같은 순위)와 공식 순위는 평균 1.93계단 벌어지고, 146개 브랜드는 5계단 이상 차이 나며, 정확히 일치하는 브랜드는 전체 1,440개 중 367개뿐입니다. <strong>언급 횟수가 가장 많은 브랜드가 1위가 아닌 카테고리도 14개</strong>입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>카테고리</th><th>공식 1위 (총 언급 · 점수)</th><th>언급 최다 브랜드 (순위 · 총 언급 · 점수)</th></tr>
-        <tr><th>마케팅 및 영업 소프트웨어</th><td><a href="?brand=Stibee&cat=software-marketing">Stibee</a> (73회 · 268.7점)</td><td><a href="?brand=%EC%9D%B8%EC%8A%A4%ED%83%80%EA%B7%B8%EB%9E%A8&cat=software-marketing">인스타그램</a> (4위 · 88회 · 247.0점)</td></tr>
-<tr><th>국가</th><td><a href="?brand=%EC%9D%BC%EB%B3%B8&cat=places-travel-countries">일본</a> (106회 · 359.7점)</td><td><a href="?brand=%EB%B2%A0%ED%8A%B8%EB%82%A8&cat=places-travel-countries">베트남</a> (2위 · 114회 · 322.3점)</td></tr>
-<tr><th>스포츠 및 아웃도어 장비</th><td><a href="?brand=%EC%BD%94%EB%B2%A0%EC%95%84&cat=products-sports">코베아</a> (64회 · 210.9점)</td><td><a href="?brand=Salomon&cat=products-sports">Salomon</a> (2위 · 70회 · 199.5점)</td></tr>
-<tr><th>할리우드</th><td><a href="?brand=%EC%8A%A4%ED%83%80%EC%9B%8C%EC%A6%88%3A%20%EC%83%88%EB%A1%9C%EC%9A%B4%20%ED%9D%AC%EB%A7%9D&cat=content-film-hollywood">스타워즈: 새로운 희망</a> (28회 · 92.7점)</td><td><a href="?brand=The%20Matrix&cat=content-film-hollywood">The Matrix</a> (4위 · 34회 · 85.9점)</td></tr>
+        <tr><th scope="col">카테고리</th><th scope="col">공식 1위 (총 언급 · 점수)</th><th scope="col">언급 최다 브랜드 (순위 · 총 언급 · 점수)</th></tr>
+        <tr><th scope="row">마케팅 및 영업 소프트웨어</th><td><a href="?brand=Stibee&cat=software-marketing">Stibee</a> (73회 · 268.7점)</td><td><a href="?brand=%EC%9D%B8%EC%8A%A4%ED%83%80%EA%B7%B8%EB%9E%A8&cat=software-marketing">인스타그램</a> (4위 · 88회 · 247.0점)</td></tr>
+<tr><th scope="row">국가</th><td><a href="?brand=%EC%9D%BC%EB%B3%B8&cat=places-travel-countries">일본</a> (106회 · 359.7점)</td><td><a href="?brand=%EB%B2%A0%ED%8A%B8%EB%82%A8&cat=places-travel-countries">베트남</a> (2위 · 114회 · 322.3점)</td></tr>
+<tr><th scope="row">스포츠 및 아웃도어 장비</th><td><a href="?brand=%EC%BD%94%EB%B2%A0%EC%95%84&cat=products-sports">코베아</a> (64회 · 210.9점)</td><td><a href="?brand=Salomon&cat=products-sports">Salomon</a> (2위 · 70회 · 199.5점)</td></tr>
+<tr><th scope="row">할리우드</th><td><a href="?brand=%EC%8A%A4%ED%83%80%EC%9B%8C%EC%A6%88%3A%20%EC%83%88%EB%A1%9C%EC%9A%B4%20%ED%9D%AC%EB%A7%9D&cat=content-film-hollywood">스타워즈: 새로운 희망</a> (28회 · 92.7점)</td><td><a href="?brand=The%20Matrix&cat=content-film-hollywood">The Matrix</a> (4위 · 34회 · 85.9점)</td></tr>
       </table></div>
       <p style="margin-top:14px">이유는 <strong>언급 1회당 점수</strong>(점수 ÷ 총 언급 횟수)가 브랜드마다 다르기 때문입니다. 총 언급 8회 이상인 브랜드 1,384개의 중앙값은 3.01점이지만, 같은 카테고리 안에서도 최대·최소 비율의 중앙값이 1.71배이고 카테고리 72개 중 56개는 1.5배 이상 벌어집니다. 카테고리 평균을 걷어낸 뒤에도 언급 1회당 점수는 가중치 큰 AI의 언급 비중과 상관 0.46로 함께 움직입니다. 즉 몇 번 언급됐는지만이 아니라 <strong>어느 AI가 밀었는지</strong>가 순위를 바꿉니다.</p>
       <p>그래서 점수를 AI별 언급 횟수 여섯 개로 선형 회귀해 <strong>점수 역산</strong>을 했습니다(절편 없음, 브랜드 1,440개, 결정계수 R² 0.984, 중앙값 상대오차 9.6%). 언급 1회의 추정 점수는 GPT-6 Luna 5.37점으로 가장 높고 Naver AI Tab 1.78점으로 가장 낮아 3.01배 차이입니다. 패널 가중치로 나눈 값은 높은 네 AI가 21.5~22.3로 비슷하지만 Claude Haiku 5.5 11.5, Gemini 3.5 Flash-Lite 16.7로 낮아, 가중치만으로는 설명되지 않습니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>AI</th><th>패널 가중치</th><th>언급 1회 추정 점수</th><th>가중치로 나눈 값</th></tr>
-        <tr><th>GPT-6 Luna</th><td>0.25</td><td>5.37점</td><td>21.5</td></tr>
-<tr><th>Naver AI Briefing</th><td>0.23</td><td>4.96점</td><td>21.6</td></tr>
-<tr><th>Claude Haiku 5.5</th><td>0.19</td><td>2.18점</td><td>11.5</td></tr>
-<tr><th>Gemini 3.5 Flash-Lite</th><td>0.16</td><td>2.66점</td><td>16.7</td></tr>
-<tr><th>Google AI Overviews</th><td>0.09</td><td>1.97점</td><td>21.9</td></tr>
-<tr><th>Naver AI Tab</th><td>0.08</td><td>1.78점</td><td>22.3</td></tr>
+        <tr><th scope="col">AI</th><th scope="col">패널 가중치</th><th scope="col">언급 1회 추정 점수</th><th scope="col">가중치로 나눈 값</th></tr>
+        <tr><th scope="row">GPT-6 Luna</th><td>0.25</td><td>5.37점</td><td>21.5</td></tr>
+<tr><th scope="row">Naver AI Briefing</th><td>0.23</td><td>4.96점</td><td>21.6</td></tr>
+<tr><th scope="row">Claude Haiku 5.5</th><td>0.19</td><td>2.18점</td><td>11.5</td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite</th><td>0.16</td><td>2.66점</td><td>16.7</td></tr>
+<tr><th scope="row">Google AI Overviews</th><td>0.09</td><td>1.97점</td><td>21.9</td></tr>
+<tr><th scope="row">Naver AI Tab</th><td>0.08</td><td>1.78점</td><td>22.3</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">회귀는 근사입니다. 실제 점수 공식은 수집한 데이터에 없고, 답변 안에서 브랜드가 등장한 순서처럼 data.json에 없는 요소가 남은 오차를 설명할 수 있어 계수를 공식으로 단정하지 않습니다. 총 언급 20회 이상 브랜드 1,014개만으로 다시 역산해도 R² 0.981, 최고·최저 AI의 언급 1회 추정 점수 비율은 3.01배로 결론이 유지됐습니다. "AI가 1위로 추천했다"는 말은 언급량 1위도 합의 1위도 아닌 점수 1위라는 뜻이니, 영수증의 총 언급 횟수와 합의도를 순위와 나란히 보세요.</p>
     </div>
@@ -1056,12 +1056,12 @@
       <h2>공식 점수는 합의를 보상하지 않습니다</h2>
       <p>점수 감사가 "어느 AI의 언급이 몇 점인가"를 봤다면, 이번에는 공식 점수가 고르게 미는 브랜드에 따로 점수를 주는지 봤습니다. 같은 카테고리 안에서만 비교하려고 카테고리 평균을 뺀 값으로 상관을 재면, 공식 점수와 평균 언급률의 상관은 0.49, 합의도와의 상관은 0.25입니다. 그런데 언급량을 통제하면 합의도와의 <strong>부분상관은 0.01로 사실상 0</strong>입니다. 합의도가 점수와 함께 움직여 보이는 것은 합의한 브랜드가 언급도 많기 때문이지, 점수 공식이 합의를 따로 보상해서가 아닙니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>합의도 구간</th><th>브랜드</th><th>평균 공식 순위</th><th>평균 언급률</th></tr>
-        <tr><th>0~19</th><td>453개</td><td>13.5위</td><td>10.4%</td></tr>
-<tr><th>20~39</th><td>180개</td><td>10.5위</td><td>10.9%</td></tr>
-<tr><th>40~59</th><td>344개</td><td>10.7위</td><td>11.8%</td></tr>
-<tr><th>60~79</th><td>318개</td><td>7.9위</td><td>15.7%</td></tr>
-<tr><th>80~100</th><td>145개</td><td>6.4위</td><td>20.3%</td></tr>
+        <tr><th scope="col">합의도 구간</th><th scope="col">브랜드</th><th scope="col">평균 공식 순위</th><th scope="col">평균 언급률</th></tr>
+        <tr><th scope="row">0~19</th><td>453개</td><td>13.5위</td><td>10.4%</td></tr>
+<tr><th scope="row">20~39</th><td>180개</td><td>10.5위</td><td>10.9%</td></tr>
+<tr><th scope="row">40~59</th><td>344개</td><td>10.7위</td><td>11.8%</td></tr>
+<tr><th scope="row">60~79</th><td>318개</td><td>7.9위</td><td>15.7%</td></tr>
+<tr><th scope="row">80~100</th><td>145개</td><td>6.4위</td><td>20.3%</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">합의도 80 이상 브랜드의 평균 공식 순위가 높은 것도 평균 언급률이 함께 높기 때문입니다. 그래서 이 작품은 공식 순위 옆에 합의 보정 순위를 따로 찍습니다. "1위"는 언급량의 1위이지 합의의 1위가 아니며, 사기 전에는 두 순위를 나란히 봐야 합니다. 부분상관은 카테고리 평균 제거 후의 선형 관계만 재므로, 비선형 보상까지 없다고 단정하지는 않습니다.</p>
     </div>
@@ -1073,12 +1073,12 @@
       <h2>공식 점수는 언급보다 상위권에 더 몰립니다</h2>
       <p>카테고리마다 공식 순위 1~5위가 차지하는 비중을 재면, 점수 기준 중앙값은 <strong>41%</strong>, 언급 횟수 기준 중앙값은 <strong>38%</strong>입니다. 카테고리 72곳 중 <strong>71곳</strong>에서 점수 집중도가 언급 집중도보다 높아, 공식 순위표는 실제 언급 격차보다 상위권을 조금 더 벌려 보여줍니다. 두 집중도의 상관은 0.97로 방향은 같지만, 점수가 격차를 키우는 쪽입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>점수가 가장 더 몰린 카테고리</th><th>1~5위 점수 비중</th><th>1~5위 언급 비중</th><th>차이</th></tr>
-        <tr><th><a href="c/orgs-sports/">스포츠 조직</a></th><td>44%</td><td>37%</td><td>+7.4%p</td></tr>
-<tr><th><a href="c/events-awards/">시상식 및 행사</a></th><td>43%</td><td>36%</td><td>+7.2%p</td></tr>
-<tr><th><a href="c/content-music-classical/">클래식 작곡가 및 연주자</a></th><td>46%</td><td>40%</td><td>+5.8%p</td></tr>
-<tr><th><a href="c/places-travel-countries/">국가</a></th><td>60%</td><td>54%</td><td>+5.7%p</td></tr>
-<tr><th><a href="c/digital-nfts/">NFT 및 디지털 수집품</a></th><td>64%</td><td>59%</td><td>+5.7%p</td></tr>
+        <tr><th scope="col">점수가 가장 더 몰린 카테고리</th><th scope="col">1~5위 점수 비중</th><th scope="col">1~5위 언급 비중</th><th scope="col">차이</th></tr>
+        <tr><th scope="row"><a href="c/orgs-sports/">스포츠 조직</a></th><td>44%</td><td>37%</td><td>+7.4%p</td></tr>
+<tr><th scope="row"><a href="c/events-awards/">시상식 및 행사</a></th><td>43%</td><td>36%</td><td>+7.2%p</td></tr>
+<tr><th scope="row"><a href="c/content-music-classical/">클래식 작곡가 및 연주자</a></th><td>46%</td><td>40%</td><td>+5.8%p</td></tr>
+<tr><th scope="row"><a href="c/places-travel-countries/">국가</a></th><td>60%</td><td>54%</td><td>+5.7%p</td></tr>
+<tr><th scope="row"><a href="c/digital-nfts/">NFT 및 디지털 수집품</a></th><td>64%</td><td>59%</td><td>+5.7%p</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">상위 20개 안에서의 비중이라 카테고리 전체 브랜드 풀 기준 집중도는 아닙니다. 점수 격차가 크다고 언급 격차까지 그만큼 큰 것은 아니니, 영수증의 원본 mentions/trials와 통계적 동률 그룹을 함께 보세요.</p>
     </div>
@@ -1090,10 +1090,10 @@
       <p>합의도 공식은 최저 언급률이 0이면 무조건 0이 됩니다. 실제로 합의도 0인 브랜드는 전체 1,440개 중 <strong>397개(28%)</strong>이고, 그 전부가 여섯 AI 중 한 곳 이상이 한 번도 언급하지 않은 브랜드입니다(397/397개). 그중 164개는 지지 AI가 4곳 이상이라, 나머지 AI들은 대체로 동의하는데 한 곳의 침묵이 점수를 0으로 만든 경우입니다. 예를 들어 Java(학습 및 스킬 개발, AI별 언급 0·3·3·4·3·3회/12회, 지지 5/6), 지스타(게임 이벤트, AI별 언급 6·7·6·7·7·0회/16회, 지지 5/6), 퍼지 펭귄 (Pudgy Penguins)(NFT 및 디지털 수집품, AI별 언급 0·5·5·5·4·7회/12회, 지지 5/6)처럼 다섯 AI가 비슷하게 밀어도 합의도는 0입니다.</p>
       <p>침묵은 질문이 적은 카테고리에서 잦습니다. AI당 답변이 12회인 카테고리에서는 한 번의 언급이 8.33%p를 움직이지만, 624회인 카테고리에서는 0.16%p에 불과합니다. 측정 해상도가 다른 카테고리의 합의도를 같은 자로 비교하면 안 되는 이유입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>카테고리 질문 수 (AI당 답변)</th><th>카테고리</th><th>브랜드</th><th>평균 합의도</th><th>합의도 0 비율</th><th>평균 절사 합의도</th></tr>
-        <tr><th>질문 3~4개 (12~16회)</th><td>10개</td><td>200개</td><td>25.2</td><td>57% (114개)</td><td>46.5</td></tr>
-<tr><th>질문 5~8개 (20~32회)</th><td>32개</td><td>640개</td><td>34.7</td><td>38% (242개)</td><td>60.9</td></tr>
-<tr><th>질문 24~157개 (96~624회)</th><td>30개</td><td>600개</td><td>49.5</td><td>7% (41개)</td><td>73.1</td></tr>
+        <tr><th scope="col">카테고리 질문 수 (AI당 답변)</th><th scope="col">카테고리</th><th scope="col">브랜드</th><th scope="col">평균 합의도</th><th scope="col">합의도 0 비율</th><th scope="col">평균 절사 합의도</th></tr>
+        <tr><th scope="row">질문 3~4개 (12~16회)</th><td>10개</td><td>200개</td><td>25.2</td><td>57% (114개)</td><td>46.5</td></tr>
+<tr><th scope="row">질문 5~8개 (20~32회)</th><td>32개</td><td>640개</td><td>34.7</td><td>38% (242개)</td><td>60.9</td></tr>
+<tr><th scope="row">질문 24~157개 (96~624회)</th><td>30개</td><td>600개</td><td>49.5</td><td>7% (41개)</td><td>73.1</td></tr>
       </table></div>
       <p style="margin-top:14px">그래서 최고·최저 언급률을 뺀 네 AI로 다시 잰 <strong>절사 합의도</strong>를 함께 계산했습니다. 전체 평균은 합의도 40 대 절사 합의도 64.0이고, 합의도 0인 브랜드의 절사 합의도 평균은 32.6, 그중 29개는 절사 합의도 80 이상입니다. 지난주 순위 흔들림(1,436개)으로 검증하면, 절사 합의도 하위 25%의 평균 변동 2.95계단 대 상위 25% 0.80계단으로 원래 합의도(2.82 대 0.81계단)보다 조금 더 잘 갈랐고, 변동과의 상관도 -0.107 대 -0.087이었습니다. 큰 카테고리는 분야 자체가 넓다는 차이도 있어 해상도만의 효과로 단정하지는 않지만, <strong>합의도 0만 보고 버리지 말고 지지 AI 수와 함께 읽어야</strong> 한다는 결론은 분명합니다.</p>
     </div>
@@ -1104,13 +1104,13 @@
       <h2>침묵하는 AI는 정해져 있습니다 — Naver AI Tab 199개, Claude Haiku 5.5 46개</h2>
       <p>합의도 0의 침묵이 무작위가 아닙니다. 브랜드×AI 8,640칸 중 언급 0회인 칸은 657칸인데, AI마다 크게 다릅니다. Naver AI Tab는 1,440개 중 199개 브랜드를 한 번도 언급하지 않았고, Claude Haiku 5.5는 46개뿐입니다. 나머지 AI 네 곳 이상이 지지하는데 한 곳만 침묵해 합의도가 0이 된 브랜드도 AI마다 갈립니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>AI</th><th>한 번도 언급 안 한 브랜드</th><th>그중 지지 4곳 이상</th><th>혼자만 침묵한 브랜드</th></tr>
-        <tr><th>GPT-6 Luna</th><td>162개</td><td>70개</td><td>75개</td></tr>
-<tr><th>Naver AI Briefing</th><td>130개</td><td>46개</td><td>43개</td></tr>
-<tr><th>Claude Haiku 5.5</th><td>46개</td><td>9개</td><td>9개</td></tr>
-<tr><th>Gemini 3.5 Flash-Lite</th><td>62개</td><td>9개</td><td>15개</td></tr>
-<tr><th>Google AI Overviews</th><td>58개</td><td>6개</td><td>8개</td></tr>
-<tr><th>Naver AI Tab</th><td>199개</td><td>60개</td><td>84개</td></tr>
+        <tr><th scope="col">AI</th><th scope="col">한 번도 언급 안 한 브랜드</th><th scope="col">그중 지지 4곳 이상</th><th scope="col">혼자만 침묵한 브랜드</th></tr>
+        <tr><th scope="row">GPT-6 Luna</th><td>162개</td><td>70개</td><td>75개</td></tr>
+<tr><th scope="row">Naver AI Briefing</th><td>130개</td><td>46개</td><td>43개</td></tr>
+<tr><th scope="row">Claude Haiku 5.5</th><td>46개</td><td>9개</td><td>9개</td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite</th><td>62개</td><td>9개</td><td>15개</td></tr>
+<tr><th scope="row">Google AI Overviews</th><td>58개</td><td>6개</td><td>8개</td></tr>
+<tr><th scope="row">Naver AI Tab</th><td>199개</td><td>60개</td><td>84개</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">침묵이 잦은 AI가 외면했다는 사실은, 침묵이 드문 AI가 외면했다는 사실보다 약한 신호입니다. 영수증에서 합의도 0을 보면 어느 AI가 침묵했는지, 그 AI가 원래 말을 아끼는 AI인지 함께 보세요. 절사 합의도는 이 침묵 한 칸의 영향을 걷어낸 값입니다.</p>
     </div>
@@ -1122,13 +1122,13 @@
       <h2>AI 하나를 빼면 합의도는 중앙값 15만큼 움직입니다</h2>
       <p>합의도 숫자가 특정 AI 한 곳에 얼마나 기대는지, 여섯 AI를 하나씩 빼고 합의도를 다시 쟀습니다(잭나이프). 브랜드 1,440개의 범위(최대−최소) 중앙값은 <strong>15</strong>, 평균 19.8이고, 범위가 50 이상인 브랜드가 <strong>127개</strong>입니다. 반대로 어느 AI를 빼도 합의도가 그대로인 브랜드는 278개뿐입니다. 영수증마다 이 범위를 함께 찍어, 합의도 한 숫자 뒤에 숨은 한 곳 의존을 보이게 했습니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>범위가 가장 큰 브랜드</th><th>카테고리</th><th>합의도</th><th>잭나이프 범위</th><th>빼면 가장 오르는 AI</th></tr>
-        <tr><th><a href="?brand=%EC%A7%80%EC%8A%A4%ED%83%80&cat=events-gaming#checker">지스타</a></th><td>게임 이벤트</td><td>0</td><td>0~92 (폭 92)</td><td>Naver AI Tab 제외 시 92</td></tr>
-<tr><th><a href="?brand=Curve%20DAO%20Token%20(CRV)&cat=digital-crypto#checker">Curve DAO Token (CRV)</a></th><td>암호화폐</td><td>0</td><td>0~86 (폭 86)</td><td>Google AI Overviews 제외 시 86</td></tr>
-<tr><th><a href="?brand=Java&cat=activities-learning#checker">Java</a></th><td>학습 및 스킬 개발</td><td>0</td><td>0~86 (폭 86)</td><td>GPT-6 Luna 제외 시 86</td></tr>
-<tr><th><a href="?brand=%EC%9D%B8%EB%B2%A4&cat=orgs-communities#checker">인벤</a></th><td>온라인 커뮤니티</td><td>0</td><td>0~86 (폭 86)</td><td>Naver AI Briefing 제외 시 86</td></tr>
-<tr><th><a href="?brand=BLACKPINK%20(%EC%9C%A0%ED%8A%9C%EB%B8%8C%20%EC%B1%84%EB%84%90)&cat=people-creators#checker">BLACKPINK (유튜브 채널)</a></th><td>디지털 크리에이터</td><td>0</td><td>0~86 (폭 86)</td><td>GPT-6 Luna 제외 시 86</td></tr>
-<tr><th><a href="?brand=HYBE%20LABELS%20(%EC%9C%A0%ED%8A%9C%EB%B8%8C%20%EC%B1%84%EB%84%90)&cat=people-creators#checker">HYBE LABELS (유튜브 채널)</a></th><td>디지털 크리에이터</td><td>0</td><td>0~86 (폭 86)</td><td>GPT-6 Luna 제외 시 86</td></tr>
+        <tr><th scope="col">범위가 가장 큰 브랜드</th><th scope="col">카테고리</th><th scope="col">합의도</th><th scope="col">잭나이프 범위</th><th scope="col">빼면 가장 오르는 AI</th></tr>
+        <tr><th scope="row"><a href="?brand=%EC%A7%80%EC%8A%A4%ED%83%80&cat=events-gaming#checker">지스타</a></th><td>게임 이벤트</td><td>0</td><td>0~92 (폭 92)</td><td>Naver AI Tab 제외 시 92</td></tr>
+<tr><th scope="row"><a href="?brand=Curve%20DAO%20Token%20(CRV)&cat=digital-crypto#checker">Curve DAO Token (CRV)</a></th><td>암호화폐</td><td>0</td><td>0~86 (폭 86)</td><td>Google AI Overviews 제외 시 86</td></tr>
+<tr><th scope="row"><a href="?brand=Java&cat=activities-learning#checker">Java</a></th><td>학습 및 스킬 개발</td><td>0</td><td>0~86 (폭 86)</td><td>GPT-6 Luna 제외 시 86</td></tr>
+<tr><th scope="row"><a href="?brand=%EC%9D%B8%EB%B2%A4&cat=orgs-communities#checker">인벤</a></th><td>온라인 커뮤니티</td><td>0</td><td>0~86 (폭 86)</td><td>Naver AI Briefing 제외 시 86</td></tr>
+<tr><th scope="row"><a href="?brand=BLACKPINK%20(%EC%9C%A0%ED%8A%9C%EB%B8%8C%20%EC%B1%84%EB%84%90)&cat=people-creators#checker">BLACKPINK (유튜브 채널)</a></th><td>디지털 크리에이터</td><td>0</td><td>0~86 (폭 86)</td><td>GPT-6 Luna 제외 시 86</td></tr>
+<tr><th scope="row"><a href="?brand=HYBE%20LABELS%20(%EC%9C%A0%ED%8A%9C%EB%B8%8C%20%EC%B1%84%EB%84%90)&cat=people-creators#checker">HYBE LABELS (유튜브 채널)</a></th><td>디지털 크리에이터</td><td>0</td><td>0~86 (폭 86)</td><td>GPT-6 Luna 제외 시 86</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">범위가 크다고 나쁜 브랜드는 아닙니다. 한 AI만 침묵해 합의도가 0이 된 경우처럼, 범위 자체가 "어느 AI를 더 확인해야 하는지"를 알려주는 신호입니다. AI 제외 시뮬레이터로 직접 꺼보며 확인하세요.</p>
     </div>
@@ -1157,19 +1157,19 @@
       <h2>지지 0/6인데 1위인 카테고리가 8곳 있습니다</h2>
       <p>지지 AI 수는 언급률 10% 이상인 AI를 세는 고정 기준선입니다. 그런데 브랜드 풀이 넓은 카테고리는 언급률이 전반적으로 낮아, <strong>72개 중 8개 카테고리(도서 및 문학, 홈 및 리빙, 뷰티 및 퍼스널케어, 식품 및 음료, 베이비 및 키즈, 전자기기 및 가젯, 반려동물 용품, 스포츠 및 아웃도어 장비)에서는 상위 20개 브랜드 전부 지지 AI가 0곳</strong>이고, 평균 지지가 1곳 미만인 카테고리가 18곳입니다. 카테고리 평균 지지와 브랜드 풀 크기의 상관은 -0.85, 질문 수와의 상관은 -0.81로, 지지가 낮은 이유가 AI들의 외면이 아니라 카테고리의 넓이인 경우가 많습니다. 전체 브랜드 중 지지 0/6은 415개인데, 이 숫자를 카테고리 구분 없이 읽으면 넓은 카테고리의 1위까지 "아무도 안 미는 브랜드"로 오독합니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>분야</th><th>카테고리</th><th>평균 지지 AI (고정 10%)</th><th>평균 상대 지지 (카테고리 평균 기준)</th></tr>
-        <tr><th>제품</th><td>8개</td><td>0.06/6</td><td>2.69/6</td></tr>
-<tr><th>서비스</th><td>8개</td><td>0.79/6</td><td>2.40/6</td></tr>
-<tr><th>콘텐츠 및 미디어</th><td>9개</td><td>2.35/6</td><td>2.82/6</td></tr>
-<tr><th>개념 및 지식</th><td>1개</td><td>2.95/6</td><td>1.90/6</td></tr>
-<tr><th>소프트웨어 및 디지털 제품</th><td>8개</td><td>2.99/6</td><td>2.46/6</td></tr>
-<tr><th>이벤트 및 경험</th><td>6개</td><td>3.58/6</td><td>3.11/6</td></tr>
-<tr><th>디지털 및 가상 자산</th><td>2개</td><td>3.70/6</td><td>2.27/6</td></tr>
-<tr><th>장소 및 위치</th><td>8개</td><td>4.01/6</td><td>2.74/6</td></tr>
-<tr><th>동물 및 자연</th><td>4개</td><td>4.41/6</td><td>2.60/6</td></tr>
-<tr><th>인물</th><td>8개</td><td>4.47/6</td><td>2.53/6</td></tr>
-<tr><th>조직</th><td>9개</td><td>4.56/6</td><td>2.81/6</td></tr>
-<tr><th>활동 및 실천</th><td>1개</td><td>4.75/6</td><td>3.25/6</td></tr>
+        <tr><th scope="col">분야</th><th scope="col">카테고리</th><th scope="col">평균 지지 AI (고정 10%)</th><th scope="col">평균 상대 지지 (카테고리 평균 기준)</th></tr>
+        <tr><th scope="row">제품</th><td>8개</td><td>0.06/6</td><td>2.69/6</td></tr>
+<tr><th scope="row">서비스</th><td>8개</td><td>0.79/6</td><td>2.40/6</td></tr>
+<tr><th scope="row">콘텐츠 및 미디어</th><td>9개</td><td>2.35/6</td><td>2.82/6</td></tr>
+<tr><th scope="row">개념 및 지식</th><td>1개</td><td>2.95/6</td><td>1.90/6</td></tr>
+<tr><th scope="row">소프트웨어 및 디지털 제품</th><td>8개</td><td>2.99/6</td><td>2.46/6</td></tr>
+<tr><th scope="row">이벤트 및 경험</th><td>6개</td><td>3.58/6</td><td>3.11/6</td></tr>
+<tr><th scope="row">디지털 및 가상 자산</th><td>2개</td><td>3.70/6</td><td>2.27/6</td></tr>
+<tr><th scope="row">장소 및 위치</th><td>8개</td><td>4.01/6</td><td>2.74/6</td></tr>
+<tr><th scope="row">동물 및 자연</th><td>4개</td><td>4.41/6</td><td>2.60/6</td></tr>
+<tr><th scope="row">인물</th><td>8개</td><td>4.47/6</td><td>2.53/6</td></tr>
+<tr><th scope="row">조직</th><td>9개</td><td>4.56/6</td><td>2.81/6</td></tr>
+<tr><th scope="row">활동 및 실천</th><td>1개</td><td>4.75/6</td><td>3.25/6</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">그래서 카테고리 평균 언급률을 기준선으로 삼는 <strong>상대 지지</strong>(그 카테고리 평균 이상으로 미는 AI 수)를 함께 계산했습니다. 가장 왜곡이 큰 제품 분야는 고정 지지 평균 0.06/6이 상대 지지로는 2.69/6이 됩니다. 상대 지지 분포는 0곳 234개부터 6곳 162개까지 고르게 퍼져, 고정 기준선의 지지 0곳 415개 쏠림이 사라집니다. 영수증의 지지 AI 수는 같은 카테고리 안에서 비교하고, 카테고리를 넘나들 때는 합의도와 상대 지지를 같이 보세요.</p>
     </div>
@@ -1181,12 +1181,12 @@
       <h2>합의도가 갈려도 실제 언급 격차는 중앙값 11.8%p입니다</h2>
       <p>합의도는 최고·최저 언급률의 상대 차이로 재는 비율 지표입니다. 절대 차이(최고−최저)로 다시 재면 브랜드 1,440개의 중앙값은 <strong>11.8%p</strong>이고, <strong>658개(46%)는 10%p 미만</strong> 차이로 갈립니다. 반대로 50%p 이상 벌어지는 브랜드는 <strong>23개</strong>뿐이라, 합의도 숫자만으로 "크게 갈린다"고 읽기 전에 영수증의 AI별 언급률 자체를 봐야 합니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>언급 격차 구간</th><th>브랜드 수</th><th>평균 합의도</th></tr>
-        <tr><th>5%p 미만</th><td>409개</td><td>56.2</td></tr>
-<tr><th>5~10%p</th><td>249개</td><td>54.2</td></tr>
-<tr><th>10~20%p</th><td>361개</td><td>34.1</td></tr>
-<tr><th>20~35%p</th><td>322개</td><td>20.2</td></tr>
-<tr><th>35%p 이상</th><td>99개</td><td>16.8</td></tr>
+        <tr><th scope="col">언급 격차 구간</th><th scope="col">브랜드 수</th><th scope="col">평균 합의도</th></tr>
+        <tr><th scope="row">5%p 미만</th><td>409개</td><td>56.2</td></tr>
+<tr><th scope="row">5~10%p</th><td>249개</td><td>54.2</td></tr>
+<tr><th scope="row">10~20%p</th><td>361개</td><td>34.1</td></tr>
+<tr><th scope="row">20~35%p</th><td>322개</td><td>20.2</td></tr>
+<tr><th scope="row">35%p 이상</th><td>99개</td><td>16.8</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">격차가 가장 큰 사례: 러시안 블루(고양이, 75%p) · 뱅갈고무나무(식물 및 가드닝, 75%p) · 샴(고양이, 69%p) · Catholic Church(종교 단체, 67%p) · 메인쿤(고양이, 63%p). 언급률이 낮은 브랜드는 1~2회 차이로도 합의도가 크게 움직이므로, 절대 격차와 원본 mentions/trials를 함께 읽으세요.</p>
     </div>
@@ -1198,11 +1198,11 @@
       <h2>지지 6/6이어도 세기는 갈리고, 합의도가 높아도 전부 드물 수 있습니다</h2>
       <p>지지 AI 수는 언급률 10% 기준선을 넘은 개수, 합의도는 언급 세기가 고른 정도라 서로 다른 질문입니다. 지지 6/6인데 합의도 50 미만인 브랜드가 <strong>25개</strong>(전부 언급은 하지만 세기가 갈림), 지지 2곳 이하인데 합의도 80 이상인 브랜드가 <strong>33개</strong>(전부 드물게만 언급해 고르게 낮음, 평균 언급률 5%) 있습니다. 영수증에서 지지와 합의도를 한 숫자로 뭉개지 말고 따로 읽으세요.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>조합</th><th>브랜드 수</th><th>평균 언급률</th></tr>
-        <tr><th>지지 6/6 · 합의도 50 미만</th><td>25개</td><td>31%</td></tr>
-<tr><th>지지 6/6 · 합의도 80 이상</th><td>107개</td><td>25%</td></tr>
-<tr><th>지지 2곳 이하 · 합의도 80 이상</th><td>33개</td><td>5%</td></tr>
-<tr><th>지지 2곳 이하 · 합의도 30 미만</th><td>221개</td><td>5%</td></tr>
+        <tr><th scope="col">조합</th><th scope="col">브랜드 수</th><th scope="col">평균 언급률</th></tr>
+        <tr><th scope="row">지지 6/6 · 합의도 50 미만</th><td>25개</td><td>31%</td></tr>
+<tr><th scope="row">지지 6/6 · 합의도 80 이상</th><td>107개</td><td>25%</td></tr>
+<tr><th scope="row">지지 2곳 이하 · 합의도 80 이상</th><td>33개</td><td>5%</td></tr>
+<tr><th scope="row">지지 2곳 이하 · 합의도 30 미만</th><td>221개</td><td>5%</td></tr>
       </table></div>
     </div>
   </section>
@@ -1212,13 +1212,13 @@
       <h2>같은 브랜드도, 묻는 맥락이 바뀌면 판정이 바뀝니다</h2>
       <p>전체 1,440개 중 71개 이름은 두 개 이상 카테고리에 등장합니다. 그중 16개는 카테고리 사이 합의도 차이가 50 이상 벌어집니다. 브랜드 자체가 아니라 "어떤 질문에 답하다 나온 이름인가"가 판정을 정한다는 뜻입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>브랜드</th><th>카테고리별 합의도</th><th>차이</th></tr>
-        <tr><th><a href="?brand=Python">Python</a></th><td>학습 및 스킬 개발 100 · 언어 0</td><td>100</td></tr>
-<tr><th><a href="?brand=%EC%BF%A0%ED%8C%A1">쿠팡</a></th><td>이커머스 및 쇼핑 92 · 브랜드 0</td><td>92</td></tr>
-<tr><th><a href="?brand=%ED%8C%8C%ED%8C%8C%EA%B3%A0">파파고</a></th><td>언어 0 · 라이프스타일 및 유틸리티 83</td><td>83</td></tr>
-<tr><th><a href="?brand=LG%EC%A0%84%EC%9E%90">LG전자</a></th><td>홈 및 리빙 62 · 홈 서비스 30 · 브랜드 0 · 전자기기 및 가젯 80</td><td>80</td></tr>
-<tr><th><a href="?brand=%EC%BD%94%EC%97%91%EC%8A%A4%20%EC%95%84%EC%BF%A0%EC%95%84%EB%A6%AC%EC%9B%80">코엑스 아쿠아리움</a></th><td>엔터테인먼트 시설 75 · 관광 명소 0</td><td>75</td></tr>
-<tr><th><a href="?brand=Taylor%20Swift">Taylor Swift</a></th><td>음악 아티스트 74 · 엔터테인먼트 및 유명인 0 · 팝 아티스트 67</td><td>74</td></tr>
+        <tr><th scope="col">브랜드</th><th scope="col">카테고리별 합의도</th><th scope="col">차이</th></tr>
+        <tr><th scope="row"><a href="?brand=Python">Python</a></th><td>학습 및 스킬 개발 100 · 언어 0</td><td>100</td></tr>
+<tr><th scope="row"><a href="?brand=%EC%BF%A0%ED%8C%A1">쿠팡</a></th><td>이커머스 및 쇼핑 92 · 브랜드 0</td><td>92</td></tr>
+<tr><th scope="row"><a href="?brand=%ED%8C%8C%ED%8C%8C%EA%B3%A0">파파고</a></th><td>언어 0 · 라이프스타일 및 유틸리티 83</td><td>83</td></tr>
+<tr><th scope="row"><a href="?brand=LG%EC%A0%84%EC%9E%90">LG전자</a></th><td>홈 및 리빙 62 · 홈 서비스 30 · 브랜드 0 · 전자기기 및 가젯 80</td><td>80</td></tr>
+<tr><th scope="row"><a href="?brand=%EC%BD%94%EC%97%91%EC%8A%A4%20%EC%95%84%EC%BF%A0%EC%95%84%EB%A6%AC%EC%9B%80">코엑스 아쿠아리움</a></th><td>엔터테인먼트 시설 75 · 관광 명소 0</td><td>75</td></tr>
+<tr><th scope="row"><a href="?brand=Taylor%20Swift">Taylor Swift</a></th><td>음악 아티스트 74 · 엔터테인먼트 및 유명인 0 · 팝 아티스트 67</td><td>74</td></tr>
       </table></div>
       <p>비슷한 착시가 동시언급에도 있습니다. <strong>동반자 그늘 지수</strong>는 브랜드가 나온 답변 중 가장 자주 같이 나온 파트너도 함께 나온 비율인데, 1,431개 중 457개 브랜드가 90 이상입니다. 거의 항상 더 큰 이름 옆에 끼어 등장하는 이름은, 단독 추천이 아니라 목록의 빈칸일 수 있습니다. 영수증에서 이 지수를 같이 확인하세요.</p>
     </div>
@@ -1231,10 +1231,10 @@
       <p>이름 표기만으로 나누면 영문만인 브랜드의 평균 합의도가 한글만인 브랜드보다 높습니다. 그런데 영문 이름은 소프트웨어처럼 원래 합의가 높은 카테고리에 몰려 있습니다. 그래서 <strong>같은 카테고리 평균을 뺀 편차</strong>로 다시 쟀습니다. 한글만 +0.2, 영문만 +0.2로 차이는 사실상 사라집니다. 남는 건 <strong>한글+영문 혼합 표기 95개</strong>뿐으로, 합의도 편차 -2.3, 지지 AI 편차 -0.27곳입니다.</p>
     </div>
     <div class="table-scroll" tabindex="0" role="region" aria-label="이름 표기별 합의도 표 (좌우 스크롤 가능)"><table class="corr">
-      <tr><th>이름 표기</th><th>브랜드</th><th>평균 합의도</th><th>카테고리 평균 대비 합의도</th><th>평균 지지 AI</th><th>카테고리 평균 대비 지지</th><th>평균 언급률</th></tr>
-      <tr><th>한글만</th><td>983개</td><td>38.2</td><td>+0.2</td><td>3.05/6</td><td>+0.00</td><td>14%</td></tr>
-<tr><th>영문만</th><td>361개</td><td>44.2</td><td>+0.2</td><td>2.98/6</td><td>+0.07</td><td>12%</td></tr>
-<tr><th>한글+영문 혼합</th><td>95개</td><td>35.9</td><td>-2.3</td><td>2.32/6</td><td>-0.27</td><td>10%</td></tr>
+      <tr><th scope="col">이름 표기</th><th scope="col">브랜드</th><th scope="col">평균 합의도</th><th scope="col">카테고리 평균 대비 합의도</th><th scope="col">평균 지지 AI</th><th scope="col">카테고리 평균 대비 지지</th><th scope="col">평균 언급률</th></tr>
+      <tr><th scope="row">한글만</th><td>983개</td><td>38.2</td><td>+0.2</td><td>3.05/6</td><td>+0.00</td><td>14%</td></tr>
+<tr><th scope="row">영문만</th><td>361개</td><td>44.2</td><td>+0.2</td><td>2.98/6</td><td>+0.07</td><td>12%</td></tr>
+<tr><th scope="row">한글+영문 혼합</th><td>95개</td><td>35.9</td><td>-2.3</td><td>2.32/6</td><td>-0.27</td><td>10%</td></tr>
     </table></div>
     <p class="hint" style="margin-top:12px">혼합 표기가 낮은 이유를 표기 자체로 단정할 수는 없습니다. 한글 이름과 영문 이름을 함께 적는 브랜드는 해외 브랜드의 한국 표기처럼 맥락이 갈리는 경우가 섞여 있을 수 있습니다. 다만 "영문 이름이라 AI가 더 민다"는 식의 단순한 해석은 이 데이터에서 성립하지 않습니다.</p>
   </section>
@@ -1245,11 +1245,11 @@
       <h2>긴 이름 브랜드는 카테고리 평균을 빼도 합의도가 낮게 남습니다</h2>
       <p>공백을 뺀 이름 길이로 나누면 4~6자 브랜드 530개의 평균 합의도는 41.9인데, 11자 이상 브랜드 207개는 <strong>35.7</strong>입니다. 카테고리 평균을 빼도 11자 이상 구간은 <strong>편차 -2.5</strong>로 낮게 남아, 카테고리 구성만으로는 설명되지 않습니다. 이름이 길어서 갈린다는 뜻이 아니라, 설명형·수식형 이름이 몰린 맥락에서는 AI마다 부르는 이름과 범위가 달라질 수 있다는 신호로만 읽으세요.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>이름 길이(공백 제외)</th><th>브랜드 수</th><th>평균 합의도</th><th>카테고리 평균 대비 편차</th></tr>
-        <tr><th>1~3자</th><td>359개</td><td>36.9</td><td>-0.1</td></tr>
-<tr><th>4~6자</th><td>530개</td><td>41.9</td><td>+0.9</td></tr>
-<tr><th>7~10자</th><td>344개</td><td>41.0</td><td>+0.1</td></tr>
-<tr><th>11자 이상</th><td>207개</td><td>35.7</td><td>-2.5</td></tr>
+        <tr><th scope="col">이름 길이(공백 제외)</th><th scope="col">브랜드 수</th><th scope="col">평균 합의도</th><th scope="col">카테고리 평균 대비 편차</th></tr>
+        <tr><th scope="row">1~3자</th><td>359개</td><td>36.9</td><td>-0.1</td></tr>
+<tr><th scope="row">4~6자</th><td>530개</td><td>41.9</td><td>+0.9</td></tr>
+<tr><th scope="row">7~10자</th><td>344개</td><td>41.0</td><td>+0.1</td></tr>
+<tr><th scope="row">11자 이상</th><td>207개</td><td>35.7</td><td>-2.5</td></tr>
       </table></div>
     </div>
   </section>
@@ -1261,12 +1261,12 @@
     </div>
     <p>좁은 카테고리에서는 순위권 밖 브랜드가 거의 없어 "못 찾음"이 드물고, 넓은 카테고리에서는 순위권 밖이 대부분이라 못 찾음이 정상입니다. 그래서 이 계기판은 못 찾은 브랜드에 교차검증 질문을 만들어 줍니다. 밀도 구간별 평균 합의도는 1구간(28~180개) 33.9 · 2구간(196~380개) 40.2 · 3구간(409~1,540개) 40.8 · 4구간(1,670~8,541개) 43.4로, 넓은 카테고리일수록 상위 브랜드 합의도가 조금 높습니다. 경쟁이 치열한 곳의 상위권일수록 AI들이 같은 이름을 꼽는다는 뜻으로 읽을 수 있지만, 인과는 아닙니다.</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="카테고리 밀도 표 (좌우 스크롤 가능)"><table class="corr">
-      <tr><th>가장 좁은 카테고리</th><th>전체 브랜드</th><th>TOP20 비중</th><th>가장 넓은 카테고리</th><th>전체 브랜드</th><th>TOP20 비중</th></tr>
+      <tr><th scope="col">가장 좁은 카테고리</th><th scope="col">전체 브랜드</th><th scope="col">TOP20 비중</th><th scope="col">가장 넓은 카테고리</th><th scope="col">전체 브랜드</th><th scope="col">TOP20 비중</th></tr>
       <tr><td><a href="c/concepts-languages/">언어</a></td><td>28</td><td>71.4%</td><td><a href="c/products-home/">홈 및 리빙</a></td><td>8,541</td><td>0.2%</td></tr><tr><td><a href="c/animals-cats/">고양이</a></td><td>36</td><td>55.6%</td><td><a href="c/products-beauty/">뷰티 및 퍼스널케어</a></td><td>7,425</td><td>0.3%</td></tr><tr><td><a href="c/digital-nfts/">NFT 및 디지털 수집품</a></td><td>53</td><td>37.7%</td><td><a href="c/products-food/">식품 및 음료</a></td><td>6,738</td><td>0.3%</td></tr><tr><td><a href="c/events-awards/">시상식 및 행사</a></td><td>57</td><td>35.1%</td><td><a href="c/products-baby/">베이비 및 키즈</a></td><td>5,491</td><td>0.4%</td></tr><tr><td><a href="c/animals-dogs/">강아지</a></td><td>71</td><td>28.2%</td><td><a href="c/products-fashion/">패션 및 의류</a></td><td>5,129</td><td>0.4%</td></tr>
     </table></div>
     <p style="margin-top:14px">TOP20 안의 <strong>언급 집중도</strong>도 카테고리마다 다릅니다. 공식 순위 1~5위가 차지하는 총 언급 비중의 중앙값은 38%인데, 가장 몰린 <a href="c/concepts-languages/">언어</a>은 71%, 가장 퍼진 <a href="c/content-youtube/">유튜브 채널</a>은 29%입니다. 집중도가 높은 카테고리일수록 평균 합의도가 높은 것은 아니었습니다(상관 -0.15). 언급이 몰리는 것과 여섯 AI가 고르게 미는 것은 다른 질문이라, 집중된 카테고리에서도 영수증의 지지 AI 수를 따로 봐야 합니다.</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="언급 집중도 표 (좌우 스크롤 가능)"><table class="corr">
-      <tr><th>언급이 몰린 카테고리</th><th>1~5위 언급 비중</th><th>언급이 퍼진 카테고리</th><th>1~5위 언급 비중</th></tr>
+      <tr><th scope="col">언급이 몰린 카테고리</th><th scope="col">1~5위 언급 비중</th><th scope="col">언급이 퍼진 카테고리</th><th scope="col">1~5위 언급 비중</th></tr>
       <tr><td><a href="c/concepts-languages/">언어</a></td><td>71%</td><td><a href="c/content-youtube/">유튜브 채널</a></td><td>29%</td></tr><tr><td><a href="c/digital-nfts/">NFT 및 디지털 수집품</a></td><td>59%</td><td><a href="c/places-entertainment/">엔터테인먼트 시설</a></td><td>31%</td></tr><tr><td><a href="c/animals-dogs/">강아지</a></td><td>58%</td><td><a href="c/products-food/">식품 및 음료</a></td><td>32%</td></tr><tr><td><a href="c/services-home/">홈 서비스</a></td><td>58%</td><td><a href="c/content-film-hollywood/">할리우드</a></td><td>32%</td></tr><tr><td><a href="c/services-health/">의료 서비스</a></td><td>58%</td><td><a href="c/software-marketing/">마케팅 및 영업 소프트웨어</a></td><td>32%</td></tr>
     </table></div>
   </section>
@@ -1284,15 +1284,15 @@
       <h2>남들의 답변에 가장 자주 끼어드는 이름, 일본어 16회 지목</h2>
       <p>위성 브랜드가 "누구 옆에 등장하나"를 봤다면, 이번에는 반대 방향으로 카테고리 안에서 다른 브랜드의 동반자 목록(상위 3개)에 오른 횟수를 셌습니다. 가장 많이 지목된 브랜드는 <a href="?brand=%EC%9D%BC%EB%B3%B8%EC%96%B4&cat=concepts-languages">일본어</a>(언어 1위)로, 같은 카테고리 다른 브랜드 16개의 동반자 목록에 등장합니다. 반대로 누구의 목록에도 없는 브랜드가 <strong>314개(22%)</strong>입니다. 지목 횟수와 공식 순위의 상관은 -0.59로 상위권일수록 자주 지목되지만, 합의도와는 0.31로 약하게만 겹칩니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>브랜드</th><th>카테고리</th><th>공식 순위</th><th>지목 횟수</th><th>합의도</th></tr>
-        <tr><th><a href="?brand=%EC%9D%BC%EB%B3%B8%EC%96%B4&cat=concepts-languages">일본어</a></th><td><a href="c/concepts-languages/">언어</a></td><td>1위</td><td>16회</td><td>74</td></tr>
-<tr><th><a href="?brand=%EB%B9%84%EC%88%91%20%ED%94%84%EB%A6%AC%EC%A0%9C&cat=animals-dogs">비숑 프리제</a></th><td><a href="c/animals-dogs/">강아지</a></td><td>3위</td><td>15회</td><td>77</td></tr>
-<tr><th><a href="?brand=Notion&cat=software-productivity">Notion</a></th><td><a href="c/software-productivity/">생산성 및 비즈니스</a></td><td>1위</td><td>14회</td><td>77</td></tr>
-<tr><th><a href="?brand=%EC%8A%A4%ED%8E%98%EC%9D%B8%EC%96%B4&cat=concepts-languages">스페인어</a></th><td><a href="c/concepts-languages/">언어</a></td><td>2위</td><td>14회</td><td>86</td></tr>
-<tr><th><a href="?brand=%ED%91%B8%EB%93%A4&cat=animals-dogs">푸들</a></th><td><a href="c/animals-dogs/">강아지</a></td><td>1위</td><td>13회</td><td>84</td></tr>
-<tr><th><a href="?brand=%EB%9E%99%EB%8F%8C&cat=animals-cats">랙돌</a></th><td><a href="c/animals-cats/">고양이</a></td><td>1위</td><td>13회</td><td>91</td></tr>
-<tr><th><a href="?brand=%ED%95%9C%EA%B5%AD%EA%B0%80%EC%8A%A4%EA%B3%B5%EC%82%AC&cat=orgs-government">한국가스공사</a></th><td><a href="c/orgs-government/">정부 및 공공 부문</a></td><td>1위</td><td>13회</td><td>75</td></tr>
-<tr><th><a href="?brand=%EB%A7%90%ED%8B%B0%EC%A6%88&cat=animals-dogs">말티즈</a></th><td><a href="c/animals-dogs/">강아지</a></td><td>2위</td><td>13회</td><td>75</td></tr>
+        <tr><th scope="col">브랜드</th><th scope="col">카테고리</th><th scope="col">공식 순위</th><th scope="col">지목 횟수</th><th scope="col">합의도</th></tr>
+        <tr><th scope="row"><a href="?brand=%EC%9D%BC%EB%B3%B8%EC%96%B4&cat=concepts-languages">일본어</a></th><td><a href="c/concepts-languages/">언어</a></td><td>1위</td><td>16회</td><td>74</td></tr>
+<tr><th scope="row"><a href="?brand=%EB%B9%84%EC%88%91%20%ED%94%84%EB%A6%AC%EC%A0%9C&cat=animals-dogs">비숑 프리제</a></th><td><a href="c/animals-dogs/">강아지</a></td><td>3위</td><td>15회</td><td>77</td></tr>
+<tr><th scope="row"><a href="?brand=Notion&cat=software-productivity">Notion</a></th><td><a href="c/software-productivity/">생산성 및 비즈니스</a></td><td>1위</td><td>14회</td><td>77</td></tr>
+<tr><th scope="row"><a href="?brand=%EC%8A%A4%ED%8E%98%EC%9D%B8%EC%96%B4&cat=concepts-languages">스페인어</a></th><td><a href="c/concepts-languages/">언어</a></td><td>2위</td><td>14회</td><td>86</td></tr>
+<tr><th scope="row"><a href="?brand=%ED%91%B8%EB%93%A4&cat=animals-dogs">푸들</a></th><td><a href="c/animals-dogs/">강아지</a></td><td>1위</td><td>13회</td><td>84</td></tr>
+<tr><th scope="row"><a href="?brand=%EB%9E%99%EB%8F%8C&cat=animals-cats">랙돌</a></th><td><a href="c/animals-cats/">고양이</a></td><td>1위</td><td>13회</td><td>91</td></tr>
+<tr><th scope="row"><a href="?brand=%ED%95%9C%EA%B5%AD%EA%B0%80%EC%8A%A4%EA%B3%B5%EC%82%AC&cat=orgs-government">한국가스공사</a></th><td><a href="c/orgs-government/">정부 및 공공 부문</a></td><td>1위</td><td>13회</td><td>75</td></tr>
+<tr><th scope="row"><a href="?brand=%EB%A7%90%ED%8B%B0%EC%A6%88&cat=animals-dogs">말티즈</a></th><td><a href="c/animals-dogs/">강아지</a></td><td>2위</td><td>13회</td><td>75</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">순위가 낮아도 허브인 브랜드도 있습니다. 11위 아래인데 다섯 번 이상 지목된 브랜드가 9개(ADsP (데이터분석 준전문가) 11위·7회, 아카데미상 11위·6회, 시나위 11위·6회)라, AI 답변에서는 순위표보다 자주 얼굴을 비추는 이름이 따로 있습니다. 동반자 목록은 브랜드마다 상위 3개만 수집돼 지목 횟수는 하한이며, 자주 등장한다는 사실이 합의나 품질을 뜻하지는 않습니다.</p>
     </div>
@@ -1304,9 +1304,9 @@
       <h2>같이 언급된다고, 동등한 동반은 아닙니다</h2>
       <p>브랜드마다 동시언급 파트너 상위 3개가 수집돼 있어 전체 지목은 4,239건입니다. 이 중 상대도 상위 20개 안에 있는 3,411건을 보면, 서로의 목록에 오른 <strong>상호 지목은 2,180건(64%)</strong>이고 한쪽만 지목한 일방 지목이 1,231건입니다. 일방 지목의 <strong>93%(1,139건)는 하위권 브랜드가 상위권 브랜드를 지목</strong>한 것으로, 평균 순위 차이는 8.3계단입니다. 나머지 828건은 상위 20개 밖 브랜드를 지목해 순위 비교에서 제외했습니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>지목 방향</th><th>건수</th><th>상대와 함께 나온 답변 비율(평균)</th></tr>
-        <tr><th>상호 지목</th><td>2,180건</td><td>69.0%</td></tr>
-        <tr><th>일방 지목</th><td>1,231건</td><td>67.0%</td></tr>
+        <tr><th scope="col">지목 방향</th><th scope="col">건수</th><th scope="col">상대와 함께 나온 답변 비율(평균)</th></tr>
+        <tr><th scope="row">상호 지목</th><td>2,180건</td><td>69.0%</td></tr>
+        <tr><th scope="row">일방 지목</th><td>1,231건</td><td>67.0%</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">함께 나오는 비율 자체는 상호·일방이 비슷하지만, 방향이 다릅니다. 일방 지목은 작은 이름이 큰 이름 옆에 붙어 등장하는 구조라, 영수증의 "같이 언급되는 브랜드"에 큰 이름이 있다고 그 브랜드와 동급으로 추천받는 것은 아닙니다. 파트너 목록은 상위 3개만 수집돼, 목록 밖 지목은 상호성 판정에서 일방으로 셀 수 있는 하한 분석입니다.</p>
     </div>
@@ -1347,12 +1347,12 @@
       <h2>평균 합의도가 같아도 카테고리 안은 양극단일 수 있습니다</h2>
       <p>카테고리별 합의도 표준편차의 중앙값은 <strong>23.9</strong>입니다. 카테고리 72곳 중 <strong>38곳</strong>은 합의도 80 이상 브랜드와 합의도 0 브랜드가 같은 카테고리 안에 함께 있어, 분야 평균 하나로는 그 카테고리에서 무엇을 사도 되는지가 정해지지 않습니다. 브랜드 단위 영수증이 필요한 이유입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>양극화가 큰 카테고리</th><th>평균 합의도</th><th>표준편차</th><th>합의도 80+</th><th>합의도 0</th></tr>
-        <tr><th><a href="c/events-awards/">시상식 및 행사</a></th><td>44.0</td><td>39.9</td><td>6개</td><td>8개</td></tr>
-<tr><th><a href="c/activities-learning/">학습 및 스킬 개발</a></th><td>33.3</td><td>38.9</td><td>4개</td><td>10개</td></tr>
-<tr><th><a href="c/events-sports/">스포츠 이벤트</a></th><td>34.4</td><td>36.7</td><td>4개</td><td>10개</td></tr>
-<tr><th><a href="c/people-creators/">디지털 크리에이터</a></th><td>41.8</td><td>35.5</td><td>4개</td><td>7개</td></tr>
-<tr><th><a href="c/orgs-communities/">온라인 커뮤니티</a></th><td>43.0</td><td>35.5</td><td>5개</td><td>7개</td></tr>
+        <tr><th scope="col">양극화가 큰 카테고리</th><th scope="col">평균 합의도</th><th scope="col">표준편차</th><th scope="col">합의도 80+</th><th scope="col">합의도 0</th></tr>
+        <tr><th scope="row"><a href="c/events-awards/">시상식 및 행사</a></th><td>44.0</td><td>39.9</td><td>6개</td><td>8개</td></tr>
+<tr><th scope="row"><a href="c/activities-learning/">학습 및 스킬 개발</a></th><td>33.3</td><td>38.9</td><td>4개</td><td>10개</td></tr>
+<tr><th scope="row"><a href="c/events-sports/">스포츠 이벤트</a></th><td>34.4</td><td>36.7</td><td>4개</td><td>10개</td></tr>
+<tr><th scope="row"><a href="c/people-creators/">디지털 크리에이터</a></th><td>41.8</td><td>35.5</td><td>4개</td><td>7개</td></tr>
+<tr><th scope="row"><a href="c/orgs-communities/">온라인 커뮤니티</a></th><td>43.0</td><td>35.5</td><td>5개</td><td>7개</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">반대로 가장 고른 카테고리는 동네 및 주거 지역(표준편차 9.9) · AI 및 자동화(표준편차 10.1) · 종교 단체(표준편차 10.5)입니다. 표준편차는 상위 20개 브랜드 기준이며, 합의도 0은 한 곳의 침묵일 수 있어 절사 합의도와 함께 읽으세요.</p>
     </div>
@@ -1364,12 +1364,12 @@
       <h2>언급이 몰린 카테고리에서는 하위권 순위가 더 가볍습니다</h2>
       <p>상위 20개 브랜드의 총 언급 분포로 지니계수(0이면 완전 균등)를 재면 카테고리 중앙값은 <strong>0.21</strong>입니다. 가장 몰린 <a href="c/concepts-languages/">언어</a>은 <strong>0.56</strong>, 가장 고른 <a href="c/content-youtube/">유튜브 채널</a>은 <strong>0.09</strong>로, 같은 순위라도 카테고리마다 언급의 무게가 다릅니다. 지니계수와 평균 합의도의 상관은 -0.21로, 언급이 몰리는 것과 고르게 미는 것은 역시 다른 질문입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>언급이 가장 몰린 카테고리</th><th>지니계수</th><th>평균 합의도</th></tr>
-        <tr><th><a href="c/concepts-languages/">언어</a></th><td>0.56</td><td>19.4</td></tr>
-<tr><th><a href="c/services-home/">홈 서비스</a></th><td>0.44</td><td>29.8</td></tr>
-<tr><th><a href="c/animals-dogs/">강아지</a></th><td>0.44</td><td>39.1</td></tr>
-<tr><th><a href="c/digital-nfts/">NFT 및 디지털 수집품</a></th><td>0.42</td><td>15.3</td></tr>
-<tr><th><a href="c/services-health/">의료 서비스</a></th><td>0.40</td><td>38.3</td></tr>
+        <tr><th scope="col">언급이 가장 몰린 카테고리</th><th scope="col">지니계수</th><th scope="col">평균 합의도</th></tr>
+        <tr><th scope="row"><a href="c/concepts-languages/">언어</a></th><td>0.56</td><td>19.4</td></tr>
+<tr><th scope="row"><a href="c/services-home/">홈 서비스</a></th><td>0.44</td><td>29.8</td></tr>
+<tr><th scope="row"><a href="c/animals-dogs/">강아지</a></th><td>0.44</td><td>39.1</td></tr>
+<tr><th scope="row"><a href="c/digital-nfts/">NFT 및 디지털 수집품</a></th><td>0.42</td><td>15.3</td></tr>
+<tr><th scope="row"><a href="c/services-health/">의료 서비스</a></th><td>0.40</td><td>38.3</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">상위 20개 안의 분포만 잰 값이라 전체 브랜드 풀 기준 불평등은 아닙니다. 지니계수가 높은 카테고리의 하위권 브랜드는 적은 언급으로 순위가 갈리니 증거 등급과 원본 횟수를 함께 보세요.</p>
     </div>
@@ -1381,43 +1381,43 @@
       <p>인용 API(citations)로 72개 카테고리 답변에 실제로 인용된 출처를 모았습니다. 여섯 AI가 같은 출처를 보면 합의도가 높아 보여도 사실은 한 우물일 수 있습니다. 영수증을 볼 때 근거 출처까지 같이 확인하세요.</p>
     </div>
     <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-      <tr><th>인용 도메인</th><th>종류</th><th>인용 횟수(상위 출처 합산)</th><th>등장 카테고리</th></tr>
-      <tr><th>blog.naver.com</th><td>portal</td><td>4263</td><td>72개</td></tr>
-<tr><th>youtube.com</th><td>social</td><td>1769</td><td>52개</td></tr>
-<tr><th>genrank.com</th><td>other</td><td>973</td><td>39개</td></tr>
-<tr><th>product.shopping.naver.com</th><td>shopping</td><td>833</td><td>9개</td></tr>
-<tr><th>glowpick.com</th><td>directory</td><td>221</td><td>1개</td></tr>
-<tr><th>reddit.com</th><td>community</td><td>192</td><td>11개</td></tr>
-<tr><th>namu.wiki</th><td>reference</td><td>151</td><td>15개</td></tr>
-<tr><th>news.jkn.co.kr</th><td>media</td><td>148</td><td>3개</td></tr>
-<tr><th>nosearch.com</th><td>other</td><td>139</td><td>2개</td></tr>
-<tr><th>cafe.naver.com</th><td>community</td><td>122</td><td>7개</td></tr>
+      <tr><th scope="col">인용 도메인</th><th scope="col">종류</th><th scope="col">인용 횟수(상위 출처 합산)</th><th scope="col">등장 카테고리</th></tr>
+      <tr><th scope="row">blog.naver.com</th><td>portal</td><td>4263</td><td>72개</td></tr>
+<tr><th scope="row">youtube.com</th><td>social</td><td>1769</td><td>52개</td></tr>
+<tr><th scope="row">genrank.com</th><td>other</td><td>973</td><td>39개</td></tr>
+<tr><th scope="row">product.shopping.naver.com</th><td>shopping</td><td>833</td><td>9개</td></tr>
+<tr><th scope="row">glowpick.com</th><td>directory</td><td>221</td><td>1개</td></tr>
+<tr><th scope="row">reddit.com</th><td>community</td><td>192</td><td>11개</td></tr>
+<tr><th scope="row">namu.wiki</th><td>reference</td><td>151</td><td>15개</td></tr>
+<tr><th scope="row">news.jkn.co.kr</th><td>media</td><td>148</td><td>3개</td></tr>
+<tr><th scope="row">nosearch.com</th><td>other</td><td>139</td><td>2개</td></tr>
+<tr><th scope="row">cafe.naver.com</th><td>community</td><td>122</td><td>7개</td></tr>
     </table></div>
     <p class="hint" style="margin-top:14px"><strong>한 우물 지수</strong>는 카테고리별 상위 출처 인용 중 1위 도메인이 차지하는 비중입니다. 평균 41이고, 15개 카테고리는 50 이상입니다 (예: AI 및 자동화 59, 라이프스타일 및 유틸리티 59, 엔터테인먼트 및 미디어 앱 57). 합의와 출처 집중을 같이 봐야 하는 이유입니다.</p>
     <div class="table-scroll" style="margin-top:14px"><table class="corr">
-      <tr><th>출처 유형</th><th>인용 비중</th><th>도메인 수</th></tr>
-      <tr><th>포털</th><td>41%</td><td>83곳</td></tr>
-<tr><th>기타</th><td>17%</td><td>113곳</td></tr>
-<tr><th>소셜</th><td>17%</td><td>55곳</td></tr>
-<tr><th>쇼핑</th><td>11%</td><td>14곳</td></tr>
-<tr><th>디렉터리</th><td>7%</td><td>26곳</td></tr>
-<tr><th>커뮤니티</th><td>4%</td><td>32곳</td></tr>
-<tr><th>언론</th><td>2%</td><td>11곳</td></tr>
-<tr><th>레퍼런스</th><td>2%</td><td>23곳</td></tr>
-<tr><th>공공</th><td>0%</td><td>3곳</td></tr>
+      <tr><th scope="col">출처 유형</th><th scope="col">인용 비중</th><th scope="col">도메인 수</th></tr>
+      <tr><th scope="row">포털</th><td>41%</td><td>83곳</td></tr>
+<tr><th scope="row">기타</th><td>17%</td><td>113곳</td></tr>
+<tr><th scope="row">소셜</th><td>17%</td><td>55곳</td></tr>
+<tr><th scope="row">쇼핑</th><td>11%</td><td>14곳</td></tr>
+<tr><th scope="row">디렉터리</th><td>7%</td><td>26곳</td></tr>
+<tr><th scope="row">커뮤니티</th><td>4%</td><td>32곳</td></tr>
+<tr><th scope="row">언론</th><td>2%</td><td>11곳</td></tr>
+<tr><th scope="row">레퍼런스</th><td>2%</td><td>23곳</td></tr>
+<tr><th scope="row">공공</th><td>0%</td><td>3곳</td></tr>
     </table></div>
     <p class="hint" style="margin-top:12px">상위 출처 도메인 중 한 AI만 인용한 곳이 42곳, 여섯 AI가 모두 인용한 곳은 8곳뿐입니다. 합의의 근거가 공유된 출처인지, 각자 다른 곳을 본 결과인지 구분해야 하는 이유입니다.</p>
     <p class="hint" style="margin-top:14px"><strong>질문 프레이밍도 순위를 정합니다.</strong> 공개된 질문 텍스트는 전체 질문 2,248개 중 510개(23%)뿐이라 방법론을 질문만으로 재현할 수는 없습니다. 공개 질문 510개 중 "추천"이 203개, "가장"이 123개, "좋은"이 159개인데 "가격"은 2개, "저렴"은 1개, "얼마"는 0개입니다. 즉 이 순위는 가성비 순위가 아니라 "추천·최고"로 물었을 때의 답입니다. 가격 판단은 영수증의 결제 전 체크리스트에서 따로 하세요.</p>
     <h3 class="mover-head">AI별 인용 습관 — 출처를 다는 AI와 안 다는 AI</h3>
     <p>답변에 출처 인용이 붙은 비율은 AI마다 다릅니다. Naver AI Briefing는 질문 2,248개 중 2,242개(100%)에 출처를 달았지만, Google AI Overviews는 83%(1,877/2,248)뿐입니다. 카테고리 단위로 봐도 인용률이 가장 낮은 <a href="c/events-awards/">시상식 및 행사</a>은 67%, 가장 높은 카테고리는 100%입니다. 그런데 카테고리 인용률과 평균 합의도의 상관은 0.07로 사실상 무관합니다 — <strong>출처를 많이 단다고 여섯 AI가 더 합의하는 것은 아니고, 합의가 높다고 근거가 탄탄한 것도 아닙니다.</strong></p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-      <tr><th>AI</th><th>출처 인용 답변</th><th>인용률</th><th>인용 0회 카테고리</th></tr>
-      <tr><th>GPT-6 Luna</th><td>2,027/2,248</td><td>90%</td><td>0개</td></tr>
-<tr><th>Naver AI Briefing</th><td>2,242/2,248</td><td>100%</td><td>0개</td></tr>
-<tr><th>Claude Haiku 5.5</th><td>2,109/2,248</td><td>94%</td><td>2개</td></tr>
-<tr><th>Gemini 3.5 Flash-Lite</th><td>2,203/2,248</td><td>98%</td><td>0개</td></tr>
-<tr><th>Google AI Overviews</th><td>1,877/2,248</td><td>83%</td><td>0개</td></tr>
-<tr><th>Naver AI Tab</th><td>2,082/2,248</td><td>93%</td><td>0개</td></tr>
+      <tr><th scope="col">AI</th><th scope="col">출처 인용 답변</th><th scope="col">인용률</th><th scope="col">인용 0회 카테고리</th></tr>
+      <tr><th scope="row">GPT-6 Luna</th><td>2,027/2,248</td><td>90%</td><td>0개</td></tr>
+<tr><th scope="row">Naver AI Briefing</th><td>2,242/2,248</td><td>100%</td><td>0개</td></tr>
+<tr><th scope="row">Claude Haiku 5.5</th><td>2,109/2,248</td><td>94%</td><td>2개</td></tr>
+<tr><th scope="row">Gemini 3.5 Flash-Lite</th><td>2,203/2,248</td><td>98%</td><td>0개</td></tr>
+<tr><th scope="row">Google AI Overviews</th><td>1,877/2,248</td><td>83%</td><td>0개</td></tr>
+<tr><th scope="row">Naver AI Tab</th><td>2,082/2,248</td><td>93%</td><td>0개</td></tr>
     </table></div>
   </section>
 
@@ -1427,16 +1427,16 @@
       <h2>쇼핑 출처는 한 AI의 취향이고, 포털 출처는 여럿의 공통 근거입니다</h2>
       <p>카테고리별 상위 인용 도메인을 유형으로 묶어 한 AI만 인용한 비율을 재면, <strong>쇼핑</strong> 유형이 14개 중 9개(<strong>64%</strong>)로 가장 단독 인용이 잦고, 포털은 83개 중 3개(4%)뿐입니다. 같은 "출처가 있다"라도 유형에 따라 여섯 AI의 공통 근거인지 한 AI의 선택인지가 다릅니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>출처 유형</th><th>상위 도메인 수</th><th>한 AI만 인용</th><th>단독 비율</th><th>인용 응답 합</th></tr>
-        <tr><th>쇼핑</th><td>14개</td><td>9개</td><td>64%</td><td>1,139회</td></tr>
-<tr><th>디렉터리</th><td>26개</td><td>7개</td><td>27%</td><td>695회</td></tr>
-<tr><th>레퍼런스</th><td>23개</td><td>3개</td><td>13%</td><td>181회</td></tr>
-<tr><th>커뮤니티</th><td>32개</td><td>4개</td><td>13%</td><td>427회</td></tr>
-<tr><th>기타</th><td>113개</td><td>11개</td><td>10%</td><td>1,817회</td></tr>
-<tr><th>소셜</th><td>55개</td><td>5개</td><td>9%</td><td>1,791회</td></tr>
-<tr><th>포털</th><td>83개</td><td>3개</td><td>4%</td><td>4,345회</td></tr>
-<tr><th>언론</th><td>11개</td><td>0개</td><td>0%</td><td>209회</td></tr>
-<tr><th>공공</th><td>3개</td><td>0개</td><td>0%</td><td>12회</td></tr>
+        <tr><th scope="col">출처 유형</th><th scope="col">상위 도메인 수</th><th scope="col">한 AI만 인용</th><th scope="col">단독 비율</th><th scope="col">인용 응답 합</th></tr>
+        <tr><th scope="row">쇼핑</th><td>14개</td><td>9개</td><td>64%</td><td>1,139회</td></tr>
+<tr><th scope="row">디렉터리</th><td>26개</td><td>7개</td><td>27%</td><td>695회</td></tr>
+<tr><th scope="row">레퍼런스</th><td>23개</td><td>3개</td><td>13%</td><td>181회</td></tr>
+<tr><th scope="row">커뮤니티</th><td>32개</td><td>4개</td><td>13%</td><td>427회</td></tr>
+<tr><th scope="row">기타</th><td>113개</td><td>11개</td><td>10%</td><td>1,817회</td></tr>
+<tr><th scope="row">소셜</th><td>55개</td><td>5개</td><td>9%</td><td>1,791회</td></tr>
+<tr><th scope="row">포털</th><td>83개</td><td>3개</td><td>4%</td><td>4,345회</td></tr>
+<tr><th scope="row">언론</th><td>11개</td><td>0개</td><td>0%</td><td>209회</td></tr>
+<tr><th scope="row">공공</th><td>3개</td><td>0개</td><td>0%</td><td>12회</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">카테고리마다 수집된 상위 인용 도메인만 셉니다. 단독 인용이 나쁘다는 뜻은 아니며, 합의의 근거가 공유되는지 확인할 때 유형을 함께 보라는 뜻입니다.</p>
     </div>
@@ -1457,12 +1457,12 @@
       <h2>AI들은 순위 사이트 자체를 근거로 인용합니다</h2>
       <p>인용 출처를 도메인별로 합치면 고유 도메인은 112개이고, 1위는 blog.naver.com(4,263회, 72/72개 카테고리)입니다. 그런데 <strong>genrank.com 자체가 3위(973회, 39/72개 카테고리에서 인용)</strong>로, 상위 도메인 인용 전체의 9.2%를 차지합니다. 카테고리 안에서 인용 1위 도메인이 genrank.com인 곳도 1곳(클래식 작곡가 및 연주자)이고, 한 카테고리에서 최대 3개 AI가 이 도메인을 인용했습니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>순위</th><th>인용 도메인</th><th>유형</th><th>인용 응답</th><th>등장 카테고리</th></tr>
-        <tr><th>1위</th><td>blog.naver.com</td><td>포털</td><td>4,263회</td><td>72개</td></tr>
-<tr><th>2위</th><td>youtube.com</td><td>소셜</td><td>1,769회</td><td>52개</td></tr>
-<tr><th>3위</th><td>genrank.com</td><td>기타</td><td>973회</td><td>39개</td></tr>
-<tr><th>4위</th><td>product.shopping.naver.com</td><td>쇼핑</td><td>833회</td><td>9개</td></tr>
-<tr><th>5위</th><td>glowpick.com</td><td>디렉터리</td><td>221회</td><td>1개</td></tr>
+        <tr><th scope="col">순위</th><th scope="col">인용 도메인</th><th scope="col">유형</th><th scope="col">인용 응답</th><th scope="col">등장 카테고리</th></tr>
+        <tr><th scope="row">1위</th><td>blog.naver.com</td><td>포털</td><td>4,263회</td><td>72개</td></tr>
+<tr><th scope="row">2위</th><td>youtube.com</td><td>소셜</td><td>1,769회</td><td>52개</td></tr>
+<tr><th scope="row">3위</th><td>genrank.com</td><td>기타</td><td>973회</td><td>39개</td></tr>
+<tr><th scope="row">4위</th><td>product.shopping.naver.com</td><td>쇼핑</td><td>833회</td><td>9개</td></tr>
+<tr><th scope="row">5위</th><td>glowpick.com</td><td>디렉터리</td><td>221회</td><td>1개</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">순위를 재는 사이트를 AI가 근거로 인용하면, 그 순위가 다시 다음 답변에 실리는 되먹임이 생길 수 있습니다. 다만 카테고리별 genrank.com 인용 비중과 평균 합의도의 상관은 -0.01로, 자기인용이 많은 카테고리일수록 합의가 높다고 말할 근거는 이번 측정에서 약합니다. 인용 도메인은 카테고리별 상위 목록만 수집돼 비중은 그 목록 안에서의 값입니다. 합의가 높아도 근거가 순위 사이트 자체라면, 영수증의 출처 분석에서 한 번 더 의심하세요.</p>
     </div>
@@ -1473,12 +1473,12 @@
       <h2>출처가 한곳에 몰린 카테고리일수록 합의도가 높습니다 (상관 0.44)</h2>
       <p>카테고리마다 상위 5개 인용 도메인의 응답 비중으로 허핀달 집중도를 재면, 집중도와 카테고리 평균 합의도의 상관은 <strong>0.44</strong>입니다. 집중도가 낮은 절반(카테고리 36개)의 평균 합의도는 35.2, 높은 절반(36개)은 43.9로, 출처가 몰릴수록 여섯 AI가 같은 말을 하는 경향이 있습니다. 합의가 독립된 여섯 번의 확인이 아니라 같은 출처를 읽은 메아리일 수 있다는 뜻이라, 영수증의 한 우물 지수와 함께 봐야 합니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
-        <tr><th>인용이 가장 몰린 카테고리</th><th>상위 5개 집중도</th><th>1위 도메인 비중</th><th>평균 합의도</th></tr>
-        <tr><th><a href="c/software-ai/">AI 및 자동화</a></th><td>0.393</td><td>59%</td><td>70.2</td></tr>
-<tr><th><a href="c/software-lifestyle/">라이프스타일 및 유틸리티</a></th><td>0.392</td><td>59%</td><td>66.3</td></tr>
-<tr><th><a href="c/services-education/">교육 서비스</a></th><td>0.374</td><td>56%</td><td>52.8</td></tr>
-<tr><th><a href="c/software-entertainment/">엔터테인먼트 및 미디어 앱</a></th><td>0.371</td><td>57%</td><td>78.4</td></tr>
-<tr><th><a href="c/content-film-hollywood/">할리우드</a></th><td>0.369</td><td>57%</td><td>40.0</td></tr>
+        <tr><th scope="col">인용이 가장 몰린 카테고리</th><th scope="col">상위 5개 집중도</th><th scope="col">1위 도메인 비중</th><th scope="col">평균 합의도</th></tr>
+        <tr><th scope="row"><a href="c/software-ai/">AI 및 자동화</a></th><td>0.393</td><td>59%</td><td>70.2</td></tr>
+<tr><th scope="row"><a href="c/software-lifestyle/">라이프스타일 및 유틸리티</a></th><td>0.392</td><td>59%</td><td>66.3</td></tr>
+<tr><th scope="row"><a href="c/services-education/">교육 서비스</a></th><td>0.374</td><td>56%</td><td>52.8</td></tr>
+<tr><th scope="row"><a href="c/software-entertainment/">엔터테인먼트 및 미디어 앱</a></th><td>0.371</td><td>57%</td><td>78.4</td></tr>
+<tr><th scope="row"><a href="c/content-film-hollywood/">할리우드</a></th><td>0.369</td><td>57%</td><td>40.0</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">상위 5개 도메인만 수집된 데이터라 전체 인용 분포의 집중도가 아니고, 상관은 인과가 아닙니다. 카테고리 성격(정답이 하나로 굳은 분야)이 출처 집중과 합의를 동시에 만들 수도 있습니다.</p>
     </div>
@@ -1515,14 +1515,14 @@
       <p>엔드포인트별로 무엇을 받아 어떤 분석으로 바꿨는지 한 표로 정리했습니다. 전체 수집 한 번은 API 호출 434건입니다(모델·카테고리 각 1건 + 카테고리 72개 × 매트릭스·순위·순위 재확인·동시언급·인용·질문 6종).</p>
     </div>
     <div class="table-scroll" tabindex="0" role="region" aria-label="GenRank API 엔드포인트별 수집·분석 표 (좌우 스크롤 가능)"><table class="corr">
-      <tr><th>엔드포인트</th><th>호출</th><th>저장 필드</th><th>이 작품에서 만든 분석</th></tr>
-      <tr><th><code>GET /models</code></th><td>1건</td><td>models (제공자·가중치)</td><td><a href="#families">독립 목소리 검사</a> · 패널 가중 언급률 · <a href="#score-audit">점수 역산의 가중치 대조</a></td></tr>
-      <tr><th><code>GET /categories</code></th><td>1건</td><td>categories (분야·질문 수·브랜드 풀)</td><td><a href="#density">카테고리 밀도·언급 집중도</a> · <a href="#fields">분야별 합의 지도</a></td></tr>
-      <tr><th><code>GET /categories/{key}/matrix</code></th><td>72건</td><td>rows[].cells (AI별 mentions/trials)</td><td>합의도·편향도·지지·무너짐·버팀 등 전 지표의 원본 · <a href="#kingmaker">킹메이커</a> · <a href="#silence">절사 합의도</a></td></tr>
-      <tr><th><code>GET /categories/{key}/rankings</code></th><td>144건</td><td>rows[].rank·prevRank·score</td><td><a href="#shake">흔들림 검증</a> · <a href="#movers">변동 폭별 합의도</a> · <a href="#score-audit">공식 점수 감사</a></td></tr>
-      <tr><th><code>GET /categories/{key}/graph</code></th><td>72건</td><td>rows[].answers·partners</td><td>동반자 그늘 지수 · <a href="#satellite">위성 브랜드</a></td></tr>
-      <tr><th><code>GET /categories/{key}/citations</code></th><td>72건</td><td>citations (도메인·유형·AI별 인용)</td><td><a href="#sources">근거 출처·한 우물 지수·AI별 인용률</a></td></tr>
-      <tr><th><code>GET /categories/{key}/questions</code></th><td>72건</td><td>questionTexts (실제 질문 문장)</td><td>영수증의 질문 맥락 · 질문 프레이밍 분석 · 교차검증 질문 생성</td></tr>
+      <tr><th scope="col">엔드포인트</th><th scope="col">호출</th><th scope="col">저장 필드</th><th scope="col">이 작품에서 만든 분석</th></tr>
+      <tr><th scope="row"><code>GET /models</code></th><td>1건</td><td>models (제공자·가중치)</td><td><a href="#families">독립 목소리 검사</a> · 패널 가중 언급률 · <a href="#score-audit">점수 역산의 가중치 대조</a></td></tr>
+      <tr><th scope="row"><code>GET /categories</code></th><td>1건</td><td>categories (분야·질문 수·브랜드 풀)</td><td><a href="#density">카테고리 밀도·언급 집중도</a> · <a href="#fields">분야별 합의 지도</a></td></tr>
+      <tr><th scope="row"><code>GET /categories/{key}/matrix</code></th><td>72건</td><td>rows[].cells (AI별 mentions/trials)</td><td>합의도·편향도·지지·무너짐·버팀 등 전 지표의 원본 · <a href="#kingmaker">킹메이커</a> · <a href="#silence">절사 합의도</a></td></tr>
+      <tr><th scope="row"><code>GET /categories/{key}/rankings</code></th><td>144건</td><td>rows[].rank·prevRank·score</td><td><a href="#shake">흔들림 검증</a> · <a href="#movers">변동 폭별 합의도</a> · <a href="#score-audit">공식 점수 감사</a></td></tr>
+      <tr><th scope="row"><code>GET /categories/{key}/graph</code></th><td>72건</td><td>rows[].answers·partners</td><td>동반자 그늘 지수 · <a href="#satellite">위성 브랜드</a></td></tr>
+      <tr><th scope="row"><code>GET /categories/{key}/citations</code></th><td>72건</td><td>citations (도메인·유형·AI별 인용)</td><td><a href="#sources">근거 출처·한 우물 지수·AI별 인용률</a></td></tr>
+      <tr><th scope="row"><code>GET /categories/{key}/questions</code></th><td>72건</td><td>questionTexts (실제 질문 문장)</td><td>영수증의 질문 맥락 · 질문 프레이밍 분석 · 교차검증 질문 생성</td></tr>
     </table></div>
     <div class="sec-head">
     </div>
@@ -1535,7 +1535,7 @@
       <p>지지 AI 기준(언급률 10%), 한 AI 독주 기준(언급 비중 50%), 버팀 점수 가중치(40/30/20/10)는 이 작품이 정한 값입니다. 그래서 기준을 흔들어 봐도 핵심 결론이 무너지지 않는지 직접 쟀습니다.</p>
     </div>
     <div class="table-scroll" tabindex="0" role="region" aria-label="독주 기준 민감도 표"><table>
-      <tr><th>독주 기준(가장 많이 민 AI 비중)</th><th>해당 브랜드</th><th>다음 주 평균 순위 변동</th><th>합의 브랜드(0.31계단) 대비</th></tr>
+      <tr><th scope="col">독주 기준(가장 많이 민 AI 비중)</th><th scope="col">해당 브랜드</th><th scope="col">다음 주 평균 순위 변동</th><th scope="col">합의 브랜드(0.31계단) 대비</th></tr>
       <tr><td>40% 이상</td><td>51개</td><td>2.69계단</td><td>약 8.7배</td></tr><tr><td>45% 이상</td><td>27개</td><td>2.52계단</td><td>약 8.2배</td></tr><tr><td>50% 이상</td><td>18개</td><td>2.50계단</td><td>약 8.1배</td></tr><tr><td>55% 이상</td><td>7개</td><td>3.00계단</td><td>약 9.7배</td></tr>
     </table></div>
     <p>독주 기준을 40%부터 55%까지 바꿔도 한 AI만 미는 브랜드는 합의 브랜드보다 <strong>8배 안팎</strong> 더 흔들립니다. 다만 기준 50%에서 표본은 18개로 작고, 흔들림 검증 자체가 한 주(2026-12-13 → 2026-12-20) 관찰이라 인과가 아닙니다. 그래서 영수증 판정은 이 수치 하나로 단정하지 않고 신호 여섯 개를 함께 봅니다.</p>
@@ -1603,6 +1603,6 @@
   <p>출처: <a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener">GenRank.com</a> · 데이터는 빌드 시점에 API로 수집해 저장했고, 새 주 측정이 나오면 다시 수집합니다.</p>
   <p id="footMeta">측정 구간 2026-11-29 ~ 2026-12-20 (최근 4주) · 수집 2026-12-22~2026-12-23 · 방법론 v7.2 · 출처: GenRank.com<br>AI 패널: GPT-6 Luna, Naver AI Briefing, Claude Haiku 5.5, Gemini 3.5 Flash-Lite, Google AI Overviews, Naver AI Tab</p>
 </footer>
-<script src="app.js?v=6d688e05"></script>
+<script src="app.js?v=ac333912"></script>
 </body>
 </html>

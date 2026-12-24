@@ -1029,7 +1029,7 @@ function multiCompareHTML(items) {
   return `<article class="receipt">
     <div class="receipt-head"><span>후보 ${items.length}개 비교 영수증</span><span>${DATA.window.from_week} ~ ${DATA.window.to_week}</span></div>
     <div class="table-scroll"><table class="corr cmp-table">
-      <tr><th></th>${items.map(x => `<th scope="col">${esc(x.row.name)}<br><small>${esc(x.cat.name)} ${x.row.rank}위 · ${verdict(x.m)[0]}</small></th>`).join('')}</tr>
+      <tr><th scope="col"></th>${items.map(x => `<th scope="col">${esc(x.row.name)}<br><small>${esc(x.cat.name)} ${x.row.rank}위 · ${verdict(x.m)[0]}</small></th>`).join('')}</tr>
       ${row('합의도', x => x.m.consensus)}
       ${row('지지 AI', x => x.m.support, '/6')}
       ${row('평균 언급률', x => Math.round(x.m.mean * 100), '%')}
@@ -1118,7 +1118,7 @@ function compareBrands(catA, catB, { silent = false, catC, catD } = {}) {
   box.innerHTML = `<article class="receipt">
     <div class="receipt-head"><span>두 브랜드 비교 영수증</span><span>${DATA.window.from_week} ~ ${DATA.window.to_week}</span></div>
     <div class="table-scroll"><table class="corr cmp-table">
-      <tr><th></th><th scope="col">${esc(a.row.name)}<br><small>${esc(a.cat.name)} ${a.row.rank}위 · ${verdict(a.m)[0]}</small></th>
+      <tr><th scope="col"></th><th scope="col">${esc(a.row.name)}<br><small>${esc(a.cat.name)} ${a.row.rank}위 · ${verdict(a.m)[0]}</small></th>
       <th scope="col">${esc(b.row.name)}<br><small>${esc(b.cat.name)} ${b.row.rank}위 · ${verdict(b.m)[0]}</small></th></tr>
       ${line('합의도', a.m.consensus, b.m.consensus)}
       ${line('지지 AI', a.m.support, b.m.support, '/6')}
@@ -1423,7 +1423,7 @@ function render() {
     '<p class="empty">조건에 맞는 브랜드가 없습니다.</p>';
 
   const series = MODELS.map((_, i) => ALL.map(x => x.m.rates[i]));
-  let table = '<tr><th></th>' + MODELS.map(m => `<th scope="col">${esc(m.name)}</th>`).join('') + '</tr>';
+  let table = '<tr><th scope="col"></th>' + MODELS.map(m => `<th scope="col">${esc(m.name)}</th>`).join('') + '</tr>';
   MODELS.forEach((m, i) => {
     table += `<tr><th scope="row">${esc(m.name)}</th>` + MODELS.map((_, j) => {
       if (i === j) return '<td>—</td>';
