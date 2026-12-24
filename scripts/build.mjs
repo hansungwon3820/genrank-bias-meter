@@ -1494,6 +1494,24 @@ const robustQuintiles = (() => {
 })();
 const robustQ1 = robustQuintiles[0], robustQ5 = robustQuintiles[4];
 
+// 파레토 경계: 카테고리 안에서 평균 언급량과 합의도를 동시에 이기는
+// 다른 브랜드가 없는 후보만 남긴다. 순위표 20개를 다 읽지 않아도
+// "더 자주, 더 고르게 미는 대안이 없는" 후보로 좁혀지는지 잰다.
+// 합의도는 화면 표기대로 반올림한 값 기준이다.
+const paretoByCat = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const front = items.filter(x => !items.some(y => y !== x
+    && y.m.mean >= x.m.mean && y.m.consensus >= x.m.consensus
+    && (y.m.mean > x.m.mean || y.m.consensus > x.m.consensus)));
+  return { cat, front };
+});
+const paretoAll = paretoByCat.flatMap(r => r.front);
+const paretoCounts = paretoByCat.map(r => r.front.length).sort((a, b) => a - b);
+const paretoMedian = paretoCounts[Math.floor(paretoCounts.length / 2)];
+const paretoRank1 = paretoAll.filter(x => x.row.rank === 1).length;
+const paretoBelow5 = paretoAll.filter(x => x.row.rank > 5);
+const paretoWidest = [...paretoByCat].sort((a, b) => b.front.length - a.front.length)[0];
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1509,7 +1527,7 @@ const CHAPTERS = [
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림'], ['#strong-rec', '강한 추천의 희소성']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
-    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
+    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용']] },
@@ -2083,6 +2101,18 @@ ${chapterDivider('chapter-rank')}
         ${hiddenConsensus.slice(0, 10).map(x => `<tr><th><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></th><td><a href="c/${esc(x.cat.key)}/">${esc(x.cat.name)}</a></td><td>${x.row.rank}위</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">합의도가 높아도 평균 언급률이 낮으면 "고르게, 그러나 드물게" 미는 브랜드일 수 있어 평균 언급률을 함께 찍었습니다. 후보를 눌러 영수증의 두 축(언급 수준·합의 수준)과 행동 가이드를 확인하세요. 합의는 품질이 아니므로 가격·후기는 따로 봐야 합니다.</p>
+    </div>
+  </section>
+
+  <section id="pareto" aria-label="평균 언급량과 합의도의 파레토 경계">
+    <div class="sec-head">
+      <h2>순위표 20개 중, 더 자주·더 고르게 미는 대안이 없는 후보는 카테고리당 중앙값 ${paretoMedian}개입니다</h2>
+      <p>평균 언급량(얼마나 자주 추천되나)과 합의도(얼마나 고르게 미나)를 동시에 이기는 다른 브랜드가 없는 후보를 카테고리마다 남기면 전체 ${ALL.length.toLocaleString('ko-KR')}개 중 <strong>${paretoAll.length}개</strong>만 남고, 나머지 ${ALL.length - paretoAll.length}개는 두 축 모두에서 앞선 대안이 같은 카테고리에 있습니다. 공식 1위 ${DATA.categories.length}개 중 ${paretoRank1}개는 이 경계 위에 있지만, 경계 후보 중 <strong>${paretoBelow5.length}개는 공식 6위 아래</strong>에 있어 순위표 위쪽만 보면 놓치는 후보입니다. 경계가 가장 넓은 ${esc(paretoWidest.cat.name)} 카테고리는 후보가 ${paretoWidest.front.length}개로, 언급량을 택할지 합의를 택할지가 실제로 갈립니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>${esc(paretoWidest.cat.name)} 경계 후보</th><th>공식 순위</th><th>평균 언급률</th><th>합의도</th><th>지지 AI</th></tr>
+        ${paretoWidest.front.map(x => `<tr><th><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></th><td>${x.row.rank}위</td><td>${pct(x.m.mean)}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">경계 밖이라고 나쁜 브랜드는 아닙니다. 가격·용도처럼 AI 언급에 없는 조건이 순위를 뒤집을 수 있고, 합의도는 반올림한 화면 값 기준이라 경계 근처 후보는 동률로 봐야 합니다. 후보를 좁힌 뒤에는 영수증의 지지 AI·무너짐 지수와 결제 전 체크리스트로 정하세요.</p>
     </div>
   </section>
 

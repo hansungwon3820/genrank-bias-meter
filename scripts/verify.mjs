@@ -764,7 +764,22 @@ const robustQuintilesV = (() => {
   });
 })();
 
+// 파레토 경계 재계산
+const paretoByCatV = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const front = items.filter(x => !items.some(y => y !== x
+    && y.m.mean >= x.m.mean && y.m.consensus >= x.m.consensus
+    && (y.m.mean > x.m.mean || y.m.consensus > x.m.consensus)));
+  return { cat, front };
+});
+const paretoAllV = paretoByCatV.flatMap(r => r.front);
+const paretoWidestV = [...paretoByCatV].sort((a, b) => b.front.length - a.front.length)[0];
+
 for (const [label, needle] of [
+  ['파레토 경계 총수·지배 수', `전체 ${ALL.length.toLocaleString('ko-KR')}개 중 <strong>${paretoAllV.length}개</strong>만 남고, 나머지 ${ALL.length - paretoAllV.length}개는`],
+  ['파레토 1위·6위 아래 수', `공식 1위 ${DATA.categories.length}개 중 ${paretoAllV.filter(x => x.row.rank === 1).length}개는 이 경계 위에 있지만, 경계 후보 중 <strong>${paretoAllV.filter(x => x.row.rank > 5).length}개는 공식 6위 아래</strong>`],
+  ...paretoWidestV.front.map(x => [`파레토 최광 카테고리 행 ${x.row.name}`,
+    `<td>${x.row.rank}위</td><td>${pct(x.m.mean)}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td>`]),
   ['버팀 5분위 양끝', `하위 20%(버팀 ${robustQuintilesV[0].lo}~${robustQuintilesV[0].hi})는 평균 <strong>${robustQuintilesV[0].move.toFixed(2)}계단</strong> 움직였고 3계단 이상 변동이 ${pct(robustQuintilesV[0].big)}였지만, 상위 20%(버팀 ${robustQuintilesV[4].lo}~${robustQuintilesV[4].hi})는 평균 <strong>${robustQuintilesV[4].move.toFixed(2)}계단</strong>, 3계단 이상은 ${pct(robustQuintilesV[4].big)}뿐이었습니다`],
   ...robustQuintilesV.map(r => [`버팀 5분위 표 ${r.q + 1}행`, `<tr><th>${r.q === 0 ? '하위 20%' : r.q === 4 ? '상위 20%' : `중간 ${r.q + 1}/5`} (버팀 ${r.lo}~${r.hi})</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${pct(r.big)}</td></tr>`]),
   ['탐색기 전체 수 문구', `전체 ${ALL.length.toLocaleString('ko-KR')}개 중 버팀 점수 상위 20개입니다`],
