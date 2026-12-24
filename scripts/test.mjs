@@ -30,7 +30,7 @@ for (const ep of ['/models', '/categories', '/matrix', '/rankings', '/graph', '/
 assert.ok(!JSON.stringify(data).includes('grk_'), '데이터에 API 키 없음');
 assert.ok(existsSync(root + 'index.html') && existsSync(root + 'sitemap.xml'));
 const appCode = readFileSync(root + 'app.js', 'utf8');
-for (const token of ['fragility', 'robustScore', 'restSupport', 'ciLow', 'counterfactual', 'conditionalStats', 'sourceConcentration', 'seenModel', 'choseongOf', 'suggestBrands', 'storageGet', 'dataStatus', 'decision-check', 'text/csv', 'effectiveAIs', 'familySupport', 'familyConsensus', 'weightedMean', '독립 목소리 검사', '동반자 그늘 지수', '상대 위치', 'simulateExclusion', 'evidenceGrade', 'adjScore', 'adjRank', '합의 보정 순위', '통계적 동률 그룹', 'sim-toggle', 'AI 제외 시뮬레이터', 'AbortController', 'retryLoad', 'unexpected data shape', 'aria-label="${esc(summary)}"'])
+for (const token of ['fragility', 'robustScore', 'restSupport', 'ciLow', 'counterfactual', 'conditionalStats', 'sourceConcentration', 'seenModel', 'choseongOf', 'suggestBrands', 'storageGet', 'dataStatus', 'decision-check', 'text/csv', 'effectiveAIs', 'familySupport', 'familyConsensus', 'weightedMean', '독립 목소리 검사', '동반자 그늘 지수', '상대 위치', 'simulateExclusion', 'evidenceGrade', 'adjScore', 'adjRank', '합의 보정 순위', '통계적 동률 그룹', 'sim-toggle', 'AI 제외 시뮬레이터', 'AbortController', 'retryLoad', 'unexpected data shape', 'aria-label="${esc(summary)}"', 'extractBrandsFromText', 'runPasteAudit', 'pasteAuditText', '전송·저장 없음'])
   assert.ok(appCode.includes(token), `반사실 검사 ${token} 있음`);
 const indexCode = readFileSync(root + 'index.html', 'utf8');
 assert.ok(indexCode.includes('무너짐 지수'), '정적 본문에 무너짐 지수 설명 있음');
@@ -115,6 +115,8 @@ for (const cat of data.categories) for (const row of cat.rows) {
 for (const token of ['example-chip', '예시로 바로 보기', 'verdict-legend', '"@type":"SearchAction"', 'search_term_string'])
   assert.ok(indexCode.includes(token), `루트 동선/검색 ${token} 있음`);
 assert.ok(indexCode.indexOf('id="checker"') < indexCode.indexOf('id="toc"'), '검사기가 목차보다 먼저');
+for (const token of ['id="paste-audit"', 'id="pasteInput"', 'AI 답변을 통째로 붙여넣어 검사하기', '전송·저장되지 않습니다'])
+  assert.ok(indexCode.includes(token), `붙여넣기 검사 ${token} 있음`);
 
 // ── 안정성: 실데이터 경계값·타입 심층 검사 ────────────────────────────────
 // build.mjs 사전 검증과 같은 전제를 테스트 쪽에서도 독립으로 확인한다.

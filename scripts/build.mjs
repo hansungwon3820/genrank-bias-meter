@@ -836,7 +836,7 @@ const faqHTML = faqItems.map(f => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)} <a href="
 // 섹션 순서는 바꾸지 않고, 장 구분선에 그 장의 질문과 핵심 수치를 요약한다.
 const CHAPTERS = [
   { id: 'checker', no: '01', title: '검사·둘러보기',
-    links: [['#checker', '브랜드 검사'], ['#compare', '두 브랜드 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
+    links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#compare', '두 브랜드 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락']] },
@@ -856,7 +856,7 @@ const CHAPTERS = [
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
 const tocHTML = `<details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 27개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 28개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
 ${CHAPTERS.map(c => `    <div class="toc-chapter"><a class="toc-chapter-title" href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>
@@ -981,6 +981,18 @@ ${exampleChips}
     <p class="verdict-legend"><span class="badge b-red">한 AI만 밉니다</span> 한 AI 비중 50% 이상·지지 2곳 이하
       <span class="badge b-amber">의견 갈림</span> AI마다 다름
       <span class="badge b-green">여섯 AI 합의</span> 합의도 80 이상·지지 6/6 — 판정 색은 이 세 단계로 읽으면 됩니다.</p>
+  </section>
+  <section class="checker paste-audit" id="paste-audit" aria-label="AI 답변 붙여넣기 검사">
+    <h2>AI 답변을 통째로 붙여넣어 검사하기</h2>
+    <p class="hint" id="pasteHint">ChatGPT·Claude·Gemini·네이버 AI가 준 추천 답변을 그대로 붙여넣으면, 그 안에 등장한 브랜드를 찾아 여섯 AI 합의인지 한 AI 독주인지 한 번에 판정합니다. 붙여넣은 글은 이 브라우저 안에서만 처리되고 어디에도 전송·저장되지 않습니다.</p>
+    <label class="sr-only" for="pasteInput">검사할 AI 답변</label>
+    <textarea id="pasteInput" rows="6" maxlength="20000" placeholder="예: 강아지 사료로는 A, B, C를 추천합니다…" aria-describedby="pasteHint"></textarea>
+    <div class="paste-actions">
+      <button id="pasteBtn" type="button">답변 속 브랜드 검사</button>
+      <button id="pasteExample" type="button" class="alt-btn">예시 답변 넣어보기</button>
+      <button id="pasteClear" type="button" class="alt-btn">지우기</button>
+    </div>
+    <div id="pasteResult" class="brand-result" hidden></div>
   </section>
 ${tocHTML}
 

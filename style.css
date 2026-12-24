@@ -786,3 +786,15 @@ summary,label{touch-action:manipulation}
 .brand-facts{line-height:1.75;padding-left:20px}
 @media(max-width:640px){.example-chip{flex:1 1 100%;justify-content:flex-start}}
 @media print{.example-chips,.verdict-legend{display:none!important}}
+
+/* AI 답변 붙여넣기 검사 */
+.paste-audit textarea{width:100%;box-sizing:border-box;padding:13px 14px;font-size:16px;line-height:1.55;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:8px;resize:vertical;font-family:inherit}
+.paste-audit textarea:focus{outline:3px solid var(--focus-ring);outline-offset:1px}
+.paste-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.paste-actions #pasteBtn{padding:12px 20px;font-size:16px;font-weight:700;background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:8px;cursor:pointer}
+.paste-actions #pasteBtn:hover{background:var(--red);border-color:var(--red)}
+.paste-list{margin:14px 0;padding-left:22px;display:grid;gap:10px}
+.paste-list li{line-height:1.5}
+.paste-name{font-weight:700;margin-right:6px}
+.paste-meta{color:var(--muted);margin:0 6px}
+@media print{.paste-audit{display:none!important}}

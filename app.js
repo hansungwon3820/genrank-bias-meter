@@ -951,6 +951,124 @@ function compareBrands(catA, catB, { silent = false } = {}) {
   box.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
 }
 
+
+// ── AI 답변 붙여넣기 검사 ─────────────────────────────────────────────
+// 사용자가 실제로 받은 추천 답변 속 브랜드를 한 번에 판정한다. 글은 브라우저
+// 안에서만 처리한다(전송·저장 없음). 이름이 긴 브랜드를 먼저 잡아 짧은 이름이
+// 긴 이름 안에 겹쳐 잡히는 것을 막고, 같은 이름이 여러 카테고리에 있으면
+// 언급이 가장 많은 쪽을 대표로 쓰되 그 사실을 결과에 적는다.
+function extractBrandsFromText(text) {
+  const raw = String(text || '').slice(0, 20000);
+  // 공백·구두점을 뺀 문자열과 원본 위치 대응표: "맘스 터치"처럼 띄어 쓴 이름도 찾는다.
+  let stripped = ''; const posMap = [];
+  [...raw].forEach((ch, i) => {
+    const n = normalizeName(ch);
+    if (n) { stripped += n; for (let k = 0; k < n.length; k++) posMap.push(i); }
+  });
+  const byName = new Map();
+  for (const x of ALL) {
+    const key = normalizeName(x.row.name);
+    if (key.length < 2) continue;
+    const prev = byName.get(key);
+    if (!prev || x.m.totalM > prev.item.m.totalM)
+      byName.set(key, { item: x, dup: (prev?.dup || 0) + 1 });
+    else prev.dup++;
+  }
+  const candidates = [];
+  for (const [key, entry] of byName) {
+    // T1·KT 같은 짧은 영문 이름은 alert(1)·KTX 속에서도 잡힌다. 영숫자 이름은
+    // 앞뒤가 영숫자가 아닐 때만 인정하고, 아니면 다음 등장 위치를 본다.
+    const asciiOnly = /^[a-z0-9]+$/.test(key);
+    let at = stripped.indexOf(key);
+    while (at >= 0 && asciiOnly && (/[a-z0-9]/.test(stripped[at - 1] || '') || /[a-z0-9]/.test(stripped[at + key.length] || '')))
+      at = stripped.indexOf(key, at + 1);
+    if (at >= 0) candidates.push({ ...entry, key, at, end: at + key.length, origAt: posMap[at] ?? at });
+  }
+  candidates.sort((a, b) => (b.end - b.at) - (a.end - a.at) || a.at - b.at);
+  const claimed = [], picked = [];
+  for (const c of candidates) {
+    if (claimed.some(([a, b]) => c.at < b && a < c.end)) continue;
+    claimed.push([c.at, c.end]); picked.push(c);
+  }
+  return picked.sort((a, b) => a.origAt - b.origAt);
+}
+let lastPasteHits = [];
+function pasteAuditText(hits) {
+  const avg = Math.round(hits.reduce((a, h) => a + h.item.m.consensus, 0) / hits.length);
+  return [
+    `[AI 답변 검사] 브랜드 ${hits.length}개 · 평균 합의도 ${avg}`,
+    ...hits.map((h, i) => `${i + 1}. ${h.item.row.name} (${h.item.cat.name} ${h.item.row.rank}위) — ${verdict(h.item.m)[0]} · 합의도 ${h.item.m.consensus} · 지지 ${h.item.m.support}/6 · 버팀 ${h.item.m.robustScore}`),
+    '',
+    '합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI들이 같은 말을 하는지만 잽니다.',
+    '출처: GenRank.com 데이터 · AI 추천 편향 계기판',
+    location.origin + location.pathname + '#paste-audit',
+  ].join('\n');
+}
+function runPasteAudit() {
+  const box = $('#pasteResult'), input = $('#pasteInput');
+  if (!box || !input) return;
+  if (!DATA) { box.hidden = false; box.innerHTML = '<p class="empty">데이터를 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.</p>'; return; }
+  const text = input.value.trim();
+  box.hidden = false;
+  if (text.length < 4) {
+    box.innerHTML = '<p class="empty">AI 답변을 붙여넣어 주세요. 브랜드 이름이 들어간 추천 문장이면 됩니다.</p>';
+    announce('붙여넣은 답변이 너무 짧습니다.'); return;
+  }
+  const hits = extractBrandsFromText(text);
+  lastPasteHits = hits;
+  if (!hits.length) {
+    box.innerHTML = `<article class="receipt"><p class="verdict-line">아는 브랜드를 찾지 못했습니다.</p>
+      <p>카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length}개(각 카테고리 상위 20개) 안에서만 찾습니다. 브랜드 이름만 따로 넣어 <a href="#checker">브랜드 검사</a>를 해보거나, 답변에 브랜드명이 정확히 적혀 있는지 확인해 주세요.</p></article>`;
+    announce('답변에서 아는 브랜드를 찾지 못했습니다.'); return;
+  }
+  const shown = hits.slice(0, 12);
+  const avg = Math.round(hits.reduce((a, h) => a + h.item.m.consensus, 0) / hits.length);
+  const soloN = hits.filter(h => verdict(h.item.m)[0] === '한 AI만 밉니다').length;
+  const agreeN = hits.filter(h => h.item.m.support >= 5).length;
+  const weakest = [...hits].sort((a, b) => a.item.m.robustScore - b.item.m.robustScore)[0].item;
+  const strongest = [...hits].sort((a, b) => b.item.m.robustScore - a.item.m.robustScore)[0].item;
+  const headline = soloN
+    ? `이 답변 속 브랜드 ${hits.length}개 중 ${soloN}개는 한 AI만 미는 브랜드입니다. 그 추천부터 의심하세요.`
+    : agreeN === hits.length
+      ? `이 답변 속 브랜드 ${hits.length}개가 전부 지지 AI 5곳 이상입니다. 그래도 품질 보증은 아닙니다.`
+      : `이 답변 속 브랜드 ${hits.length}개, 평균 합의도 ${avg}입니다. 브랜드마다 판정이 다르니 아래에서 갈라 보세요.`;
+  box.innerHTML = `<article class="receipt" aria-label="AI 답변 검사 결과">
+    <p class="verdict-line">${esc(headline)}</p>
+    <p>가장 버티는 쪽: <strong>${esc(strongest.row.name)}</strong> (버팀 ${strongest.m.robustScore}) ·
+       가장 약한 쪽: <strong>${esc(weakest.row.name)}</strong> (버팀 ${weakest.m.robustScore}) ·
+       지지 5곳 이상 ${agreeN}/${hits.length}개</p>
+    <ol class="paste-list">${shown.map(h => { const x = h.item, [v, cls] = verdict(x.m); return `<li>
+      <span class="paste-name">${esc(x.row.name)}</span>
+      <span class="badge ${cls}">${v}</span>
+      <span class="paste-meta">${esc(x.cat.name)} ${x.row.rank}위 · 합의도 ${x.m.consensus} · 지지 ${x.m.support}/6 · 버팀 ${x.m.robustScore}${h.dup > 1 ? ` · 같은 이름 ${h.dup}개 카테고리 중 언급 최다` : ''}</span>
+      <button type="button" class="alt-btn" data-brand="${esc(x.row.name)}" data-cat="${esc(x.cat.key)}">영수증</button></li>`; }).join('')}</ol>
+    ${hits.length > shown.length ? `<p class="hint">등장 순서 앞 ${shown.length}개만 표시했습니다 (전부 ${hits.length}개).</p>` : ''}
+    <div class="receipt-actions">
+      <button type="button" class="share-btn" data-share="paste-text">검사 결과 텍스트 복사</button>
+    </div>
+    <p class="receipt-foot">붙여넣은 글은 전송·저장되지 않았습니다. 판정은 GenRank.com 실측(측정 ${DATA.window.from_week} ~ ${DATA.window.to_week}) 기준입니다.</p>
+  </article>`;
+  announce(`답변 속 브랜드 ${hits.length}개를 검사했습니다. 평균 합의도 ${avg}, 한 AI만 미는 브랜드 ${soloN}개.`);
+}
+$('#pasteBtn')?.addEventListener('click', runPasteAudit);
+$('#pasteClear')?.addEventListener('click', () => {
+  const input = $('#pasteInput'), box = $('#pasteResult');
+  if (input) input.value = ''; if (box) { box.hidden = true; box.innerHTML = ''; }
+  lastPasteHits = []; input?.focus();
+});
+$('#pasteExample')?.addEventListener('click', () => {
+  const input = $('#pasteInput'); if (!input) return;
+  // 예시는 실데이터에서 뽑는다: 합의 브랜드 1개 + 한 AI 독주 1개를 섞어 판정 차이를 보여준다.
+  if (DATA) {
+    const agree = [...ALL].filter(x => x.m.support === 6).sort((a, b) => b.m.robustScore - a.m.robustScore)[0];
+    const solo = [...ALL].filter(x => x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8)
+      .sort((a, b) => b.m.topShare - a.m.topShare)[0];
+    if (agree && solo) input.value = `추천드립니다. 먼저 ${agree.row.name}는 무난한 선택이고, 요즘은 ${solo.row.name}도 많이들 고릅니다. 둘 중에서는 ${solo.row.name}를 더 권합니다.`;
+  }
+  if (!input.value) input.value = '추천 브랜드를 여기에 붙여넣어 보세요.';
+  runPasteAudit();
+});
+
 document.addEventListener('change', e => {
   const task = e.target.closest('.decision-task');
   if (task && DATA) {
@@ -1027,6 +1145,7 @@ document.addEventListener('click', e => {
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
   }
+  if (kind === 'paste-text' && lastPasteHits.length) copyText(pasteAuditText(lastPasteHits), btn, '답변 검사 결과');
   if (kind === 'cmp-link' || kind === 'cmp-text') {
     const a = findExact(btn.dataset.a, btn.dataset.aCat), b = findExact(btn.dataset.b, btn.dataset.bCat);
     if (a && b) copyText(kind === 'cmp-link' ? compareURLFor(a, b) : compareText(a, b), btn,
