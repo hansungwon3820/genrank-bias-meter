@@ -987,7 +987,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
     <ul class="hero-findings" aria-label="핵심 발견 세 가지">
 ${heroFindings}
     </ul>
-    <p class="hero-cta"><a class="hero-btn" href="#checker">내 브랜드 검사하기 ↓</a><a class="hero-btn hero-btn-alt" href="#paste-audit">AI 답변 붙여넣기</a><span class="hero-cta-note">브랜드 이름 하나, 또는 받은 추천 답변 통째로 검사할 수 있습니다</span></p>
+    <p class="hero-cta"><a class="hero-btn" href="#checker">내 브랜드 검사하기 ↓</a><a class="hero-btn hero-btn-alt" href="#paste-audit">AI 답변 붙여넣기</a><button type="button" class="hero-btn hero-btn-alt" id="tourBtn">60초로 보기</button><span class="hero-cta-note">브랜드 이름 하나, 또는 받은 추천 답변 통째로 검사할 수 있습니다</span></p>
     <p class="meta" id="metaLine">${stampText} · 카테고리 ${DATA.categories.length}개 · 브랜드 ${ALL.length}개</p>
   </div>
 </header>

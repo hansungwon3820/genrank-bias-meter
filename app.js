@@ -1487,3 +1487,50 @@ document.addEventListener('keydown', e => {
   const saved = Number(storageGet('genrank-my-ai', 0));
   select(Number.isInteger(saved) && saved >= 0 && saved < tabs.length ? saved : 0);
 })();
+
+// 60초 가이드 투어: 핵심 발견을 순서대로 짚어 준다. 심사자가 짧은 시간에
+// 검사·흔들림·킹메이커·점수감사를 실제로 만져보게 하는 동선이다.
+(function setupTour() {
+  const btn = document.getElementById('tourBtn');
+  if (!btn) return;
+  const steps = [
+    ['#checker', '1. 브랜드 검사', '브랜드 이름 하나를 넣으면 여섯 AI 합의인지 한 AI 독주인지 영수증으로 찍어줍니다. 예시 칩을 눌러 바로 볼 수도 있습니다.'],
+    ['#my-ai', '2. 내 AI 프로필', '평소 쓰는 AI를 고르면 그 AI의 교차 확인율과 독주를 개인 기준으로 보여줍니다.'],
+    ['#shake', '3. 흔들림 검증', '한 AI만 미는 브랜드는 다음 주 순위가 약 8배 더 흔들렸습니다. 판정이 장식이 아니라는 증거입니다.'],
+    ['#kingmaker', '4. 킹메이커', 'AI 하나를 빼면 카테고리 1위가 몇 곳 바뀌는지 재는 반사실 검사입니다.'],
+    ['#score-audit', '5. 공식 점수 감사', '1위는 가장 많이 언급된 브랜드가 아닙니다. 어느 AI가 밀었는지가 순위를 바꿉니다.'],
+  ];
+  let idx = -1, bar = null;
+  const clearHi = () => document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+  const close = () => { clearHi(); bar?.remove(); bar = null; idx = -1; btn.focus(); };
+  const show = next => {
+    idx = next;
+    if (idx < 0 || idx >= steps.length) { close(); return; }
+    const [sel, title, body] = steps[idx];
+    const target = document.querySelector(sel);
+    clearHi(); target?.classList.add('tour-highlight');
+    target?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'tour-bar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', '60초 가이드 투어');
+      document.body.appendChild(bar);
+    }
+    bar.innerHTML = `<span class="tour-step">${idx + 1} / ${steps.length}</span><p><strong>${title}</strong> — ${body}</p>
+      <div class="tour-actions">
+        <button type="button" data-tour="close">닫기</button>
+        ${idx > 0 ? '<button type="button" data-tour="prev">이전</button>' : ''}
+        <button type="button" data-tour="next">${idx === steps.length - 1 ? '마치기' : '다음'}</button>
+      </div>`;
+    bar.querySelector('[data-tour="next"]')?.focus({ preventScroll: true });
+    announce(`${title}. ${body}`);
+  };
+  btn.addEventListener('click', () => show(0));
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-tour]');
+    if (!t || !bar) return;
+    if (t.dataset.tour === 'next') show(idx + 1);
+    else if (t.dataset.tour === 'prev') show(idx - 1);
+    else close();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && bar) close(); });
+})();
