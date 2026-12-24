@@ -405,6 +405,13 @@ const robustCons = shakeStats(robustPrev.filter(x => x.m.consensus >= 80 && x.m.
 const fragilePrev = robustPrev.filter(x => x.m.fragility >= 25);
 const sturdyPrev = robustPrev.filter(x => x.m.fragility < 10);
 const fragileShake = shakeStats(fragilePrev), sturdyShake = shakeStats(sturdyPrev);
+// TOP20 경계 교체: 지난주 20위 밖(prevRank>20)이거나 신규인 브랜드가 이번 주
+// TOP20에 몇 개 들어왔고, 그 자리가 어디인지 잰다. 경계 아래쪽은 매주
+// 갈리지만 위쪽은 닫혀 있는지를 보는 분석.
+const entrants = ALL.filter(x => x.row.prevRank == null || x.row.prevRank > 20);
+const incumbents = ALL.filter(x => x.row.prevRank != null && x.row.prevRank <= 20);
+const entrantTop5 = entrants.filter(x => x.row.rank <= 5).length;
+const entrantTop10 = entrants.filter(x => x.row.rank <= 10).length;
 const moversUp = [...withPrev].sort((a,b) => b.move - a.move).slice(0,6);
 const moversDown = [...withPrev].sort((a,b) => a.move - b.move).slice(0,6);
 const newEntries = ALL.filter(x => x.row.prevRank == null);
@@ -1018,7 +1025,7 @@ const CHAPTERS = [
     links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '두 브랜드 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
-    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락']] },
+    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#families', '독립 목소리']] },
@@ -1035,7 +1042,7 @@ const CHAPTERS = [
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
 const tocHTML = `<details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 35개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 36개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
 ${CHAPTERS.map(c => `    <div class="toc-chapter"><a class="toc-chapter-title" href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>
@@ -1355,6 +1362,19 @@ ${chapterDivider('chapter-shake')}
     ${foldCards(moversUp, moverCard, '급등 브랜드')}
     <h3 class="mover-head">급락</h3>
     ${foldCards(moversDown, moverCard, '급락 브랜드')}
+  </section>
+
+  <section id="boundary" aria-label="TOP20 경계 교체">
+    <div class="sec-head">
+      <h2>TOP20 아래쪽은 매주 갈리고, 위쪽은 닫혀 있습니다</h2>
+      <p>이번 주 상위 ${ALL.length / DATA.categories.length}개 중 지난주 순위권 밖에서 들어온 브랜드는 <strong>${entrants.length}개(${Math.round(entrants.length / ALL.length * 100)}%)</strong>입니다(지난주 21위 아래 ${entrants.length - newEntries.length}개 + 신규 ${newEntries.length}개). 그런데 이들의 평균 현재 순위는 ${avg(entrants.map(x => x.row.rank)).toFixed(1)}위이고, 10위권에 든 것은 ${entrantTop10}개, 5위권에 든 것은 ${entrantTop5}개입니다. 경계 교체는 전부 아래쪽에서 일어납니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>구분</th><th>브랜드</th><th>평균 현재 순위</th><th>평균 합의도</th><th>평균 지지 AI</th></tr>
+        <tr><th>순위권 밖에서 진입</th><td>${entrants.length}개</td><td>${avg(entrants.map(x => x.row.rank)).toFixed(1)}위</td><td>${avg(entrants.map(x => x.m.consensus)).toFixed(1)}</td><td>${avg(entrants.map(x => x.m.support)).toFixed(2)}/6</td></tr>
+        <tr><th>지난주에도 순위권 안</th><td>${incumbents.length}개</td><td>${avg(incumbents.map(x => x.row.rank)).toFixed(1)}위</td><td>${avg(incumbents.map(x => x.m.consensus)).toFixed(1)}</td><td>${avg(incumbents.map(x => x.m.support)).toFixed(2)}/6</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">밖에서 들어온 브랜드는 합의도와 지지가 모두 낮아, 다음 주에 다시 밀려날 가능성이 큰 자리입니다. 하위권 브랜드를 살 때는 "이번 주 TOP20에 들었다"는 사실보다 영수증의 지지 AI 수와 무너짐 지수를 보세요. 반대로 5위권은 지난주에도 순위권 안에 있던 브랜드들로만 채워져 있어, 상위권 추천은 그만큼 굳어 있습니다.</p>
+    </div>
   </section>
 
 ${chapterDivider('chapter-ai')}

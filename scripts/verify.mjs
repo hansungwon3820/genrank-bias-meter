@@ -412,6 +412,14 @@ const silenceRowsV = MODELS.map((model, i) => {
 });
 const silenceCellsV = ALL.reduce((a, x) => a + x.row.cells.filter(c => c.mentions === 0).length, 0);
 
+// TOP20 경계 교체: prevRank 원시값에서 진입자/기존자를 재계산한다.
+const entrantsV = ALL.filter(x => x.row.prevRank == null || x.row.prevRank > 20);
+const incumbentsV = ALL.filter(x => x.row.prevRank != null && x.row.prevRank <= 20);
+const boundaryRowsV = [
+  `<tr><th>순위권 밖에서 진입</th><td>${entrantsV.length}개</td><td>${avgOf(entrantsV.map(x => x.row.rank)).toFixed(1)}위</td><td>${avgOf(entrantsV.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(entrantsV.map(x => x.m.support)).toFixed(2)}/6</td></tr>`,
+  `<tr><th>지난주에도 순위권 안</th><td>${incumbentsV.length}개</td><td>${avgOf(incumbentsV.map(x => x.row.rank)).toFixed(1)}위</td><td>${avgOf(incumbentsV.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(incumbentsV.map(x => x.m.support)).toFixed(2)}/6</td></tr>`,
+];
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -448,6 +456,8 @@ for (const [label, needle] of [
   ...pickRowsV.map((row, i) => [`1위 픽 표 ${MODELS[i].name} 행`, row]),
   ['침묵 셀 총수', `언급 0회인 칸은 ${silenceCellsV}칸`],
   ...silenceRowsV.map((row, i) => [`침묵 표 ${MODELS[i].name} 행`, row]),
+  ['TOP20 진입자 수', `순위권 밖에서 들어온 브랜드는 <strong>${entrantsV.length}개(${Math.round(entrantsV.length / ALL.length * 100)}%)</strong>`],
+  ...boundaryRowsV.map((row, i) => [`TOP20 경계 표 ${i + 1}행`, row]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
