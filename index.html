@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 50개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 51개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -196,7 +196,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
       <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#list-length">답변 목록 길이</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li><li><a href="#family-gap">가족 내 갈림</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
-      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#hidden-consensus">숨은 합의 후보</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#consensus-premium">합의 프리미엄</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li></ul></div>
+      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#hidden-consensus">숨은 합의 후보</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#consensus-premium">합의 프리미엄</a></li><li><a href="#score-concentration">점수 집중도</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
       <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#reciprocity">파트너 상호성</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#sources">근거 출처</a></li><li><a href="#self-citation">자기인용 루프</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
@@ -939,6 +939,23 @@
 <tr><th>80~100</th><td>145개</td><td>6.4위</td><td>20.3%</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">합의도 80 이상 브랜드의 평균 공식 순위가 높은 것도 평균 언급률이 함께 높기 때문입니다. 그래서 이 작품은 공식 순위 옆에 합의 보정 순위를 따로 찍습니다. "1위"는 언급량의 1위이지 합의의 1위가 아니며, 사기 전에는 두 순위를 나란히 봐야 합니다. 부분상관은 카테고리 평균 제거 후의 선형 관계만 재므로, 비선형 보상까지 없다고 단정하지는 않습니다.</p>
+    </div>
+  </section>
+
+
+  <section id="score-concentration" aria-label="공식 점수 집중도">
+    <div class="sec-head">
+      <h2>공식 점수는 언급보다 상위권에 더 몰립니다</h2>
+      <p>카테고리마다 공식 순위 1~5위가 차지하는 비중을 재면, 점수 기준 중앙값은 <strong>41%</strong>, 언급 횟수 기준 중앙값은 <strong>38%</strong>입니다. 카테고리 72곳 중 <strong>71곳</strong>에서 점수 집중도가 언급 집중도보다 높아, 공식 순위표는 실제 언급 격차보다 상위권을 조금 더 벌려 보여줍니다. 두 집중도의 상관은 0.97로 방향은 같지만, 점수가 격차를 키우는 쪽입니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>점수가 가장 더 몰린 카테고리</th><th>1~5위 점수 비중</th><th>1~5위 언급 비중</th><th>차이</th></tr>
+        <tr><th><a href="c/orgs-sports/">스포츠 조직</a></th><td>44%</td><td>37%</td><td>+7.4%p</td></tr>
+<tr><th><a href="c/events-awards/">시상식 및 행사</a></th><td>43%</td><td>36%</td><td>+7.2%p</td></tr>
+<tr><th><a href="c/content-music-classical/">클래식 작곡가 및 연주자</a></th><td>46%</td><td>40%</td><td>+5.8%p</td></tr>
+<tr><th><a href="c/places-travel-countries/">국가</a></th><td>60%</td><td>54%</td><td>+5.7%p</td></tr>
+<tr><th><a href="c/digital-nfts/">NFT 및 디지털 수집품</a></th><td>64%</td><td>59%</td><td>+5.7%p</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">상위 20개 안에서의 비중이라 카테고리 전체 브랜드 풀 기준 집중도는 아닙니다. 점수 격차가 크다고 언급 격차까지 그만큼 큰 것은 아니니, 영수증의 원본 mentions/trials와 통계적 동률 그룹을 함께 보세요.</p>
     </div>
   </section>
 

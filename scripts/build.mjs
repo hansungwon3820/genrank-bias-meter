@@ -1307,6 +1307,25 @@ const familyGapMean = avg(familyGapRows.map(r => r.mean));
 const nonFamilyGapMean = avg(nonFamilyGaps);
 const familyOver30 = familyGapRows.reduce((a, r) => a + r.over30, 0);
 
+
+// 점수 집중도: 카테고리마다 공식 순위 1~5위의 점수 합이 상위 20개 점수
+// 합에서 차지하는 비중을, 같은 구간의 언급 비중과 비교한다. 점수가
+// 언급보다 더 몰려 있으면 공식 순위표는 실제 언급 격차보다 상위권을
+// 더 크게 벌려 보여주는 셈이다.
+const scoreConcRows = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+  const scoreTotal = items.reduce((a, x) => a + x.row.score, 0);
+  const mentionTotal = items.reduce((a, x) => a + x.m.totalM, 0);
+  return { cat,
+    scoreTop5: scoreTotal ? items.slice(0, 5).reduce((a, x) => a + x.row.score, 0) / scoreTotal : 0,
+    mentionTop5: mentionTotal ? items.slice(0, 5).reduce((a, x) => a + x.m.totalM, 0) / mentionTotal : 0 };
+});
+const scoreConcMedian = median(scoreConcRows.map(r => r.scoreTop5));
+const mentionConcMedian2 = median(scoreConcRows.map(r => r.mentionTop5));
+const scoreConcCorr = corr(scoreConcRows.map(r => r.scoreTop5), scoreConcRows.map(r => r.mentionTop5));
+const scoreConcHigher = scoreConcRows.filter(r => r.scoreTop5 > r.mentionTop5).length;
+const scoreConcTop = [...scoreConcRows].sort((a, b) => (b.scoreTop5 - b.mentionTop5) - (a.scoreTop5 - a.mentionTop5)).slice(0, 5);
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1322,7 +1341,7 @@ const CHAPTERS = [
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
-    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡']] },
+    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프']] },
@@ -1892,6 +1911,19 @@ ${chapterDivider('chapter-rank')}
         ${consBandRank.map(b => `<tr><th>${b.lo}~${b.hi}</th><td>${b.n}개</td><td>${b.rank.toFixed(1)}위</td><td>${(b.mean * 100).toFixed(1)}%</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">합의도 80 이상 브랜드의 평균 공식 순위가 높은 것도 평균 언급률이 함께 높기 때문입니다. 그래서 이 작품은 공식 순위 옆에 합의 보정 순위를 따로 찍습니다. "1위"는 언급량의 1위이지 합의의 1위가 아니며, 사기 전에는 두 순위를 나란히 봐야 합니다. 부분상관은 카테고리 평균 제거 후의 선형 관계만 재므로, 비선형 보상까지 없다고 단정하지는 않습니다.</p>
+    </div>
+  </section>
+
+
+  <section id="score-concentration" aria-label="공식 점수 집중도">
+    <div class="sec-head">
+      <h2>공식 점수는 언급보다 상위권에 더 몰립니다</h2>
+      <p>카테고리마다 공식 순위 1~5위가 차지하는 비중을 재면, 점수 기준 중앙값은 <strong>${pct(scoreConcMedian)}</strong>, 언급 횟수 기준 중앙값은 <strong>${pct(mentionConcMedian2)}</strong>입니다. 카테고리 ${DATA.categories.length}곳 중 <strong>${scoreConcHigher}곳</strong>에서 점수 집중도가 언급 집중도보다 높아, 공식 순위표는 실제 언급 격차보다 상위권을 조금 더 벌려 보여줍니다. 두 집중도의 상관은 ${scoreConcCorr.toFixed(2)}로 방향은 같지만, 점수가 격차를 키우는 쪽입니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>점수가 가장 더 몰린 카테고리</th><th>1~5위 점수 비중</th><th>1~5위 언급 비중</th><th>차이</th></tr>
+        ${scoreConcTop.map(r => `<tr><th><a href="c/${esc(r.cat.key)}/">${esc(r.cat.name)}</a></th><td>${pct(r.scoreTop5)}</td><td>${pct(r.mentionTop5)}</td><td>+${((r.scoreTop5 - r.mentionTop5) * 100).toFixed(1)}%p</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">상위 20개 안에서의 비중이라 카테고리 전체 브랜드 풀 기준 집중도는 아닙니다. 점수 격차가 크다고 언급 격차까지 그만큼 큰 것은 아니니, 영수증의 원본 mentions/trials와 통계적 동률 그룹을 함께 보세요.</p>
     </div>
   </section>
 

@@ -645,6 +645,19 @@ for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++)
     for (const x of ALL) nonFamilyGapsV.push(Math.abs(x.m.rates[i] - x.m.rates[j]));
 const familyGapTableV = familyGapRowsV.map(r => `<tr><th>${r.a.name} – ${r.b.name}</th><td>${(r.mean * 100).toFixed(1)}%p</td><td>${(r.median * 100).toFixed(1)}%p</td><td>${r.over30}개</td><td>${r.over50}개</td></tr>`);
 
+
+// 점수 집중도: 카테고리별 1~5위 점수·언급 비중을 원시 score/totalM에서 재계산한다.
+const scoreConcRowsV = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+  const scoreTotal = items.reduce((a, x) => a + x.row.score, 0);
+  const mentionTotal = items.reduce((a, x) => a + x.m.totalM, 0);
+  return { cat,
+    scoreTop5: scoreTotal ? items.slice(0, 5).reduce((a, x) => a + x.row.score, 0) / scoreTotal : 0,
+    mentionTop5: mentionTotal ? items.slice(0, 5).reduce((a, x) => a + x.m.totalM, 0) / mentionTotal : 0 };
+});
+const scoreConcTopV = [...scoreConcRowsV].sort((a, b) => (b.scoreTop5 - b.mentionTop5) - (a.scoreTop5 - a.mentionTop5)).slice(0, 5);
+const scoreConcTableV = scoreConcTopV.map(r => `<tr><th><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${pct(r.scoreTop5)}</td><td>${pct(r.mentionTop5)}</td><td>+${((r.scoreTop5 - r.mentionTop5) * 100).toFixed(1)}%p</td></tr>`);
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -722,6 +735,9 @@ for (const [label, needle] of [
   ...supportMoveTableV.map((row, i) => [`지지 안정성 표 ${i + 1}행`, row]),
   ['가족 내 갈림 평균', `평균 <strong>${(avgOf(familyGapRowsV.map(r => r.mean)) * 100).toFixed(1)}%p</strong>로 다른 가족 쌍 평균 ${(avgOf(nonFamilyGapsV) * 100).toFixed(1)}%p보다 작지만, 차이가 30%p 이상 벌어지는 경우가 두 가족 쌍을 합쳐 <strong>${familyGapRowsV.reduce((a, r) => a + r.over30, 0)}건</strong>`],
   ...familyGapTableV.map((row, i) => [`가족 내 갈림 표 ${i + 1}행`, row]),
+  ['점수 집중도 중앙값', `점수 기준 중앙값은 <strong>${pct(medianUp(scoreConcRowsV.map(r => r.scoreTop5)))}</strong>, 언급 횟수 기준 중앙값은 <strong>${pct(medianUp(scoreConcRowsV.map(r => r.mentionTop5)))}</strong>입니다. 카테고리 ${DATA.categories.length}곳 중 <strong>${scoreConcRowsV.filter(r => r.scoreTop5 > r.mentionTop5).length}곳</strong>에서 점수 집중도가 언급 집중도보다 높아`],
+  ['점수 집중도 상관', `두 집중도의 상관은 ${corrOf(scoreConcRowsV.map(r => r.scoreTop5), scoreConcRowsV.map(r => r.mentionTop5)).toFixed(2)}로`],
+  ...scoreConcTableV.map((row, i) => [`점수 집중도 표 ${i + 1}행`, row]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
