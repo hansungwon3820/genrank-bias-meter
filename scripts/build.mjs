@@ -1550,6 +1550,52 @@ const aucRows = [
 const aucPos = withPrev.filter(x => Math.abs(x.move) >= 3).length;
 const aucNeg = withPrev.length - aucPos;
 
+// 순위와 지표의 스피어만 상관: 카테고리 안에서 공식 순위(숫자가 클수록
+// 하위)와 각 지표의 순위 상관을 재서 72개 카테고리 평균을 낸다.
+// 순위가 언급량의 순위인지 합의의 순위인지를 한 숫자로 가른다.
+// 합의 역전 쌍: 같은 카테고리 두 브랜드 중 위 순위의 합의도가 아래보다
+// 낮은 쌍의 비율(동점 제외 분모도 함께 공개).
+const rankAvg = values => {
+  const order = values.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
+  const ranks = new Array(values.length);
+  for (let i = 0; i < order.length;) {
+    let j = i;
+    while (j + 1 < order.length && order[j + 1][0] === order[i][0]) j++;
+    for (let k = i; k <= j; k++) ranks[order[k][1]] = (i + j) / 2 + 1;
+    i = j + 1;
+  }
+  return ranks;
+};
+const pearsonOf = (xs, ys) => {
+  const mx = avg(xs), my = avg(ys);
+  let num = 0, dx = 0, dy = 0;
+  xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); dx += (x - mx) ** 2; dy += (ys[i] - my) ** 2; });
+  return dx && dy ? num / Math.sqrt(dx * dy) : 0;
+};
+const spearmanRows = [
+  { label: '평균 언급률', get: x => x.m.mean },
+  { label: '버팀 점수', get: x => x.m.robustScore },
+  { label: '지지 AI 수', get: x => x.m.support },
+  { label: '합의도', get: x => x.m.consensus },
+].map(({ label, get }) => {
+  const perCat = DATA.categories.map(cat => {
+    const items = ALL.filter(x => x.cat.key === cat.key);
+    return pearsonOf(rankAvg(items.map(x => x.row.rank)), rankAvg(items.map(get)));
+  });
+  const sorted = [...perCat].sort((a, b) => a - b);
+  return { label, mean: avg(perCat), median: sorted[Math.floor(sorted.length / 2)],
+    negCats: perCat.filter(v => v < 0).length, posCats: perCat.filter(v => v > 0).length };
+});
+let consInvPairs = 0, consTiePairs = 0, consAllPairs = 0;
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+    consAllPairs++;
+    if (items[i].m.consensus < items[j].m.consensus) consInvPairs++;
+    else if (items[i].m.consensus === items[j].m.consensus) consTiePairs++;
+  }
+}
+
 // 파레토 경계: 카테고리 안에서 평균 언급량과 합의도를 동시에 이기는
 // 다른 브랜드가 없는 후보만 남긴다. 순위표 20개를 다 읽지 않아도
 // "더 자주, 더 고르게 미는 대안이 없는" 후보로 좁혀지는지 잰다.
@@ -1626,7 +1672,7 @@ const CHAPTERS = [
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#single-trust', '한 AI만 믿으면'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림'], ['#strong-rec', '강한 추천의 희소성']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
-    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#jackknife', '합의도 잭나이프'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
+    links: [['#rank-illusion', '1위 착시'], ['#spearman', '순위-지표 상관'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#jackknife', '합의도 잭나이프'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의']] },
@@ -2199,6 +2245,18 @@ ${chapterDivider('chapter-rank')}
     </div>
   </section>
 
+
+  <section id="spearman" aria-label="공식 순위와 지표의 스피어만 상관">
+    <div class="sec-head">
+      <h2>공식 순위는 언급량의 순위입니다 (스피어만 ${spearmanRows[0].mean.toFixed(2)}), 합의의 순위가 아닙니다 (${spearmanRows[3].mean.toFixed(2)})</h2>
+      <p>카테고리 안에서 공식 순위와 각 지표의 순위 상관(스피어만, -1이면 순위가 오를수록 지표가 완벽히 함께 오름)을 재서 카테고리 ${DATA.categories.length}개 평균을 냈습니다. 평균 언급률은 <strong>${spearmanRows[0].mean.toFixed(2)}</strong>로 순위와 거의 한 몸이지만, 합의도는 <strong>${spearmanRows[3].mean.toFixed(2)}</strong>에 그치고 카테고리 ${spearmanRows[3].posCats}곳에서는 오히려 순위가 높을수록 합의도가 낮은 방향입니다. 같은 카테고리 두 브랜드를 무작위로 뽑으면 위 순위의 합의도가 아래 순위보다 낮은 쌍이 <strong>${consInvPairs.toLocaleString('ko-KR')}/${consAllPairs.toLocaleString('ko-KR')}쌍(${Math.round(consInvPairs / consAllPairs * 100)}%)</strong>이고, 합의도 동점 쌍 ${consTiePairs.toLocaleString('ko-KR')}쌍을 빼면 ${Math.round(consInvPairs / (consAllPairs - consTiePairs) * 100)}%입니다. 순위표에서 위에 있다는 것만으로 여섯 AI가 더 고르게 민다고 읽으면 네 쌍 중 한 쌍꼴로 틀립니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>공식 순위와의 스피어만 상관</th><th>카테고리 평균</th><th>중앙값</th><th>기대 방향 카테고리</th><th>반대 방향 카테고리</th></tr>
+        ${spearmanRows.map(r => `<tr><th>${esc(r.label)}</th><td>${r.mean.toFixed(2)}</td><td>${r.median.toFixed(2)}</td><td>${r.negCats}/${DATA.categories.length}곳</td><td>${r.posCats}곳</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">상관은 카테고리 안 순위 기준이라 분야 간 규모 차이는 섞이지 않습니다. 지지 AI 수처럼 동점이 많은 지표는 상관이 눌려 나올 수 있고, 합의도는 반올림한 화면 값 기준입니다. 순위가 나쁘다는 뜻이 아니라, 순위가 답하는 질문(얼마나 자주 언급되나)과 합의도가 답하는 질문(얼마나 고르게 미나)이 다르다는 뜻입니다.</p>
+    </div>
+  </section>
 
   <section id="rerank" aria-label="합의 보정 재순위">
     <div class="sec-head">

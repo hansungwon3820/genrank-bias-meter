@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 66개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 67개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -196,7 +196,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
       <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#single-trust">한 AI만 믿으면</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#list-length">답변 목록 길이</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li><li><a href="#family-gap">가족 내 갈림</a></li><li><a href="#strong-rec">강한 추천의 희소성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
-      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#hidden-consensus">숨은 합의 후보</a></li><li><a href="#pareto">파레토 경계</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#consensus-premium">합의 프리미엄</a></li><li><a href="#score-concentration">점수 집중도</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#jackknife">합의도 잭나이프</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li><li><a href="#mention-gap">언급 격차</a></li><li><a href="#support-consensus">지지·합의 괴리</a></li></ul></div>
+      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#spearman">순위-지표 상관</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#hidden-consensus">숨은 합의 후보</a></li><li><a href="#pareto">파레토 경계</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#consensus-premium">합의 프리미엄</a></li><li><a href="#score-concentration">점수 집중도</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#jackknife">합의도 잭나이프</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li><li><a href="#mention-gap">언급 격차</a></li><li><a href="#support-consensus">지지·합의 괴리</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
       <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#name-length">이름 길이</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#reciprocity">파트너 상호성</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#polarization">카테고리 양극화</a></li><li><a href="#gini">언급 지니계수</a></li><li><a href="#sources">근거 출처</a></li><li><a href="#self-citation">자기인용 루프</a></li><li><a href="#citation-types">인용 유형별 단독 인용</a></li><li><a href="#citation-concentration">인용 집중도와 합의</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
@@ -961,6 +961,21 @@
     </div>
   </section>
 
+
+  <section id="spearman" aria-label="공식 순위와 지표의 스피어만 상관">
+    <div class="sec-head">
+      <h2>공식 순위는 언급량의 순위입니다 (스피어만 -0.89), 합의의 순위가 아닙니다 (-0.46)</h2>
+      <p>카테고리 안에서 공식 순위와 각 지표의 순위 상관(스피어만, -1이면 순위가 오를수록 지표가 완벽히 함께 오름)을 재서 카테고리 72개 평균을 냈습니다. 평균 언급률은 <strong>-0.89</strong>로 순위와 거의 한 몸이지만, 합의도는 <strong>-0.46</strong>에 그치고 카테고리 5곳에서는 오히려 순위가 높을수록 합의도가 낮은 방향입니다. 같은 카테고리 두 브랜드를 무작위로 뽑으면 위 순위의 합의도가 아래 순위보다 낮은 쌍이 <strong>3,597/13,680쌍(26%)</strong>이고, 합의도 동점 쌍 2,237쌍을 빼면 31%입니다. 순위표에서 위에 있다는 것만으로 여섯 AI가 더 고르게 민다고 읽으면 네 쌍 중 한 쌍꼴로 틀립니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th scope="col">공식 순위와의 스피어만 상관</th><th scope="col">카테고리 평균</th><th scope="col">중앙값</th><th scope="col">기대 방향 카테고리</th><th scope="col">반대 방향 카테고리</th></tr>
+        <tr><th scope="row">평균 언급률</th><td>-0.89</td><td>-0.91</td><td>72/72곳</td><td>0곳</td></tr>
+<tr><th scope="row">버팀 점수</th><td>-0.61</td><td>-0.69</td><td>69/72곳</td><td>3곳</td></tr>
+<tr><th scope="row">지지 AI 수</th><td>-0.64</td><td>-0.76</td><td>63/72곳</td><td>1곳</td></tr>
+<tr><th scope="row">합의도</th><td>-0.46</td><td>-0.50</td><td>67/72곳</td><td>5곳</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">상관은 카테고리 안 순위 기준이라 분야 간 규모 차이는 섞이지 않습니다. 지지 AI 수처럼 동점이 많은 지표는 상관이 눌려 나올 수 있고, 합의도는 반올림한 화면 값 기준입니다. 순위가 나쁘다는 뜻이 아니라, 순위가 답하는 질문(얼마나 자주 언급되나)과 합의도가 답하는 질문(얼마나 고르게 미나)이 다르다는 뜻입니다.</p>
+    </div>
+  </section>
 
   <section id="rerank" aria-label="합의 보정 재순위">
     <div class="sec-head">

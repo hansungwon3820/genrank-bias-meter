@@ -846,7 +846,38 @@ const aucRowsV = [
   { label: '지지 AI 수 (적을수록 흔들림)', ...aucPairwiseV(x => -x.m.support) },
 ].sort((a, b) => b.auc - a.auc);
 
+// 순위-지표 스피어만: build의 정렬 방식과 달리 "나보다 작은 값 수 +
+// 동점의 절반"으로 순위를 매겨 독립 재계산한다. 합의 역전 쌍도 다시 센다.
+const rankCountV = values => values.map(v =>
+  values.filter(o => o < v).length + (values.filter(o => o === v).length + 1) / 2);
+const spearmanRowsV = [
+  { label: '평균 언급률', get: x => x.m.mean },
+  { label: '버팀 점수', get: x => x.m.robustScore },
+  { label: '지지 AI 수', get: x => x.m.support },
+  { label: '합의도', get: x => x.m.consensus },
+].map(({ label, get }) => {
+  const perCat = DATA.categories.map(cat => {
+    const items = ALL.filter(x => x.cat.key === cat.key);
+    return corrOf(rankCountV(items.map(x => x.row.rank)), rankCountV(items.map(get)));
+  });
+  const sorted = [...perCat].sort((a, b) => a - b);
+  return { label, mean: avgOf(perCat), median: sorted[Math.floor(sorted.length / 2)],
+    negCats: perCat.filter(v => v < 0).length, posCats: perCat.filter(v => v > 0).length };
+});
+let consInvV = 0, consTieV = 0, consAllV = 0;
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+    consAllV++;
+    if (items[i].m.consensus < items[j].m.consensus) consInvV++;
+    else if (items[i].m.consensus === items[j].m.consensus) consTieV++;
+  }
+}
+
 for (const [label, needle] of [
+  ['합의 역전 쌍', `위 순위의 합의도가 아래 순위보다 낮은 쌍이 <strong>${consInvV.toLocaleString()}/${consAllV.toLocaleString()}쌍(${Math.round(consInvV / consAllV * 100)}%)</strong>이고, 합의도 동점 쌍 ${consTieV.toLocaleString()}쌍을 빼면 ${Math.round(consInvV / (consAllV - consTieV) * 100)}%입니다`],
+  ...spearmanRowsV.map(r => [`스피어만 표 ${r.label} 행`,
+    `<tr><th scope="row">${r.label}</th><td>${r.mean.toFixed(2)}</td><td>${r.median.toFixed(2)}</td><td>${r.negCats}/${DATA.categories.length}곳</td><td>${r.posCats}곳</td></tr>`]),
   ['AUC 표본 수', `3계단 이상 흔들린 브랜드 ${aucRowsV[0].pos}개와 그렇지 않은 ${aucRowsV[0].neg.toLocaleString()}개를`],
   ...aucRowsV.map(r => [`AUC 표 ${r.label} 행`,
     `<tr><th scope="row">${r.label}</th><td>${r.auc.toFixed(3)}</td><td>+${((r.auc - 0.5) * 100).toFixed(1)}%p</td></tr>`]),
