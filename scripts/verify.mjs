@@ -726,6 +726,11 @@ const nameLenRowsV = [[1, 3, '1~3자'], [4, 6, '4~6자'], [7, 10, '7~10자'], [1
       dev: avgOf(g.map(x => x.m.consensus - catConsAvgLen2V.get(x.cat.key))) };
   });
 
+// 강한 추천 희소성: AI별 언급률 50% 이상 브랜드 수를 재계산한다.
+const strongRowsV = MODELS.map((model, i) => ({ model,
+  n: ALL.filter(x => x.m.rates[i] >= 0.5).length }));
+const strongAllV = ALL.filter(x => Math.min(...x.m.rates) >= 0.5);
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -824,6 +829,9 @@ for (const [label, needle] of [
   ...citeTypeRowsV.map((r, i) => [`인용 유형 표 ${i + 1}행`, `<tr><th>${r.label}</th><td>${r.n}개</td><td>${r.single}개</td><td>${Math.round(r.single / r.n * 100)}%</td><td>${r.responses.toLocaleString()}회</td></tr>`]),
   ['이름 길이 구간 비교', `4~6자 브랜드 ${nameLenRowsV[1].n}개의 평균 합의도는 ${nameLenRowsV[1].cons.toFixed(1)}인데, 11자 이상 브랜드 ${nameLenRowsV[3].n}개는 <strong>${nameLenRowsV[3].cons.toFixed(1)}</strong>입니다. 카테고리 평균을 빼도 11자 이상 구간은 <strong>편차 ${nameLenRowsV[3].dev.toFixed(1)}</strong>`],
   ...nameLenRowsV.map((r, i) => [`이름 길이 표 ${i + 1}행`, `<tr><th>${r.label}</th><td>${r.n}개</td><td>${r.cons.toFixed(1)}</td><td>${r.dev >= 0 ? '+' : ''}${r.dev.toFixed(1)}</td></tr>`]),
+  ['강한 추천 희소성', `어느 한 AI에서라도 언급률 50% 이상인 브랜드는 <strong>${ALL.filter(x => Math.max(...x.m.rates) >= 0.5).length}개(${Math.round(ALL.filter(x => Math.max(...x.m.rates) >= 0.5).length / ALL.length * 100)}%)</strong>, 여섯 AI 모두 50% 이상인 브랜드는 <strong>${strongAllV.length}개</strong>뿐입니다. 카테고리 1위 ${DATA.categories.length}개 중에서도 한 AI 이상이 절반 넘게 언급하는 경우는 ${ALL.filter(x => x.row.rank === 1 && Math.max(...x.m.rates) >= 0.5).length}개라`],
+  ...strongRowsV.map((r, i) => [`강한 추천 표 ${MODELS[i].name} 행`, `<tr><th>${r.model.name}</th><td>${r.n}개</td></tr>`]),
+  ['강한 추천 전원 목록', `여섯 AI 모두 50% 이상인 브랜드: ${strongAllV.map(x => `${escHtml(x.row.name)}(${escHtml(x.cat.name)})`).join(' · ')}.`],
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
