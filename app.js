@@ -824,6 +824,30 @@ function renderRecent() {
     `<button type="button" class="alt-btn" data-brand="${esc(x.name)}" data-cat="${esc(x.cat || '')}">${esc(x.name)}</button>`).join(' · ') : '';
 }
 const validSeen = v => Number.isInteger(v) && v >= 0 && v < MODELS.length ? v : -1;
+
+// 못 찾음 폐쇄루프: 순위권 밖 브랜드는 여기서 끝내지 않는다. 다른 AI들에
+// 그대로 붙여넣을 중립 질문을 만들어 주고, 돌아온 답변을 붙여넣기 검사로
+// 다시 받는 동선을 연다. 브랜드명을 먼저 말하지 않는 질문이라 유도되지 않는다.
+let lastCrossPrompt = '';
+function crossCheckPrompt(name, cat) {
+  const q = cat?.questionTexts?.[0];
+  return [
+    q ? `먼저 이 질문에 답해 주세요: ${q}` : '먼저, 제가 사려는 종류에서 추천할 만한 브랜드를 순위 없이 몇 개만 꼽아 주세요.',
+    `그다음, "${name}"라는 브랜드를 아는지, 위 추천에 넣을 만한지, 넣지 않는다면 이유가 무엇인지 알려 주세요.`,
+    '장점과 단점을 각각 근거와 함께 적고, 비슷한 가격대의 대안도 하나만 꼽아 주세요.',
+    '확실하지 않은 내용은 확실하지 않다고 표시해 주세요.',
+  ].join('\n');
+}
+function crossCheckHTML(name, cat) {
+  lastCrossPrompt = crossCheckPrompt(name, cat);
+  return `<div class="counterfactual cross-check">
+    <strong>순위권 밖이어도 검사할 수 있습니다.</strong>
+    <p style="margin:8px 0">아래 질문을 다른 AI(ChatGPT·Claude·Gemini·네이버 AI)에 그대로 붙여넣어 보세요. 브랜드명을 먼저 말하지 않는 중립 질문이라, 그 AI가 스스로 꼽는지부터 볼 수 있습니다. 돌아온 답변은 <a href="#paste-audit">AI 답변 붙여넣기 검사</a>에 넣으면 아는 브랜드 판정과 함께 읽을 수 있습니다.</p>
+    <pre class="cross-prompt">${esc(lastCrossPrompt)}</pre>
+    <div class="receipt-actions"><button type="button" class="share-btn" data-share="cross-prompt">교차검증 질문 복사</button></div>
+  </div>`;
+}
+
 function checkBrand(query, seenIdx, catKey, { silent = false } = {}) {
   const q = (query ?? $('#brandInput')?.value ?? '').trim();
   const seen = validSeen(seenIdx ?? Number($('#seenModel')?.value ?? -1));
@@ -849,7 +873,8 @@ function checkBrand(query, seenIdx, catKey, { silent = false } = {}) {
   if (!hits.length) {
     const suggestions = suggestBrands(q);
     box.innerHTML = `<p class="empty">수집한 ${DATA.categories.length}개 카테고리 상위 브랜드에서는 정확히 못 찾았습니다.${suggestions.length ? ' 혹시 이 브랜드인가요?' : ' 이름 표기나 초성으로 다시 넣어보세요.'}</p>` +
-      (suggestions.length ? `<p class="suggestions">${suggestions.map(x => `<button type="button" class="alt-btn" data-brand="${esc(x.row.name)}" data-cat="${esc(x.cat.key)}">${esc(x.row.name)}</button>`).join(' · ')}</p>` : '');
+      (suggestions.length ? `<p class="suggestions">${suggestions.map(x => `<button type="button" class="alt-btn" data-brand="${esc(x.row.name)}" data-cat="${esc(x.cat.key)}">${esc(x.row.name)}</button>`).join(' · ')}</p>` : '') +
+      crossCheckHTML(q, suggestions[0]?.cat);
     announce(`'${q}'를 찾지 못했습니다.${suggestions.length ? ' 비슷한 이름 후보를 보여줍니다.' : ''}`);
     return;
   }
@@ -889,7 +914,7 @@ function compareBrands(catA, catB, { silent = false } = {}) {
   }
   const a = findBrand(qa, catA)[0], b = findBrand(qb, catB)[0];
   if (!a || !b) {
-    box.innerHTML = `<p class="empty">${!a ? 'A' : 'B'} 브랜드 '${esc(!a ? qa : qb)}'를 수집한 카테고리에서 못 찾았습니다. 표기나 초성을 확인해 주세요.</p>`;
+    box.innerHTML = `<p class="empty">${!a ? 'A' : 'B'} 브랜드 '${esc(!a ? qa : qb)}'를 수집한 카테고리에서 못 찾았습니다. 표기나 초성을 확인해 주세요.</p>` + crossCheckHTML(!a ? qa : qb, null);
     announce(`${!a ? 'A' : 'B'} 브랜드를 찾지 못했습니다.`);
     return;
   }
@@ -1018,7 +1043,7 @@ function runPasteAudit() {
   lastPasteHits = hits;
   if (!hits.length) {
     box.innerHTML = `<article class="receipt"><p class="verdict-line">아는 브랜드를 찾지 못했습니다.</p>
-      <p>카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length}개(각 카테고리 상위 20개) 안에서만 찾습니다. 브랜드 이름만 따로 넣어 <a href="#checker">브랜드 검사</a>를 해보거나, 답변에 브랜드명이 정확히 적혀 있는지 확인해 주세요.</p></article>`;
+      <p>카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length}개(각 카테고리 상위 20개) 안에서만 찾습니다. 브랜드 이름만 따로 넣어 <a href="#checker">브랜드 검사</a>를 해보거나, 답변에 브랜드명이 정확히 적혀 있는지 확인해 주세요.</p></article>` + crossCheckHTML('그 브랜드', null);
     announce('답변에서 아는 브랜드를 찾지 못했습니다.'); return;
   }
   const shown = hits.slice(0, 12);
@@ -1145,6 +1170,7 @@ document.addEventListener('click', e => {
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
   }
+  if (kind === 'cross-prompt' && lastCrossPrompt) copyText(lastCrossPrompt, btn, '교차검증 질문');
   if (kind === 'paste-text' && lastPasteHits.length) copyText(pasteAuditText(lastPasteHits), btn, '답변 검사 결과');
   if (kind === 'cmp-link' || kind === 'cmp-text') {
     const a = findExact(btn.dataset.a, btn.dataset.aCat), b = findExact(btn.dataset.b, btn.dataset.bCat);

@@ -815,3 +815,4 @@ summary,label{touch-action:manipulation}
 .myai-lab{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin-top:4px}
 @media(max-width:640px){.myai-stats{grid-template-columns:repeat(2,1fr)}.myai-tab{flex:1 1 30%}}
 @media print{.myai-tabs{display:none!important}.myai-panel[hidden]{display:none!important}}
+.cross-prompt{white-space:pre-wrap;font:inherit;font-size:14.5px;line-height:1.6;background:var(--paper);border:1.5px dashed var(--ink);border-radius:10px;padding:12px 14px;margin:10px 0}
