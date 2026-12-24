@@ -56,4 +56,42 @@ for (const cat of data.categories) {
 assert.ok(indexCode.includes('tabindex="0" role="region"'), '표 영역 키보드 접근 가능');
 assert.ok(indexCode.includes('role="img" aria-label="AI별 언급률:'), '막대 대체 텍스트 있음');
 assert.ok(indexCode.includes('aria-describedby="checkerHint"'), '검사 입력 설명 연결');
+
+// SEO: 공유 메타·구조화데이터·내부링크가 빌드 산출물에 실제로 있는지,
+// FAQ JSON-LD의 질문이 화면 본문에도 그대로 있는지(구글 정책) 검사한다.
+for (const token of ['og:locale" content="ko_KR"', 'og:image:width" content="1200"', 'og:image:alt"',
+  'twitter:title"', 'twitter:image"', 'rel="icon"', 'name="robots"', '"@type":"Dataset"',
+  '"@type":"ItemList"', '"@type":"FAQPage"', 'id="faq"', '자주 묻는 질문'])
+  assert.ok(indexCode.includes(token), `루트 SEO ${token} 있음`);
+const rootDesc = indexCode.match(/name="description" content="([^"]*)"/)[1];
+assert.ok(rootDesc.length <= 170, `루트 설명 ${rootDesc.length}자 <= 170`);
+const rootFaq = [...indexCode.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+  .map(m => JSON.parse(m[1])).find(x => x['@type'] === 'FAQPage');
+assert.ok(rootFaq.mainEntity.length >= 8, '루트 FAQ 8개 이상');
+for (const q of rootFaq.mainEntity)
+  assert.ok(indexCode.includes(`<dt>${q.name}</dt>`), `루트 FAQ 화면에도 있음: ${q.name}`);
+const seenTitles = new Set(), seenDescs = new Set();
+for (const cat of data.categories) {
+  const html = readFileSync(root + `c/${cat.key}/index.html`, 'utf8');
+  const title = html.match(/<title>([^<]*)<\/title>/)[1];
+  const desc = html.match(/name="description" content="([^"]*)"/)[1];
+  assert.ok(!seenTitles.has(title) && !seenDescs.has(desc), `${cat.key} 제목·설명 중복 없음`);
+  seenTitles.add(title); seenDescs.add(desc);
+  assert.ok(desc.length <= 175, `${cat.key} 설명 ${desc.length}자 <= 175`);
+  for (const token of ['og:locale" content="ko_KR"', 'og:image:height" content="630"', 'twitter:title"',
+    'article:modified_time"', '"@type":"BreadcrumbList"', '"@type":"ItemList"', '"@type":"FAQPage"',
+    '자주 묻는 질문', '평균 합의도가 비슷한 다른 분야', '이전 카테고리', '다음 카테고리', '../../#faq'])
+    assert.ok(html.includes(token), `${cat.key} SEO ${token} 있음`);
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+  const itemList = ld.find(x => x['@type'] === 'ItemList');
+  assert.equal(itemList.itemListElement.length, cat.rows.length, `${cat.key} ItemList 브랜드 수`);
+  const faq = ld.find(x => x['@type'] === 'FAQPage');
+  for (const q of faq.mainEntity)
+    assert.ok(html.includes(`<dt>${q.name}</dt>`), `${cat.key} FAQ 화면에도 있음: ${q.name}`);
+  // 내부링크 대상 카테고리가 실제로 존재하는지
+  for (const m of html.matchAll(/href="\.\.\/([a-z0-9-]+)\/"/g))
+    assert.ok(data.categories.some(c => c.key === m[1]), `${cat.key} 내부링크 ${m[1]} 존재`);
+}
+assert.ok(sitemap.includes('xmlns:image=') && sitemap.includes('<image:loc>'), 'sitemap 이미지 확장 있음');
+assert.ok(sitemap.includes('<changefreq>weekly</changefreq>'), 'sitemap 주기 있음');
 _log();

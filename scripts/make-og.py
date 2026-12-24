@@ -20,6 +20,13 @@ all_rows = [metrics(r) for c in data['categories'] for r in c['rows']]
 avg = round(sum(m[0] for m in all_rows) / len(all_rows))
 solo = sum(1 for m in all_rows if m[1] >= 0.5 and m[2] <= 2 and m[3] >= 8)
 cats = len(data['categories']); brands = len(all_rows)
+# 흔들림 실측: 지난주 순위가 있는 브랜드 중 독주 그룹 vs 합의 그룹의 평균 순위 변동.
+# 그룹 정의는 build.mjs의 흔들림 검증과 같다.
+paired = [(r, metrics(r)) for c in data['categories'] for r in c['rows'] if r.get('prevRank') is not None]
+def shake(group):
+    return sum(abs(r['prevRank'] - r['rank']) for r, _ in group) / len(group)
+solo_shake = shake([(r, m) for r, m in paired if m[1] >= 0.5 and m[2] <= 2 and m[3] >= 8])
+cons_shake = shake([(r, m) for r, m in paired if m[0] >= 80 and m[2] == 6])
 
 W, H = 1200, 630
 img = Image.new('RGB', (W, H), (247, 243, 234))
@@ -46,14 +53,16 @@ d.ellipse([cx - 14, cy - 14, cx + 14, cy + 14], fill=ink)
 d.text((cx, cy + 18), str(avg), font=f_num, fill=ink, anchor='ma')
 d.text((cx, cy + 100), '전체 평균 합의도', font=f_lab, fill=muted, anchor='ma')
 
-stats = [(str(solo), '한 AI만 미는 브랜드', red), (f'{cats}개 · {brands:,}개', '카테고리 · 브랜드', ink)]
-y = 300
+stats = [(str(solo), '한 AI만 미는 브랜드', red),
+         (f'{solo_shake:.1f} vs {cons_shake:.2f}계단', '다음 주 순위 흔들림 (독주 vs 합의)', red),
+         (f'{cats}개 · {brands:,}개', '카테고리 · 브랜드', ink)]
+y = 248
 for num, lab, color in stats:
-    d.text((620, y), num, font=ImageFont.truetype(bold, 64), fill=color)
-    d.text((622, y + 82), lab, font=f_lab, fill=muted)
-    y += 160
+    d.text((620, y), num, font=ImageFont.truetype(bold, 52), fill=color)
+    d.text((622, y + 66), lab, font=f_lab, fill=muted)
+    y += 112
 
 w = data['window']
 d.text((70, H - 48), f"측정 {w['from_week']} ~ {w['to_week']} · 출처: GenRank.com", font=f_small, fill=muted)
 img.save(os.path.join(root, 'og.png'))
-print(f'og.png avg={avg} solo={solo} cats={cats} brands={brands}')
+print(f'og.png avg={avg} solo={solo} cats={cats} brands={brands} shake={solo_shake:.1f}vs{cons_shake:.2f}')

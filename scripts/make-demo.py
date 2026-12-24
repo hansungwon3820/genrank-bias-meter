@@ -1,5 +1,6 @@
-# 시연 영상 생성 v2: data/data.json 실데이터로 1920x1080 슬라이드를 그려
-# ffmpeg(xfade 전환 + 느린 줌인 + 막대 성장 애니메이션)로 약 58초 mp4(demo.mp4)를 만든다.
+# 시연 영상 생성 v3: data/data.json 실데이터로 1920x1080 슬라이드를 그려
+# ffmpeg(xfade 전환 + 느린 줌인 + 막대 성장 애니메이션)로 약 59초 mp4(demo.mp4)를 만든다.
+# 라운드22 새 분석(킹메이커: 한 AI를 빼면 바뀌는 1위, 합의도 0의 함정·절사 합의도) 장면 포함.
 # 첫 장면 4초 훅, 마지막 장면 배포 URL CTA, 자막은 하단 바에 굽고 demo.srt도 함께 쓴다.
 # 실행: python3 scripts/make-demo.py   (업로드는 하지 않는다)
 import json, os, subprocess, shutil
@@ -30,7 +31,9 @@ def metrics(row):
     topIdx = shares.index(max(shares)); rest = [r for i, r in enumerate(rates) if i != topIdx]
     frag = round(100*max(0, (mean-sum(rest)/5)/mean)) if mean else 0
     robust = round(.4*cons+.3*(sup/6*100)+.2*(100-bias)+.1*(100-frag))
-    return dict(rates=rates, cons=cons, bias=bias, sup=sup,
+    tr = sorted(rates)[1:-1]  # 절사 합의도: 최고·최저 언급률을 뺀 네 AI로 재계산
+    tcons = round(100*(1-(max(tr)-min(tr))/(max(tr)+min(tr)))) if max(tr)+min(tr) else 0
+    return dict(rates=rates, cons=cons, tcons=tcons, bias=bias, sup=sup,
                 top=max(shares), topIdx=topIdx, totalM=t, adj=mean*robust/100)
 
 ALL = [(cat, row, metrics(row)) for cat in DATA['categories'] for row in cat['rows']]
@@ -42,7 +45,6 @@ solo_prev = [x for x in with_prev if x[2]['top'] >= .5 and x[2]['sup'] <= 2 and 
 cons_prev = [x for x in with_prev if x[2]['cons'] >= 80 and x[2]['sup'] == 6]
 solo_abs = sum(abs(x[3]) for x in solo_prev)/len(solo_prev)
 cons_abs = sum(abs(x[3]) for x in cons_prev)/len(cons_prev)
-movers = sorted(with_prev, key=lambda x: -x[3])[:4]
 domains = {}
 for cat in DATA['categories']:
     for d in (cat.get('citations') or {}).get('domains', []):
@@ -60,6 +62,28 @@ top1_changed = sum(1 for cat in DATA['categories']
                    if min((x for x in ALL if x[0] is cat), key=lambda x: adj_rank[id(x[1])])[1]['rank'] != 1)
 gap5 = sum(1 for c, r, m in ALL if abs(adj_rank[id(r)] - r['rank']) >= 5)
 NCAT, NBRAND = len(DATA['categories']), len(ALL)
+# 킹메이커: AI 하나를 패널에서 빼고 평균 언급률로 다시 줄 세웠을 때 바뀌는 카테고리 1위 수
+def _avg_rate(row, excl=None):
+    rates = [c['mentions']/c['trials'] if c['trials'] else 0
+             for i, c in enumerate(row['cells']) if i != excl]
+    return sum(rates)/len(rates)
+king = []
+for excl in range(len(MODELS)):
+    changed = lower = 0
+    for cat in DATA['categories']:
+        full = max(cat['rows'], key=lambda r: _avg_rate(r))
+        without = max(cat['rows'], key=lambda r: _avg_rate(r, excl))
+        if full is not without:
+            changed += 1
+            cell = lambda r: r['cells'][excl]['mentions']/r['cells'][excl]['trials'] if r['cells'][excl]['trials'] else 0
+            lower += cell(without) < cell(full)
+    king.append((changed, lower))
+king_idx = max(range(len(MODELS)), key=lambda i: king[i][0])
+king_name, (king_changed, king_lower) = MODELS[king_idx]['name'], king[king_idx]
+# 합의도 0의 함정: 최저 언급률이 0이면 합의도는 무조건 0 (한 곳의 침묵)
+zero = [x for x in ALL if x[2]['cons'] == 0]
+zero_sup4 = sum(1 for x in zero if x[2]['sup'] >= 4)
+zero_tcons = sum(x[2]['tcons'] for x in zero)/len(zero) if zero else 0
 
 # ---------- 그리기 공통 ----------
 def base(idx, total, accent, caption, dark=False):
@@ -160,14 +184,15 @@ def cta(idx, total):
 ratio = round(solo_abs/max(cons_abs, .01))
 SCENES = [
     ('hook', 4.0, 'AI 추천 편향 계기판 — 구매 전 검증 영수증'),
-    ('bars', 8.5, f"한 AI만 밉니다 — 언급의 {round(example[2]['top']*100)}%가 {MODELS[example[2]['topIdx']]['name']}에서"),
-    ('slide', 7.5, 'matrix API × rankings API 결합 분석'),
-    ('slide', 7.0, '급등·급락을 매주 표시합니다'),
-    ('slide', 7.5, '독립 목소리 검사 · AI 제외 시뮬레이터'),
-    ('slide', 7.5, '순위표 맨 위가 가장 고르게 미는 이름은 아닙니다'),
-    ('slide', 6.5, '인용 출처까지 확인하는 영수증'),
-    ('slide', 7.5, '1위와 2위, 93%는 통계적 동률'),
-    ('cta', 6.5, 'AI 추천 편향 계기판 — 지금 검사해 보세요'),
+    ('bars', 8.0, f"한 AI만 밉니다 — 언급의 {round(example[2]['top']*100)}%가 {MODELS[example[2]['topIdx']]['name']}에서"),
+    ('shake', 7.0, 'matrix API × rankings API 결합 분석'),
+    ('king', 7.0, f'킹메이커 검사 — {king_name}를 빼면 1위 {king_changed}/{NCAT} 변경'),
+    ('zero', 7.0, f'합의도 0의 함정 — {len(zero)}개, 절사 합의도로 침묵 분리'),
+    ('family', 6.5, '독립 목소리 검사 · AI 제외 시뮬레이터'),
+    ('adj', 6.5, '순위표 맨 위가 가장 고르게 미는 이름은 아닙니다'),
+    ('cite', 5.5, '인용 출처까지 확인하는 영수증'),
+    ('tie', 6.5, '1위와 2위, 93%는 통계적 동률'),
+    ('cta', 5.5, 'AI 추천 편향 계기판 — 지금 검사해 보세요'),
 ]
 TOTAL = len(SCENES)
 
@@ -175,19 +200,36 @@ def render(i):
     kind = SCENES[i][0]
     if kind == 'hook': return hook(i, TOTAL)
     if kind == 'cta': return cta(i, TOTAL)
-    if i == 2:
+    if kind == 'shake':
         return slide(i, TOTAL,
                      [('한 AI만 미는 브랜드는', INK), ('다음 주에 흔들립니다', RED)],
                      [f'순위 API 지난주 순위와 결합한 실측입니다.', '',
                       f'한 AI만 미는 브랜드: 평균 {solo_abs:.1f}계단 변동',
                       f'여섯 AI 합의 브랜드: 평균 {cons_abs:.2f}계단 변동'],
                      SCENES[i][2], RED, stat=(f'약 {ratio}배', '순위 흔들림 차이', RED))
-    if i == 3:
-        return slide(i, TOTAL, [('이번 주 가장 흔들린 브랜드', INK)],
-                     [f"{r['name']} ({c['name']})  {r['prevRank']}위 → {r['rank']}위"
-                      for c, r, m, mv in movers] + ['', '한 주 만에 순위가 크게 움직인 이름들입니다.'],
-                     SCENES[i][2], AMBER)
-    if i == 4:
+    if kind == 'king':
+        return slide(i, TOTAL,
+                     [('빼면 1위가 바뀌는 AI,', INK), ('킹메이커는 따로 있습니다', RED)],
+                     [f'{king_name}를 빼고 평균 언급률로',
+                      f'다시 줄 세우면 카테고리 {NCAT}개 중',
+                      f'{king_changed}곳의 1위가 바뀝니다. 새 1위',
+                      f'{king_lower}/{king_changed}곳은 그 AI가 외면하던 이름이라,',
+                      '세게 미는 AI와 순위판을 흔드는',
+                      'AI는 다릅니다.'],
+                     SCENES[i][2], RED,
+                     stat=(f'{king_changed}/{NCAT}', f'{king_name} 제외 시 1위 변경', RED))
+    if kind == 'zero':
+        return slide(i, TOTAL,
+                     [('합의도 0, 완전 불일치가', INK), ('아닐 수 있습니다', AMBER)],
+                     [f'합의도 0인 브랜드 {len(zero)}개, 전부 한 곳',
+                      '이상의 침묵(언급 0회)이 만든 0입니다.',
+                      f'그중 {zero_sup4}개는 지지 AI가 4곳 이상이고,',
+                      f'절사 합의도 평균은 {zero_tcons:.1f}입니다.',
+                      '최고·최저를 뺀 절사 합의도를 함께',
+                      '찍어 침묵과 불일치를 가릅니다.'],
+                     SCENES[i][2], AMBER,
+                     stat=(f'{len(zero)}개', f'합의도 0 ({round(len(zero)/NBRAND*100)}%)', AMBER))
+    if kind == 'family':
         return slide(i, TOTAL,
                      [('여섯 AI 합의, 사실은', INK), ('네 가족일 수 있습니다', GREEN)],
                      ['Google과 Naver가 각각 두 화면을 차지합니다.',
@@ -195,7 +237,7 @@ def render(i):
                       '영수증에 따로 찍고, 믿지 않는 AI를 끄는',
                       '제외 시뮬레이터로 판정이 버티는지도 봅니다.'],
                      SCENES[i][2], GREEN, stat=('6 → 4', 'AI 화면 → 가족 수', GREEN))
-    if i == 5:
+    if kind == 'adj':
         return slide(i, TOTAL,
                      [('합의로 다시 줄 세우면', INK), ('1위가 바뀝니다', RED)],
                      ['평균 언급률에 버팀 점수를 곱한 합의 보정 순위로',
@@ -204,12 +246,12 @@ def render(i):
                       '5계단 이상 벌어집니다.'],
                      SCENES[i][2], RED,
                      stat=(f'{top1_changed}/{NCAT}', f'1위 교체 ({round(top1_changed/NCAT*100)}%)', RED))
-    if i == 6:
+    if kind == 'cite':
         return slide(i, TOTAL, [('AI 답변의 근거는 어디서 오나', INK)],
                      [f'{dom} — 인용 {v[0]:,}회 · {v[1]}개 카테고리' for dom, v in top_domains]
                      + ['', '출처가 한곳에 몰린 브랜드도 표시합니다.'],
                      SCENES[i][2], AMBER)
-    if i == 7:
+    if kind == 'tie':
         return slide(i, TOTAL,
                      [('1위와 2위, 대부분은', INK), ('통계적 동률', GREEN)],
                      ['이웃 순위 1,368쌍 중 1,272쌍은 언급률 차이가',
@@ -220,7 +262,7 @@ def render(i):
     raise ValueError(i)
 
 # ---------- 렌더 + ffmpeg ----------
-TMP = '/tmp/demo-scenes-v2'
+TMP = '/tmp/demo-scenes-v3'
 shutil.rmtree(TMP, ignore_errors=True); os.makedirs(TMP)
 inputs, filters = [], []
 for i, (kind, dur, _cap) in enumerate(SCENES):

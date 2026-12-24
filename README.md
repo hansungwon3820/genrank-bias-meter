@@ -155,3 +155,11 @@ data/data.json        수집된 데이터 (키 없음)
 - 코드 작성과 지표 설계에 AI 코딩 도구(Muse 계열 에이전트)를 사용했습니다.
 - 아이디어 후보 도출에 Antigravity CLI를 사용했고, 최종 선택과 검수는 사람이 했습니다.
 - 데이터는 GenRank.com API 응답만 사용했고, 지어낸 숫자는 없습니다.
+
+
+## 주간 갱신 런북
+
+1. `cp data/data.json /tmp/data-backup.json` 백업.
+2. `npm run collect` (API 약 434건, 대기 포함 약 15분, 쿼터 30/분·1,000/일). 어느 단계든 실패하면 빌드·게시하지 말고 백업 복원.
+3. 측정 구간·방법론·부분 수집 시각 확인 후 `npm run build && npm test && npm run verify`.
+4. 화면 데이터 스탬프(측정 구간·수집일·방법론)와 sitemap 날짜 확인 후 푸시. 재제출은 하루 1회.
