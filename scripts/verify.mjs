@@ -707,6 +707,15 @@ const moveSignedV = ALL.filter(x => x.row.prevRank != null)
 const moveUpV = moveSignedV.filter(m => m > 0);
 const moveDownV = moveSignedV.filter(m => m < 0);
 
+// 인용 유형별 단독 인용: citations domains의 type/models에서 재계산한다.
+const citeTypeLabelsV = { portal: '포털', social: '소셜', shopping: '쇼핑', community: '커뮤니티', directory: '디렉터리', reference: '레퍼런스', media: '언론', public: '공공', other: '기타' };
+const citeTypeRowsV = Object.entries(citeTypeLabelsV).map(([type, label]) => {
+  const domains = DATA.categories.flatMap(c => (c.citations?.domains || []).filter(d => d.type === type));
+  return { type, label, n: domains.length,
+    single: domains.filter(d => d.models === 1).length,
+    responses: domains.reduce((a, d) => a + d.responses, 0) };
+}).filter(r => r.n > 0).sort((a, b) => (b.single / b.n) - (a.single / a.n));
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -801,6 +810,8 @@ for (const [label, needle] of [
   ['이동 비대칭 진입자', `그 빈자리를 채운 진입자는 ${ALL.filter(x => x.row.prevRank == null || x.row.prevRank > 20).length}개입니다`],
   ['이동 비대칭 표 상승 행', `<tr><th>상승</th><td>${moveUpV.length}개</td><td>${avgOf(moveUpV).toFixed(2)}계단</td></tr>`],
   ['이동 비대칭 표 하락 행', `<tr><th>하락</th><td>${moveDownV.length}개</td><td>${avgOf(moveDownV.map(m => -m)).toFixed(2)}계단</td></tr>`],
+  ['인용 유형 단독 최다·포털', `<strong>${citeTypeRowsV[0].label}</strong> 유형이 ${citeTypeRowsV[0].n}개 중 ${citeTypeRowsV[0].single}개(<strong>${Math.round(citeTypeRowsV[0].single / citeTypeRowsV[0].n * 100)}%</strong>)로 가장 단독 인용이 잦고, 포털은 ${citeTypeRowsV.find(r => r.type === 'portal').n}개 중 ${citeTypeRowsV.find(r => r.type === 'portal').single}개(${Math.round(citeTypeRowsV.find(r => r.type === 'portal').single / citeTypeRowsV.find(r => r.type === 'portal').n * 100)}%)뿐입니다`],
+  ...citeTypeRowsV.map((r, i) => [`인용 유형 표 ${i + 1}행`, `<tr><th>${r.label}</th><td>${r.n}개</td><td>${r.single}개</td><td>${Math.round(r.single / r.n * 100)}%</td><td>${r.responses.toLocaleString()}회</td></tr>`]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;

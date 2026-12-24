@@ -1386,6 +1386,19 @@ const moveUpAvg = avg(moveUp.map(r => r.move));
 const moveDownAvg = avg(moveDown.map(r => -r.move));
 const moveEntrantN = ALL.filter(x => x.row.prevRank == null || x.row.prevRank > 20).length;
 
+// 인용 유형별 단독 인용: 출처 유형 비중만 보면 어느 유형이 한 AI의
+// 취향인지 알 수 없다. 유형마다 상위 인용 도메인 중 한 AI만 인용한
+// 비율을 재어, 쇼핑처럼 단독 인용이 잦은 유형과 포털처럼 여럿이
+// 공유하는 유형을 가른다. 도메인 수는 카테고리별 상위 목록 기준이다.
+const citeTypeRows = Object.entries(typeLabels).map(([type, label]) => {
+  const domains = DATA.categories.flatMap(c => (c.citations?.domains || []).filter(d => d.type === type));
+  return { type, label, n: domains.length,
+    single: domains.filter(d => d.models === 1).length,
+    responses: domains.reduce((a, d) => a + d.responses, 0) };
+}).filter(r => r.n > 0).sort((a, b) => (b.single / b.n) - (a.single / a.n));
+const citeTypeMostSingle = citeTypeRows[0];
+const citeTypePortal = citeTypeRows.find(r => r.type === 'portal');
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1404,7 +1417,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#sensitivity', '기준 민감도 검증'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -2206,6 +2219,19 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       <tr><th>AI</th><th>출처 인용 답변</th><th>인용률</th><th>인용 0회 카테고리</th></tr>
       ${citeHabit.map(x => `<tr><th>${esc(x.model.name)}</th><td>${x.cited.toLocaleString('ko-KR')}/${x.asked.toLocaleString('ko-KR')}</td><td>${Math.round(x.rate * 100)}%</td><td>${x.zeroCats}개</td></tr>`).join('\n')}
     </table></div>
+  </section>
+
+
+  <section id="citation-types" aria-label="인용 출처 유형별 단독 인용">
+    <div class="sec-head">
+      <h2>쇼핑 출처는 한 AI의 취향이고, 포털 출처는 여럿의 공통 근거입니다</h2>
+      <p>카테고리별 상위 인용 도메인을 유형으로 묶어 한 AI만 인용한 비율을 재면, <strong>${esc(citeTypeMostSingle.label)}</strong> 유형이 ${citeTypeMostSingle.n}개 중 ${citeTypeMostSingle.single}개(<strong>${Math.round(citeTypeMostSingle.single / citeTypeMostSingle.n * 100)}%</strong>)로 가장 단독 인용이 잦고, 포털은 ${citeTypePortal.n}개 중 ${citeTypePortal.single}개(${Math.round(citeTypePortal.single / citeTypePortal.n * 100)}%)뿐입니다. 같은 "출처가 있다"라도 유형에 따라 여섯 AI의 공통 근거인지 한 AI의 선택인지가 다릅니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>출처 유형</th><th>상위 도메인 수</th><th>한 AI만 인용</th><th>단독 비율</th><th>인용 응답 합</th></tr>
+        ${citeTypeRows.map(r => `<tr><th>${esc(r.label)}</th><td>${r.n}개</td><td>${r.single}개</td><td>${Math.round(r.single / r.n * 100)}%</td><td>${r.responses.toLocaleString()}회</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">카테고리마다 수집된 상위 인용 도메인만 셉니다. 단독 인용이 나쁘다는 뜻은 아니며, 합의의 근거가 공유되는지 확인할 때 유형을 함께 보라는 뜻입니다.</p>
+    </div>
   </section>
 
 ${chapterDivider('chapter-method')}
