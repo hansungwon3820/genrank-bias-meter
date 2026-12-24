@@ -1399,6 +1399,20 @@ const citeTypeRows = Object.entries(typeLabels).map(([type, label]) => {
 const citeTypeMostSingle = citeTypeRows[0];
 const citeTypePortal = citeTypeRows.find(r => r.type === 'portal');
 
+// 이름 길이: 이름 표기(한글·영문)와 별개로, 공백을 뺀 이름 길이가 길수록
+// 합의도가 낮은지 본다. 카테고리 구성이 다르면 착시가 되므로 카테고리
+// 평균을 뺀 편차도 함께 재어, 긴 이름 구간만 실제로 낮게 남는지 가른다.
+// 이름이 길어서가 아니라 설명형 이름이 몰린 맥락일 수 있어 인과로 읽지 않는다.
+const nameLenOf = name => [...name.replace(/\s/g, '')].length;
+const nameLenRows = [[1, 3, '1~3자'], [4, 6, '4~6자'], [7, 10, '7~10자'], [11, Infinity, '11자 이상']]
+  .map(([lo, hi, label]) => {
+    const g = ALL.filter(x => nameLenOf(x.row.name) >= lo && nameLenOf(x.row.name) <= hi);
+    return { label, n: g.length, cons: avg(g.map(x => x.m.consensus)),
+      dev: avg(g.map(x => x.m.consensus - catConsAvg.get(x.cat.key))) };
+  });
+const nameLenLong = nameLenRows.at(-1);
+const nameLenMid = nameLenRows[1];
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1417,7 +1431,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#sensitivity', '기준 민감도 검증'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -2100,6 +2114,18 @@ ${chapterDivider('chapter-context')}
       ${scriptGroups.map(g => `<tr><th>${g.label}</th><td>${g.n}개</td><td>${g.cons.toFixed(1)}</td><td>${g.consDev >= 0 ? '+' : ''}${g.consDev.toFixed(1)}</td><td>${g.sup.toFixed(2)}/6</td><td>${g.supDev >= 0 ? '+' : ''}${g.supDev.toFixed(2)}</td><td>${pct(g.mean)}</td></tr>`).join('\n')}
     </table></div>
     <p class="hint" style="margin-top:12px">혼합 표기가 낮은 이유를 표기 자체로 단정할 수는 없습니다. 한글 이름과 영문 이름을 함께 적는 브랜드는 해외 브랜드의 한국 표기처럼 맥락이 갈리는 경우가 섞여 있을 수 있습니다. 다만 "영문 이름이라 AI가 더 민다"는 식의 단순한 해석은 이 데이터에서 성립하지 않습니다.</p>
+  </section>
+
+
+  <section id="name-length" aria-label="브랜드 이름 길이와 합의도">
+    <div class="sec-head">
+      <h2>긴 이름 브랜드는 카테고리 평균을 빼도 합의도가 낮게 남습니다</h2>
+      <p>공백을 뺀 이름 길이로 나누면 4~6자 브랜드 ${nameLenMid.n}개의 평균 합의도는 ${nameLenMid.cons.toFixed(1)}인데, 11자 이상 브랜드 ${nameLenLong.n}개는 <strong>${nameLenLong.cons.toFixed(1)}</strong>입니다. 카테고리 평균을 빼도 11자 이상 구간은 <strong>편차 ${nameLenLong.dev.toFixed(1)}</strong>로 낮게 남아, 카테고리 구성만으로는 설명되지 않습니다. 이름이 길어서 갈린다는 뜻이 아니라, 설명형·수식형 이름이 몰린 맥락에서는 AI마다 부르는 이름과 범위가 달라질 수 있다는 신호로만 읽으세요.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>이름 길이(공백 제외)</th><th>브랜드 수</th><th>평균 합의도</th><th>카테고리 평균 대비 편차</th></tr>
+        ${nameLenRows.map(r => `<tr><th>${r.label}</th><td>${r.n}개</td><td>${r.cons.toFixed(1)}</td><td>${r.dev >= 0 ? '+' : ''}${r.dev.toFixed(1)}</td></tr>`).join('\n')}
+      </table></div>
+    </div>
   </section>
 
   <section id="density" aria-label="카테고리 밀도">

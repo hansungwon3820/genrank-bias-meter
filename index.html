@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 56개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 57개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -198,7 +198,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
       <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#hidden-consensus">숨은 합의 후보</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#consensus-premium">합의 프리미엄</a></li><li><a href="#score-concentration">점수 집중도</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li><li><a href="#mention-gap">언급 격차</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
-      <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#reciprocity">파트너 상호성</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#polarization">카테고리 양극화</a></li><li><a href="#gini">언급 지니계수</a></li><li><a href="#sources">근거 출처</a></li><li><a href="#self-citation">자기인용 루프</a></li><li><a href="#citation-types">인용 유형별 단독 인용</a></li></ul></div>
+      <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#name-length">이름 길이</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#reciprocity">파트너 상호성</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#polarization">카테고리 양극화</a></li><li><a href="#gini">언급 지니계수</a></li><li><a href="#sources">근거 출처</a></li><li><a href="#self-citation">자기인용 루프</a></li><li><a href="#citation-types">인용 유형별 단독 인용</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
       <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#sensitivity">기준 민감도 검증</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
   </div>
@@ -1095,6 +1095,21 @@
 <tr><th>한글+영문 혼합</th><td>95개</td><td>35.9</td><td>-2.3</td><td>2.32/6</td><td>-0.27</td><td>10%</td></tr>
     </table></div>
     <p class="hint" style="margin-top:12px">혼합 표기가 낮은 이유를 표기 자체로 단정할 수는 없습니다. 한글 이름과 영문 이름을 함께 적는 브랜드는 해외 브랜드의 한국 표기처럼 맥락이 갈리는 경우가 섞여 있을 수 있습니다. 다만 "영문 이름이라 AI가 더 민다"는 식의 단순한 해석은 이 데이터에서 성립하지 않습니다.</p>
+  </section>
+
+
+  <section id="name-length" aria-label="브랜드 이름 길이와 합의도">
+    <div class="sec-head">
+      <h2>긴 이름 브랜드는 카테고리 평균을 빼도 합의도가 낮게 남습니다</h2>
+      <p>공백을 뺀 이름 길이로 나누면 4~6자 브랜드 530개의 평균 합의도는 41.9인데, 11자 이상 브랜드 207개는 <strong>35.7</strong>입니다. 카테고리 평균을 빼도 11자 이상 구간은 <strong>편차 -2.5</strong>로 낮게 남아, 카테고리 구성만으로는 설명되지 않습니다. 이름이 길어서 갈린다는 뜻이 아니라, 설명형·수식형 이름이 몰린 맥락에서는 AI마다 부르는 이름과 범위가 달라질 수 있다는 신호로만 읽으세요.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>이름 길이(공백 제외)</th><th>브랜드 수</th><th>평균 합의도</th><th>카테고리 평균 대비 편차</th></tr>
+        <tr><th>1~3자</th><td>359개</td><td>36.9</td><td>-0.1</td></tr>
+<tr><th>4~6자</th><td>530개</td><td>41.9</td><td>+0.9</td></tr>
+<tr><th>7~10자</th><td>344개</td><td>41.0</td><td>+0.1</td></tr>
+<tr><th>11자 이상</th><td>207개</td><td>35.7</td><td>-2.5</td></tr>
+      </table></div>
+    </div>
   </section>
 
   <section id="density" aria-label="카테고리 밀도">

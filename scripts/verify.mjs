@@ -716,6 +716,16 @@ const citeTypeRowsV = Object.entries(citeTypeLabelsV).map(([type, label]) => {
     responses: domains.reduce((a, d) => a + d.responses, 0) };
 }).filter(r => r.n > 0).sort((a, b) => (b.single / b.n) - (a.single / a.n));
 
+// 이름 길이: 공백 제외 길이 구간별 합의도와 카테고리 평균 대비 편차를 재계산한다.
+const catConsAvgLen2V = new Map(DATA.categories.map(c => [c.key,
+  avgOf(ALL.filter(x => x.cat.key === c.key).map(x => x.m.consensus))]));
+const nameLenRowsV = [[1, 3, '1~3자'], [4, 6, '4~6자'], [7, 10, '7~10자'], [11, Infinity, '11자 이상']]
+  .map(([lo, hi, label]) => {
+    const g = ALL.filter(x => { const len = [...x.row.name.replace(/\s/g, '')].length; return len >= lo && len <= hi; });
+    return { label, n: g.length, cons: avgOf(g.map(x => x.m.consensus)),
+      dev: avgOf(g.map(x => x.m.consensus - catConsAvgLen2V.get(x.cat.key))) };
+  });
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -812,6 +822,8 @@ for (const [label, needle] of [
   ['이동 비대칭 표 하락 행', `<tr><th>하락</th><td>${moveDownV.length}개</td><td>${avgOf(moveDownV.map(m => -m)).toFixed(2)}계단</td></tr>`],
   ['인용 유형 단독 최다·포털', `<strong>${citeTypeRowsV[0].label}</strong> 유형이 ${citeTypeRowsV[0].n}개 중 ${citeTypeRowsV[0].single}개(<strong>${Math.round(citeTypeRowsV[0].single / citeTypeRowsV[0].n * 100)}%</strong>)로 가장 단독 인용이 잦고, 포털은 ${citeTypeRowsV.find(r => r.type === 'portal').n}개 중 ${citeTypeRowsV.find(r => r.type === 'portal').single}개(${Math.round(citeTypeRowsV.find(r => r.type === 'portal').single / citeTypeRowsV.find(r => r.type === 'portal').n * 100)}%)뿐입니다`],
   ...citeTypeRowsV.map((r, i) => [`인용 유형 표 ${i + 1}행`, `<tr><th>${r.label}</th><td>${r.n}개</td><td>${r.single}개</td><td>${Math.round(r.single / r.n * 100)}%</td><td>${r.responses.toLocaleString()}회</td></tr>`]),
+  ['이름 길이 구간 비교', `4~6자 브랜드 ${nameLenRowsV[1].n}개의 평균 합의도는 ${nameLenRowsV[1].cons.toFixed(1)}인데, 11자 이상 브랜드 ${nameLenRowsV[3].n}개는 <strong>${nameLenRowsV[3].cons.toFixed(1)}</strong>입니다. 카테고리 평균을 빼도 11자 이상 구간은 <strong>편차 ${nameLenRowsV[3].dev.toFixed(1)}</strong>`],
+  ...nameLenRowsV.map((r, i) => [`이름 길이 표 ${i + 1}행`, `<tr><th>${r.label}</th><td>${r.n}개</td><td>${r.cons.toFixed(1)}</td><td>${r.dev >= 0 ? '+' : ''}${r.dev.toFixed(1)}</td></tr>`]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
