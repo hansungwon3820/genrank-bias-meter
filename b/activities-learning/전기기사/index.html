@@ -73,6 +73,14 @@
 <li><a href="../%EC%A0%95%EB%B3%B4%EC%B2%98%EB%A6%AC%EA%B8%B0%EC%82%AC/">정보처리기사</a> — 공식 19위 · 합의도 0 · 지지 4/6 · 의견 갈림</li>
 <li><a href="../%EC%9E%AC%EA%B2%BD%EA%B4%80%EB%A6%AC%EC%82%AC/">재경관리사</a> — 공식 20위 · 합의도 40 · 지지 4/6 · 의견 갈림</li></ul>
 
+<h2>다른 AI에게 직접 물어보기</h2>
+<p class="hint">아래 중립 교차검증 질문을 복사해 평소 쓰는 AI에 붙여넣으세요. 돌아온 답변은 <a href="../../../#paste-audit">AI 답변 붙여넣기 검사</a>로 다시 판정할 수 있습니다.</p>
+<pre class="cross-prompt" id="crossPrompt">먼저 이 질문에 답해 주세요: 직장인이 따 두면 좋은 자격증 추천해 줘
+그다음, &quot;전기기사&quot;라는 브랜드를 아는지, 위 추천에 넣을 만한지, 넣지 않는다면 이유가 무엇인지 알려 주세요.
+장점과 단점을 각각 근거와 함께 적고, 비슷한 가격대의 대안도 하나만 꼽아 주세요.
+확실하지 않은 내용은 확실하지 않다고 표시해 주세요.</pre>
+<p><button type="button" class="share-btn" id="crossCopy">교차검증 질문 복사</button> <span class="hint" id="crossCopyStatus" role="status"></span></p>
+<script>document.getElementById('crossCopy')?.addEventListener('click', async e => { const t = document.getElementById('crossPrompt')?.textContent || ''; const st = document.getElementById('crossCopyStatus'); try { await navigator.clipboard.writeText(t); e.target.textContent = '복사됨 ✓'; if (st) st.textContent = '다른 AI에 붙여넣으세요.'; } catch { if (st) st.textContent = '복사 실패 — 위 질문을 직접 선택해 복사해 주세요.'; } });</script>
 <p><a href="../../../c/activities-learning/">학습 및 스킬 개발 전체 20개 브랜드 표</a> · <a href="../../../#overview">전체 1,440개 브랜드 조망</a> · <a href="../../../">다른 브랜드 검사하기</a></p>
 </article>
 </section>

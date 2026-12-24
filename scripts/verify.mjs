@@ -189,6 +189,18 @@ for (const item of ALL) {
   checks++;
   if (!html.includes(`상대 지지 ${item.m.rates.filter(r => r >= catMeanV).length}/6:`))
     mismatches.push(`${id}: 상대 지지 문구 없음`);
+  checks++;
+  const promptV = [
+    item.cat.questionTexts?.[0] ? `먼저 이 질문에 답해 주세요: ${item.cat.questionTexts[0]}` : '먼저, 제가 사려는 종류에서 추천할 만한 브랜드를 순위 없이 몇 개만 꼽아 주세요.',
+    `그다음, "${item.row.name}"라는 브랜드를 아는지, 위 추천에 넣을 만한지, 넣지 않는다면 이유가 무엇인지 알려 주세요.`,
+    '장점과 단점을 각각 근거와 함께 적고, 비슷한 가격대의 대안도 하나만 꼽아 주세요.',
+    '확실하지 않은 내용은 확실하지 않다고 표시해 주세요.',
+  ].join('\n');
+  const promptShown = html.match(/<pre class="cross-prompt" id="crossPrompt">([\s\S]*?)<\/pre>/)?.[1];
+  if (promptShown == null || unesc(promptShown) !== promptV)
+    mismatches.push(`${id}: 교차검증 질문 문구 어긋남`);
+  checks++;
+  if (!html.includes('id="crossCopy"')) mismatches.push(`${id}: 교차검증 질문 복사 버튼 없음`);
   const cellRows = [...html.matchAll(/<tr data-model="([^"]*)" data-mentions="(\d+)" data-trials="(\d+)">/g)];
   eq(`${id} AI 행 수`, cellRows.length, N);
   cellRows.forEach((f, i) => {

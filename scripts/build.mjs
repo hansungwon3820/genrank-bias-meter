@@ -2463,6 +2463,14 @@ for (const x of ALL) {
     { q: `${row.name} 합의도는 어떤 데이터로 재나요?`,
       a: `GenRank.com API 매트릭스의 AI별 mentions/trials(${m.totalM}/${m.trials}회)로 계산합니다. 측정 구간은 ${W.from_week}부터 ${W.to_week}까지 최근 4주, ${cat.name} 질문 ${cat.questions}개에 여섯 AI가 답한 결과입니다. 합의도가 높다고 좋은 제품이라는 뜻은 아닙니다.` },
   ];
+  // 교차검증 질문: 검색으로 들어온 방문자가 영수증까지 가지 않아도 다른
+  // AI에 붙여넣을 중립 질문을 바로 복사하게 한다(app.js crossCheckPrompt와 동일 문구).
+  const crossPrompt = [
+    cat.questionTexts?.[0] ? `먼저 이 질문에 답해 주세요: ${cat.questionTexts[0]}` : '먼저, 제가 사려는 종류에서 추천할 만한 브랜드를 순위 없이 몇 개만 꼽아 주세요.',
+    `그다음, "${row.name}"라는 브랜드를 아는지, 위 추천에 넣을 만한지, 넣지 않는다면 이유가 무엇인지 알려 주세요.`,
+    '장점과 단점을 각각 근거와 함께 적고, 비슷한 가격대의 대안도 하나만 꼽아 주세요.',
+    '확실하지 않은 내용은 확실하지 않다고 표시해 주세요.',
+  ].join('\n');
   const aiRows = MODELS.map((model, i) =>
     `<tr data-model="${esc(model.id)}" data-mentions="${row.cells[i].mentions}" data-trials="${row.cells[i].trials}"><td>${esc(model.name)}</td><td>${esc(model.provider)}</td><td>${row.cells[i].mentions}/${row.cells[i].trials}</td><td>${pct(m.rates[i])}</td><td>${m.rates[i] >= 0.10 ? '지지' : '—'}</td></tr>`).join('\n');
   const html = `<!doctype html>
@@ -2527,6 +2535,11 @@ ${neighbors.length ? `<h2>이웃 순위 브랜드</h2>
 ${sameName.length ? `<h2>같은 이름, 다른 카테고리</h2>
 <p class="hint">같은 이름도 묻는 맥락이 바뀌면 판정이 바뀝니다.</p>
 <ul>${sameName.map(y => `<li><a href="../../${esc(y.cat.key)}/${encodeURIComponent(y.row.slug)}/">${esc(y.cat.name)}의 ${esc(y.row.name)}</a> — 공식 ${y.row.rank}위 · 합의도 ${y.m.consensus} · 지지 ${y.m.support}/6</li>`).join('\n')}</ul>` : ''}
+<h2>다른 AI에게 직접 물어보기</h2>
+<p class="hint">아래 중립 교차검증 질문을 복사해 평소 쓰는 AI에 붙여넣으세요. 돌아온 답변은 <a href="../../../#paste-audit">AI 답변 붙여넣기 검사</a>로 다시 판정할 수 있습니다.</p>
+<pre class="cross-prompt" id="crossPrompt">${esc(crossPrompt)}</pre>
+<p><button type="button" class="share-btn" id="crossCopy">교차검증 질문 복사</button> <span class="hint" id="crossCopyStatus" role="status"></span></p>
+<script>document.getElementById('crossCopy')?.addEventListener('click', async e => { const t = document.getElementById('crossPrompt')?.textContent || ''; const st = document.getElementById('crossCopyStatus'); try { await navigator.clipboard.writeText(t); e.target.textContent = '복사됨 ✓'; if (st) st.textContent = '다른 AI에 붙여넣으세요.'; } catch { if (st) st.textContent = '복사 실패 — 위 질문을 직접 선택해 복사해 주세요.'; } });</script>
 <p><a href="${catUrl}">${esc(cat.name)} 전체 ${items.length}개 브랜드 표</a> · <a href="../../../#overview">전체 ${ALL.length.toLocaleString('ko-KR')}개 브랜드 조망</a> · <a href="../../../">다른 브랜드 검사하기</a></p>
 </article>
 </section>

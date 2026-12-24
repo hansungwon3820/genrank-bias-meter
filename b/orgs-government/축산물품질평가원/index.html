@@ -73,6 +73,14 @@
 <li><a href="../%ED%95%9C%EA%B5%AD%EC%A4%91%EB%B6%80%EB%B0%9C%EC%A0%84/">한국중부발전</a> — 공식 16위 · 합의도 67 · 지지 6/6 · 대체로 합의</li>
 <li><a href="../%EB%8D%B4%EB%A7%88%ED%81%AC/">덴마크</a> — 공식 17위 · 합의도 0 · 지지 5/6 · 대체로 합의</li></ul>
 
+<h2>다른 AI에게 직접 물어보기</h2>
+<p class="hint">아래 중립 교차검증 질문을 복사해 평소 쓰는 AI에 붙여넣으세요. 돌아온 답변은 <a href="../../../#paste-audit">AI 답변 붙여넣기 검사</a>로 다시 판정할 수 있습니다.</p>
+<pre class="cross-prompt" id="crossPrompt">먼저 이 질문에 답해 주세요: 연봉 높은 공기업 순위 알려줘
+그다음, &quot;축산물품질평가원&quot;라는 브랜드를 아는지, 위 추천에 넣을 만한지, 넣지 않는다면 이유가 무엇인지 알려 주세요.
+장점과 단점을 각각 근거와 함께 적고, 비슷한 가격대의 대안도 하나만 꼽아 주세요.
+확실하지 않은 내용은 확실하지 않다고 표시해 주세요.</pre>
+<p><button type="button" class="share-btn" id="crossCopy">교차검증 질문 복사</button> <span class="hint" id="crossCopyStatus" role="status"></span></p>
+<script>document.getElementById('crossCopy')?.addEventListener('click', async e => { const t = document.getElementById('crossPrompt')?.textContent || ''; const st = document.getElementById('crossCopyStatus'); try { await navigator.clipboard.writeText(t); e.target.textContent = '복사됨 ✓'; if (st) st.textContent = '다른 AI에 붙여넣으세요.'; } catch { if (st) st.textContent = '복사 실패 — 위 질문을 직접 선택해 복사해 주세요.'; } });</script>
 <p><a href="../../../c/orgs-government/">정부 및 공공 부문 전체 20개 브랜드 표</a> · <a href="../../../#overview">전체 1,440개 브랜드 조망</a> · <a href="../../../">다른 브랜드 검사하기</a></p>
 </article>
 </section>
