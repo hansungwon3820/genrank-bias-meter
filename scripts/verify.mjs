@@ -426,6 +426,15 @@ const boundaryRowsV = [
   `<tr><th>지난주에도 순위권 안</th><td>${incumbentsV.length}개</td><td>${avgOf(incumbentsV.map(x => x.row.rank)).toFixed(1)}위</td><td>${avgOf(incumbentsV.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(incumbentsV.map(x => x.m.support)).toFixed(2)}/6</td></tr>`,
 ];
 
+// 동시언급 허브: partners 목록 진입 차수를 원시 graph 데이터에서 재계산한다.
+const hubCountV = new Map();
+for (const x of ALL) for (const pp of x.row.partners || [])
+  hubCountV.set(x.cat.key + '/' + pp.slug, (hubCountV.get(x.cat.key + '/' + pp.slug) || 0) + 1);
+for (const x of ALL) x.hubIndegree = hubCountV.get(x.cat.key + '/' + x.row.slug) || 0;
+const hubTopV = [...ALL].sort((a, b) => b.hubIndegree - a.hubIndegree || a.row.rank - b.row.rank).slice(0, 8);
+const hubZeroV = ALL.filter(x => x.hubIndegree === 0).length;
+const hubRowsV = hubTopV.map(x => `<tr><th><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${escHtml(x.row.name)}</a></th><td><a href="c/${x.cat.key}/">${escHtml(x.cat.name)}</a></td><td>${x.row.rank}위</td><td>${x.hubIndegree}회</td><td>${x.m.consensus}</td></tr>`);
+
 // AI 쌍별 TOP5 겹침: 언급률 상위 5개 집합의 교집합을 독립 재계산한다.
 const top5RowsV = [];
 for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
@@ -508,6 +517,9 @@ for (const [label, needle] of [
   ...silenceRowsV.map((row, i) => [`침묵 표 ${MODELS[i].name} 행`, row]),
   ['TOP20 진입자 수', `순위권 밖에서 들어온 브랜드는 <strong>${entrantsV.length}개(${Math.round(entrantsV.length / ALL.length * 100)}%)</strong>`],
   ...boundaryRowsV.map((row, i) => [`TOP20 경계 표 ${i + 1}행`, row]),
+  ['허브 1위 지목', `남들의 답변에 가장 자주 끼어드는 이름, ${escHtml(hubTopV[0].row.name)} ${hubTopV[0].hubIndegree}회 지목`],
+  ['허브 지목 0 브랜드', `누구의 목록에도 없는 브랜드가 <strong>${hubZeroV}개(${Math.round(hubZeroV / ALL.length * 100)}%)</strong>`],
+  ...hubRowsV.map((row, i) => [`허브 표 ${i + 1}행`, row]),
   ['TOP5 평균 겹침', `다섯 중 ${top5OverallV.toFixed(2)}개 겹침`],
   ...top5TableRowsV.map((row, i) => [`TOP5 겹침 표 ${i + 1}행`, row]),
   ['1위 수성 수', `지난주 1위는 ${top1KeptV}/${DATA.categories.length}곳이 그대로 1위입니다`],

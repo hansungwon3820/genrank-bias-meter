@@ -745,6 +745,22 @@ const concMedian = concSorted[Math.floor(concSorted.length / 2)];
 const conc90 = partnerRows.filter(x => x.row.partners[0].answers / x.row.answers >= 0.9).length;
 const conc100 = partnerRows.filter(x => x.row.partners[0].answers >= x.row.answers).length;
 
+// 동시언급 허브: 위성 분석이 "누구 옆에 끼어 등장하나"라면, 이건 반대
+// 방향인 "누가 남들의 동반자 목록에 가장 자주 지목되나"(진입 차수)다.
+// 카테고리 안에서 다른 브랜드의 partners 목록에 오른 횟수를 세어, 순위·
+// 합의도와 얼마나 겹치고 어디서 갈리는지 본다. 목록은 상위 3개만 수집돼
+// 지목 횟수는 하한이다.
+const hubCount = new Map();
+for (const x of ALL) for (const pp of x.row.partners || [])
+  hubCount.set(x.cat.key + '/' + pp.slug, (hubCount.get(x.cat.key + '/' + pp.slug) || 0) + 1);
+for (const x of ALL) x.hubIndegree = hubCount.get(x.cat.key + '/' + x.row.slug) || 0;
+const hubTop = [...ALL].sort((a, b) => b.hubIndegree - a.hubIndegree || a.row.rank - b.row.rank).slice(0, 8);
+const hubZero = ALL.filter(x => x.hubIndegree === 0).length;
+const hubCorrRank = corr(ALL.map(x => x.hubIndegree), ALL.map(x => x.row.rank));
+const hubCorrCons = corr(ALL.map(x => x.hubIndegree), ALL.map(x => x.m.consensus));
+const hubLowRank = ALL.filter(x => x.row.rank >= 11 && x.hubIndegree >= 5)
+  .sort((a, b) => b.hubIndegree - a.hubIndegree || a.row.rank - b.row.rank);
+
 // 중복 개체: 1,440개 슬롯이 실제 고유 개체 몇 개인지 slug 기준으로 센다.
 const bySlug = new Map();
 for (const x of ALL) { if (!bySlug.has(x.row.slug)) bySlug.set(x.row.slug, []); bySlug.get(x.row.slug).push(x); }
@@ -1094,7 +1110,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#sensitivity', '기준 민감도 검증'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -1662,6 +1678,19 @@ ${chapterDivider('chapter-context')}
     </div>
     <p>동반 집중도(1순위 동반자 answers ÷ 자기 answers)의 중앙값은 ${Math.round(concMedian * 100)}%이고, 90% 이상인 브랜드가 ${conc90}개, 정확히 100%인 브랜드도 ${conc100}개입니다. 이런 브랜드는 혼자 추천받기보다 큰 이름 옆에 끼어 등장하는 "위성"에 가깝습니다. 영수증의 동반자 그늘 지수가 이 값을 브랜드마다 보여줍니다. answers의 정확한 정의는 수집 데이터에 없어, 비율 그 자체로만 읽어 주세요.</p>
   </section>
+
+  <section id="hub" aria-label="동시언급 허브">
+    <div class="sec-head">
+      <h2>남들의 답변에 가장 자주 끼어드는 이름, ${esc(hubTop[0].row.name)} ${hubTop[0].hubIndegree}회 지목</h2>
+      <p>위성 브랜드가 "누구 옆에 등장하나"를 봤다면, 이번에는 반대 방향으로 카테고리 안에서 다른 브랜드의 동반자 목록(상위 3개)에 오른 횟수를 셌습니다. 가장 많이 지목된 브랜드는 <a href="?brand=${encodeURIComponent(hubTop[0].row.name)}&cat=${encodeURIComponent(hubTop[0].cat.key)}">${esc(hubTop[0].row.name)}</a>(${esc(hubTop[0].cat.name)} ${hubTop[0].row.rank}위)로, 같은 카테고리 다른 브랜드 ${hubTop[0].hubIndegree}개의 동반자 목록에 등장합니다. 반대로 누구의 목록에도 없는 브랜드가 <strong>${hubZero}개(${Math.round(hubZero / ALL.length * 100)}%)</strong>입니다. 지목 횟수와 공식 순위의 상관은 ${hubCorrRank.toFixed(2)}로 상위권일수록 자주 지목되지만, 합의도와는 ${hubCorrCons.toFixed(2)}로 약하게만 겹칩니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>브랜드</th><th>카테고리</th><th>공식 순위</th><th>지목 횟수</th><th>합의도</th></tr>
+        ${hubTop.map(x => `<tr><th><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.row.name)}</a></th><td><a href="c/${esc(x.cat.key)}/">${esc(x.cat.name)}</a></td><td>${x.row.rank}위</td><td>${x.hubIndegree}회</td><td>${x.m.consensus}</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">순위가 낮아도 허브인 브랜드도 있습니다. 11위 아래인데 다섯 번 이상 지목된 브랜드가 ${hubLowRank.length}개${hubLowRank.length ? `(${hubLowRank.slice(0, 3).map(x => `${esc(x.row.name)} ${x.row.rank}위·${x.hubIndegree}회`).join(', ')})` : ''}라, AI 답변에서는 순위표보다 자주 얼굴을 비추는 이름이 따로 있습니다. 동반자 목록은 브랜드마다 상위 3개만 수집돼 지목 횟수는 하한이며, 자주 등장한다는 사실이 합의나 품질을 뜻하지는 않습니다.</p>
+    </div>
+  </section>
+
   <section id="entities" aria-label="중복 개체">
     <div class="sec-head">
       <h2>1,440개 슬롯, 실제 개체는 ${uniqueEntities.toLocaleString('ko-KR')}개</h2>

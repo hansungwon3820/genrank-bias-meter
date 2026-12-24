@@ -198,7 +198,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
       <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
-      <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#sources">근거 출처</a></li></ul></div>
+      <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#sources">근거 출처</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
       <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#sensitivity">기준 민감도 검증</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
   </div>
@@ -930,6 +930,26 @@
     </div>
     <p>동반 집중도(1순위 동반자 answers ÷ 자기 answers)의 중앙값은 80%이고, 90% 이상인 브랜드가 457개, 정확히 100%인 브랜드도 222개입니다. 이런 브랜드는 혼자 추천받기보다 큰 이름 옆에 끼어 등장하는 "위성"에 가깝습니다. 영수증의 동반자 그늘 지수가 이 값을 브랜드마다 보여줍니다. answers의 정확한 정의는 수집 데이터에 없어, 비율 그 자체로만 읽어 주세요.</p>
   </section>
+
+  <section id="hub" aria-label="동시언급 허브">
+    <div class="sec-head">
+      <h2>남들의 답변에 가장 자주 끼어드는 이름, 일본어 16회 지목</h2>
+      <p>위성 브랜드가 "누구 옆에 등장하나"를 봤다면, 이번에는 반대 방향으로 카테고리 안에서 다른 브랜드의 동반자 목록(상위 3개)에 오른 횟수를 셌습니다. 가장 많이 지목된 브랜드는 <a href="?brand=%EC%9D%BC%EB%B3%B8%EC%96%B4&cat=concepts-languages">일본어</a>(언어 1위)로, 같은 카테고리 다른 브랜드 16개의 동반자 목록에 등장합니다. 반대로 누구의 목록에도 없는 브랜드가 <strong>314개(22%)</strong>입니다. 지목 횟수와 공식 순위의 상관은 -0.59로 상위권일수록 자주 지목되지만, 합의도와는 0.31로 약하게만 겹칩니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>브랜드</th><th>카테고리</th><th>공식 순위</th><th>지목 횟수</th><th>합의도</th></tr>
+        <tr><th><a href="?brand=%EC%9D%BC%EB%B3%B8%EC%96%B4&cat=concepts-languages">일본어</a></th><td><a href="c/concepts-languages/">언어</a></td><td>1위</td><td>16회</td><td>74</td></tr>
+<tr><th><a href="?brand=%EB%B9%84%EC%88%91%20%ED%94%84%EB%A6%AC%EC%A0%9C&cat=animals-dogs">비숑 프리제</a></th><td><a href="c/animals-dogs/">강아지</a></td><td>3위</td><td>15회</td><td>77</td></tr>
+<tr><th><a href="?brand=Notion&cat=software-productivity">Notion</a></th><td><a href="c/software-productivity/">생산성 및 비즈니스</a></td><td>1위</td><td>14회</td><td>77</td></tr>
+<tr><th><a href="?brand=%EC%8A%A4%ED%8E%98%EC%9D%B8%EC%96%B4&cat=concepts-languages">스페인어</a></th><td><a href="c/concepts-languages/">언어</a></td><td>2위</td><td>14회</td><td>86</td></tr>
+<tr><th><a href="?brand=%ED%91%B8%EB%93%A4&cat=animals-dogs">푸들</a></th><td><a href="c/animals-dogs/">강아지</a></td><td>1위</td><td>13회</td><td>84</td></tr>
+<tr><th><a href="?brand=%EB%9E%99%EB%8F%8C&cat=animals-cats">랙돌</a></th><td><a href="c/animals-cats/">고양이</a></td><td>1위</td><td>13회</td><td>91</td></tr>
+<tr><th><a href="?brand=%ED%95%9C%EA%B5%AD%EA%B0%80%EC%8A%A4%EA%B3%B5%EC%82%AC&cat=orgs-government">한국가스공사</a></th><td><a href="c/orgs-government/">정부 및 공공 부문</a></td><td>1위</td><td>13회</td><td>75</td></tr>
+<tr><th><a href="?brand=%EB%A7%90%ED%8B%B0%EC%A6%88&cat=animals-dogs">말티즈</a></th><td><a href="c/animals-dogs/">강아지</a></td><td>2위</td><td>13회</td><td>75</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">순위가 낮아도 허브인 브랜드도 있습니다. 11위 아래인데 다섯 번 이상 지목된 브랜드가 9개(ADsP (데이터분석 준전문가) 11위·7회, 아카데미상 11위·6회, 시나위 11위·6회)라, AI 답변에서는 순위표보다 자주 얼굴을 비추는 이름이 따로 있습니다. 동반자 목록은 브랜드마다 상위 3개만 수집돼 지목 횟수는 하한이며, 자주 등장한다는 사실이 합의나 품질을 뜻하지는 않습니다.</p>
+    </div>
+  </section>
+
   <section id="entities" aria-label="중복 개체">
     <div class="sec-head">
       <h2>1,440개 슬롯, 실제 개체는 1,351개</h2>
