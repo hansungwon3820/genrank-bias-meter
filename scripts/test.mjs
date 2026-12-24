@@ -323,4 +323,52 @@ for (const token of ['id="paste-audit"', 'id="pasteInput"', 'AI 답변을 통째
   });
   console.log(`안정성 경계: 깨진 입력 ${broken.length}종 거부+산출물 무변경, 유효 극단값 ${okCases.length}종 빌드 확인`);
 }
+// 내부 링크 무결성: 생성 페이지 전부(루트·영어·카테고리·브랜드)의 상대
+// 링크와 #조각이 실제 파일·id를 가리키는지 검사한다. 깨진 착지 페이지는
+// 검색 유입을 그대로 버리는 것이라 빌드 산출물 전체를 대상으로 한다.
+{
+  const BASE_URL = 'https://hansungwon3820.github.io/genrank-bias-meter/';
+  const pages = ['index.html', 'en/index.html',
+    ...data.categories.map(c => `c/${c.key}/index.html`),
+    ...data.categories.flatMap(c => c.rows.map(r => `b/${c.key}/${r.slug}/index.html`))];
+  const idCache = new Map();
+  const idsOf = file => {
+    if (!idCache.has(file)) {
+      const html = existsSync(root + file) ? readFileSync(root + file, 'utf8') : '';
+      idCache.set(file, new Set([...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1])));
+    }
+    return idCache.get(file);
+  };
+  let linkChecks = 0;
+  for (const page of pages) {
+    const html = readFileSync(root + page, 'utf8');
+    const dir = page.includes('/') ? page.slice(0, page.lastIndexOf('/') + 1) : '';
+    for (const m of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+      let href = m[1].replace(/&amp;/g, '&');
+      if (/^(data:|mailto:|tel:|javascript:)/.test(href)) continue;
+      let absolute = false;
+      if (href.startsWith(BASE_URL)) { href = href.slice(BASE_URL.length) || './'; absolute = true; }
+      else if (/^https?:\/\//.test(href) || href.startsWith('//')) continue;
+      const [pathQuery, frag] = href.split('#');
+      const path = pathQuery.split('?')[0];
+      let target = page;
+      if (path) {
+        const joined = absolute ? path : path.startsWith('/') ? path.replace(/^\/genrank-bias-meter\//, '') : dir + path;
+        const parts = [];
+        for (const seg of joined.split('/')) {
+          if (seg === '..') parts.pop();
+          else if (seg && seg !== '.') parts.push(seg);
+        }
+        target = parts.join('/');
+        if (path.endsWith('/') || target === '') target = (target ? target + '/' : '') + 'index.html';
+        try { target = decodeURIComponent(target); } catch { /* 그대로 검사 */ }
+      }
+      linkChecks++;
+      assert.ok(existsSync(root + target), `${page} 링크 대상 없음: ${m[1]} -> ${target}`);
+      if (frag && target.endsWith('.html'))
+        assert.ok(idsOf(target).has(decodeURIComponent(frag)), `${page} 조각 대상 없음: ${m[1]}`);
+    }
+  }
+  console.log(`내부 링크 무결성: 페이지 ${pages.length}개, 링크 ${linkChecks}건 전부 대상 있음`);
+}
 _log();
