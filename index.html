@@ -196,7 +196,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
       <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#families">독립 목소리</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
-      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li></ul></div>
+      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
       <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#sources">근거 출처</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
@@ -863,6 +863,15 @@
 <tr><th>Naver AI Tab</th><td>199개</td><td>60개</td><td>84개</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">침묵이 잦은 AI가 외면했다는 사실은, 침묵이 드문 AI가 외면했다는 사실보다 약한 신호입니다. 영수증에서 합의도 0을 보면 어느 AI가 침묵했는지, 그 AI가 원래 말을 아끼는 AI인지 함께 보세요. 절사 합의도는 이 침묵 한 칸의 영향을 걷어낸 값입니다.</p>
+    </div>
+  </section>
+
+
+  <section id="borderline" aria-label="판정 경계 불안정">
+    <div class="sec-head">
+      <h2>언급 한 번 차이로 판정이 뒤집히는 브랜드가 319개입니다</h2>
+      <p>지지 AI는 언급률 10% 이상인 AI 수로 셉니다. 그런데 브랜드×AI 8,640칸 중 <strong>1,492칸(17%)</strong>은 지지 기준선 바로 아래나 위에 있어, 언급이 한 번만 늘거나 줄어도 지지가 갈립니다. 그런 칸을 실제로 한 번 바꿔 전 지표를 다시 계산하면, 브랜드 1,440개 중 <strong>319개(22%)는 판정 문구까지 뒤집힙니다</strong>(뒤집는 칸 482칸). 경계 칸을 가진 브랜드 자체는 746개로 전체의 절반이 넘습니다.</p>
+      <p class="hint" style="margin-top:12px">그래서 영수증은 판정 한 줄만 찍지 않고 AI별 원본 mentions/trials와 Wilson 구간, 증거 등급을 함께 찍습니다. 판정이 경계 근처 브랜드에서는 문구보다 "몇 회 중 몇 회 언급됐나"를 먼저 읽고, 한 번의 언급으로 갈리는 지지라면 다음 측정에서 다시 확인하세요. 이 검사는 다른 칸을 고정하고 한 칸만 ±1회 바꾼 반사실입니다.</p>
     </div>
   </section>
 

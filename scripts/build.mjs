@@ -835,6 +835,26 @@ const silenceByModel = MODELS.map((model, i) => ({
 const silenceMost = [...silenceByModel].sort((a, b) => b.silent - a.silent)[0];
 const silenceLeast = [...silenceByModel].sort((a, b) => a.silent - b.silent)[0];
 const silenceCells = silenceByModel.reduce((a, x) => a + x.silent, 0);
+
+// 판정 경계 불안정: 지지 기준(언급률 10%) 바로 아래/위에 있는 칸은 언급
+// 한 번 차이로 지지가 갈린다. 그런 칸을 실제로 ±1회 바꿔 지표를 다시
+// 계산해, 판정 문구까지 뒤집히는 브랜드가 몇 개인지 센다. 판정을 단정으로
+// 읽지 말고 경계 근처에서는 원본 mentions/trials를 같이 봐야 한다는 근거.
+let borderCells = 0, borderFlipCells = 0;
+const borderBrands = new Set(), borderFlipBrands = new Set();
+for (const x of ALL) {
+  x.row.cells.forEach((c, i) => {
+    const th = Math.ceil(0.10 * c.trials - 1e-9);
+    const d = c.mentions === th - 1 ? 1 : c.mentions === th ? -1 : 0;
+    if (!d) return;
+    borderCells++; borderBrands.add(x);
+    const cloned = { ...x.row, cells: x.row.cells.map((y, j) =>
+      j === i ? { ...y, mentions: y.mentions + d } : y) };
+    if (verdict(metrics(cloned))[0] !== verdict(x.m)[0]) {
+      borderFlipCells++; borderFlipBrands.add(x);
+    }
+  });
+}
 const silenceExamples = consZero.filter(x => x.m.support >= 5)
   .sort((a, b) => b.trimConsensus - a.trimConsensus || b.m.mean - a.m.mean).slice(0, 3);
 const trialBands = [[0, 16], [17, 32], [33, Infinity]].map(([lo, hi]) => {
@@ -1108,7 +1128,7 @@ const CHAPTERS = [
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#families', '독립 목소리']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
-    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI']] },
+    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
@@ -1625,6 +1645,15 @@ ${chapterDivider('chapter-rank')}
         ${silenceByModel.map(x => `<tr><th>${esc(x.model.name)}</th><td>${x.silent}개</td><td>${x.silentSup4}개</td><td>${x.soleSilent}개</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">침묵이 잦은 AI가 외면했다는 사실은, 침묵이 드문 AI가 외면했다는 사실보다 약한 신호입니다. 영수증에서 합의도 0을 보면 어느 AI가 침묵했는지, 그 AI가 원래 말을 아끼는 AI인지 함께 보세요. 절사 합의도는 이 침묵 한 칸의 영향을 걷어낸 값입니다.</p>
+    </div>
+  </section>
+
+
+  <section id="borderline" aria-label="판정 경계 불안정">
+    <div class="sec-head">
+      <h2>언급 한 번 차이로 판정이 뒤집히는 브랜드가 ${borderFlipBrands.size}개입니다</h2>
+      <p>지지 AI는 언급률 10% 이상인 AI 수로 셉니다. 그런데 브랜드×AI ${(ALL.length * MODELS.length).toLocaleString('ko-KR')}칸 중 <strong>${borderCells.toLocaleString('ko-KR')}칸(${Math.round(borderCells / (ALL.length * MODELS.length) * 100)}%)</strong>은 지지 기준선 바로 아래나 위에 있어, 언급이 한 번만 늘거나 줄어도 지지가 갈립니다. 그런 칸을 실제로 한 번 바꿔 전 지표를 다시 계산하면, 브랜드 ${ALL.length.toLocaleString('ko-KR')}개 중 <strong>${borderFlipBrands.size}개(${Math.round(borderFlipBrands.size / ALL.length * 100)}%)는 판정 문구까지 뒤집힙니다</strong>(뒤집는 칸 ${borderFlipCells}칸). 경계 칸을 가진 브랜드 자체는 ${borderBrands.size}개로 전체의 절반이 넘습니다.</p>
+      <p class="hint" style="margin-top:12px">그래서 영수증은 판정 한 줄만 찍지 않고 AI별 원본 mentions/trials와 Wilson 구간, 증거 등급을 함께 찍습니다. 판정이 경계 근처 브랜드에서는 문구보다 "몇 회 중 몇 회 언급됐나"를 먼저 읽고, 한 번의 언급으로 갈리는 지지라면 다음 측정에서 다시 확인하세요. 이 검사는 다른 칸을 고정하고 한 칸만 ±1회 바꾼 반사실입니다.</p>
     </div>
   </section>
 

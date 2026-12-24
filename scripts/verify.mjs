@@ -426,6 +426,23 @@ const boundaryRowsV = [
   `<tr><th>지난주에도 순위권 안</th><td>${incumbentsV.length}개</td><td>${avgOf(incumbentsV.map(x => x.row.rank)).toFixed(1)}위</td><td>${avgOf(incumbentsV.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(incumbentsV.map(x => x.m.support)).toFixed(2)}/6</td></tr>`,
 ];
 
+// 판정 경계 불안정: 지지 기준선 ±1회 칸을 바꿔 독립 재계산으로 판정 뒤집힘을 센다.
+let borderCellsV = 0, borderFlipCellsV = 0;
+const borderBrandsV = new Set(), borderFlipBrandsV = new Set();
+for (const x of ALL) {
+  x.row.cells.forEach((c, i) => {
+    const th = Math.ceil(0.10 * c.trials - 1e-9);
+    const d = c.mentions === th - 1 ? 1 : c.mentions === th ? -1 : 0;
+    if (!d) return;
+    borderCellsV++; borderBrandsV.add(x);
+    const cloned = { ...x.row, cells: x.row.cells.map((y, j) =>
+      j === i ? { ...y, mentions: y.mentions + d } : y) };
+    if (recompute(cloned).verdict !== x.m.verdict) {
+      borderFlipCellsV++; borderFlipBrandsV.add(x);
+    }
+  });
+}
+
 // 동시언급 허브: partners 목록 진입 차수를 원시 graph 데이터에서 재계산한다.
 const hubCountV = new Map();
 for (const x of ALL) for (const pp of x.row.partners || [])
@@ -517,6 +534,9 @@ for (const [label, needle] of [
   ...silenceRowsV.map((row, i) => [`침묵 표 ${MODELS[i].name} 행`, row]),
   ['TOP20 진입자 수', `순위권 밖에서 들어온 브랜드는 <strong>${entrantsV.length}개(${Math.round(entrantsV.length / ALL.length * 100)}%)</strong>`],
   ...boundaryRowsV.map((row, i) => [`TOP20 경계 표 ${i + 1}행`, row]),
+  ['판정 뒤집힘 브랜드', `언급 한 번 차이로 판정이 뒤집히는 브랜드가 ${borderFlipBrandsV.size}개입니다`],
+  ['판정 경계 칸·브랜드', `<strong>${borderCellsV.toLocaleString()}칸(${Math.round(borderCellsV / (ALL.length * N) * 100)}%)</strong>`],
+  ['판정 경계 브랜드 수', `경계 칸을 가진 브랜드 자체는 ${borderBrandsV.size}개`],
   ['허브 1위 지목', `남들의 답변에 가장 자주 끼어드는 이름, ${escHtml(hubTopV[0].row.name)} ${hubTopV[0].hubIndegree}회 지목`],
   ['허브 지목 0 브랜드', `누구의 목록에도 없는 브랜드가 <strong>${hubZeroV}개(${Math.round(hubZeroV / ALL.length * 100)}%)</strong>`],
   ...hubRowsV.map((row, i) => [`허브 표 ${i + 1}행`, row]),
