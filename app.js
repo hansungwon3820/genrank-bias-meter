@@ -719,6 +719,31 @@ function altTradeoff(item, alt, stronger) {
   return '합의와 언급량 모두 이 브랜드보다 앞섭니다.';
 }
 
+// 영수증 2축 요약: "얼마나 자주 언급되나"와 "얼마나 고르게 미나"는 다른 질문이다.
+// 합의도만 높고 언급이 드문 브랜드(지지 0/6인데 합의도 93 같은 경우)를
+// 강한 추천으로 오독하지 않게, 두 축과 가장 큰 위험 이유 하나를 맨 위에 찍는다.
+function twoAxisHTML(item, guide) {
+  const m = item.m;
+  const meanPctile = Math.round(100 * ALL.filter(x => x.m.mean <= m.mean).length / ALL.length);
+  const mentionLevel = meanPctile >= 75 ? '자주 언급' : meanPctile >= 40 ? '보통 언급' : '드물게 언급';
+  const agreeLevel = (m.consensus >= 70 && m.support >= 5) ? '고르게 합의'
+    : m.support >= 4 ? '대체로 고름' : '쏠려 있음';
+  const quadrant = mentionLevel === '자주 언급' && agreeLevel !== '쏠려 있음'
+    ? '자주 나오고 고르게 밉니다. AI 합의 쪽에서는 강한 추천입니다.'
+    : mentionLevel === '자주 언급'
+    ? '자주 나오지만 특정 AI에 쏠려 있습니다. 어느 AI가 미는지부터 보세요.'
+    : agreeLevel !== '쏠려 있음'
+    ? '고르게 미는 것처럼 보여도 언급 자체가 드뭅니다. 합의도 숫자만 보고 강한 추천으로 읽지 마세요.'
+    : '언급도 드물고 쏠려도 있습니다. 한 AI 답변만으로 정하기 약한 추천입니다.';
+  const risk = guide.signals.find(s => s.state === 'fail') || guide.signals.find(s => s.state === 'warn');
+  return `<div class="two-axis" aria-label="두 축 요약">
+    <div class="axis"><span class="axis-lab">언급 수준</span><strong>${mentionLevel}</strong><span>평균 언급률 ${pct(m.mean)} · 전체 상위 ${100 - meanPctile}%</span></div>
+    <div class="axis"><span class="axis-lab">합의 수준</span><strong>${agreeLevel}</strong><span>합의도 ${m.consensus} · 지지 ${m.support}/6</span></div>
+    <div class="axis"><span class="axis-lab">가장 큰 위험</span><strong>${risk ? esc(risk.label) : '뚜렷한 위험 없음'}</strong><span>${risk ? esc(risk.detail) : '신호 여섯 개 모두 통과했습니다'}</span></div>
+    <p class="axis-note">${quadrant}</p>
+  </div>`;
+}
+
 function receiptHTML(item, seenIdx = -1) {
   const m = item.m, [vText, vCls] = verdict(m), w = DATA.window;
   const altInfo = alternativesFor(item), alts = altInfo.alts;
@@ -729,6 +754,7 @@ function receiptHTML(item, seenIdx = -1) {
     <div class="cat">${esc(item.cat.rootName)} · <a href="c/${esc(item.cat.key)}/">${esc(item.cat.name)}</a> ${item.row.rank}위 ·
       <a href="${esc(item.cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a></div>
     <p class="receipt-verdict"><span class="badge ${vCls}">${vText}</span> ${esc(verdictSentence(item))}</p>
+    ${twoAxisHTML(item, guide)}
     ${decisionGuideHTML(item, altInfo, guide)}
     ${rankMoveHTML(item)}
     ${barsHTML(m, m.topShare >= 0.5 ? 'solo' : 'consensus')}
