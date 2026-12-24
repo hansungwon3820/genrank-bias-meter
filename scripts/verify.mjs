@@ -168,6 +168,12 @@ for (const item of ALL) {
   eq(`${id} 합의 보정 순위`, attr('adj-rank'), item.adjRank);
   eq(`${id} 총 언급`, attr('total-mentions'), item.m.totalM);
   eq(`${id} 총 시행`, attr('total-trials'), item.m.trials);
+  const catItems = ALL.filter(y => y.cat.key === item.cat.key);
+  const pickersV = MODELS.filter((model, i) => {
+    const best = Math.max(...catItems.map(y => y.m.rates[i]));
+    return catItems.filter(y => y.m.rates[i] === best).sort((a, b) => a.row.rank - b.row.rank)[0] === item;
+  }).length;
+  eq(`${id} 1위 픽 AI 수`, attr('pickers'), pickersV);
   const cellRows = [...html.matchAll(/<tr data-model="([^"]*)" data-mentions="(\d+)" data-trials="(\d+)">/g)];
   eq(`${id} AI 행 수`, cellRows.length, N);
   cellRows.forEach((f, i) => {

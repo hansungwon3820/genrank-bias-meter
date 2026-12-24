@@ -1964,6 +1964,12 @@ for (const x of ALL) {
   const neighbors = items.filter(y => y !== x && Math.abs(y.row.rank - row.rank) <= 2)
     .sort((a, b) => a.row.rank - b.row.rank);
   const sameName = ALL.filter(y => y !== x && y.row.name === row.name);
+  // 이 브랜드를 카테고리 1위 픽으로 미는 AI: AI별 언급률 최대 브랜드가
+  // 이 브랜드인 AI 목록(동률이면 공식 순위 앞선 쪽, 루트 1위 픽 분석과 동일 기준).
+  const pickers = MODELS.filter((model, i) => {
+    const best = Math.max(...items.map(y => y.m.rates[i]));
+    return items.filter(y => y.m.rates[i] === best).sort((a, b) => a.row.rank - b.row.rank)[0] === x;
+  });
   const prevText = row.prevRank == null ? '지난주 순위권 밖(신규 진입)' : `지난주 ${row.prevRank}위 → 이번 주 ${row.rank}위`;
   let bdesc = `${row.name} AI 추천 합의도 ${m.consensus} · ${vText}. ${cat.name} 공식 ${row.rank}위, 지지 AI ${m.support}/6, 편향도 ${m.bias}, 가장 많이 민 AI는 ${MODELS[m.topIdx].name}(비중 ${pct(m.topShare)}). GenRank.com 실측 ${m.totalM}/${m.trials}회.`;
   if (bdesc.length > 170) bdesc = `${row.name} AI 추천 합의도 ${m.consensus} · ${vText}. ${cat.name} ${row.rank}위, 지지 AI ${m.support}/6, 편향도 ${m.bias}. 출처 GenRank.com`;
@@ -2018,7 +2024,7 @@ ${socialMeta(`${row.name} AI 추천 합의도 ${m.consensus} | AI 추천 편향 
 </div></header>
 <main class="wrap" id="brand-main">
 <section aria-label="${esc(row.name)} 판정 근거">
-<article class="receipt brand-landing" data-brand="${esc(row.name)}" data-cat="${esc(cat.key)}" data-rank="${row.rank}" data-consensus="${m.consensus}" data-bias="${m.bias}" data-support="${m.support}" data-robust="${m.robustScore}" data-fragility="${m.fragility}" data-effective="${m.effectiveAIs.toFixed(1)}" data-family-support="${m.familySupport}" data-family-consensus="${m.familyConsensus}" data-adj-rank="${x.adjRank}" data-total-mentions="${m.totalM}" data-total-trials="${m.trials}">
+<article class="receipt brand-landing" data-brand="${esc(row.name)}" data-cat="${esc(cat.key)}" data-rank="${row.rank}" data-consensus="${m.consensus}" data-bias="${m.bias}" data-support="${m.support}" data-robust="${m.robustScore}" data-fragility="${m.fragility}" data-effective="${m.effectiveAIs.toFixed(1)}" data-family-support="${m.familySupport}" data-family-consensus="${m.familyConsensus}" data-adj-rank="${x.adjRank}" data-total-mentions="${m.totalM}" data-total-trials="${m.trials}" data-pickers="${pickers.length}">
 <h2>판정 근거 — 원본 mentions/trials</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="AI별 언급 표 (좌우 스크롤 가능)"><table class="corr">
 <tr><th>AI</th><th>제공자</th><th>mentions/trials</th><th>언급률</th><th>지지(10% 이상)</th></tr>
@@ -2027,6 +2033,7 @@ ${aiRows}
 <ul class="brand-facts">
 <li>평균 언급률 ${pct(m.mean)} · 통합 언급률 ${pct(m.pooledRate)}(Wilson 95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)}) · 답변 ${row.answers}회에 등장</li>
 <li>버팀 점수 ${m.robustScore} · 무너짐 지수 ${m.fragility}(${esc(MODELS[m.topIdx].name)}를 빼면 평균 언급률 ${pct(m.mean)} → ${pct(m.restMean)}, 지지 ${m.restSupport}/5)</li>
+<li>1위 픽: ${pickers.length ? `여섯 AI 중 ${pickers.length}곳(${pickers.map(mm => esc(mm.name)).join(', ')})이 이 카테고리에서 이 브랜드를 언급률 1위로 밉니다` : '이 카테고리에서 이 브랜드를 언급률 1위로 미는 AI는 없습니다'}</li>
 <li>독립 목소리: 가족 합의도 ${m.familyConsensus} · 가족 지지 ${m.familySupport}/4 · 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳 (여섯 화면, 네 가족)</li>
 ${partnerLinks.length ? `<li>같이 언급되는 브랜드: ${partnerLinks.join(' · ')}</li>` : ''}
 </ul>
