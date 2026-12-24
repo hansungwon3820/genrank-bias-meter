@@ -92,6 +92,15 @@ def _quintile(q):
     return sum(abs(x[3]) for x in g)/len(g)
 robust_q1, robust_q5 = _quintile(0), _quintile(4)
 
+
+# 설계 층화 (라운드143): 질문 적은/많은 카테고리의 평균 지지 AI
+def _strata_support(lo, hi):
+    items = [x for x in ALL if lo <= x[0]['questions'] <= hi]
+    cats = sum(1 for c in DATA['categories'] if lo <= c['questions'] <= hi)
+    return cats, sum(x[2]['sup'] for x in items)/len(items)
+strata_few_cats, strata_few_sup = _strata_support(0, 8)
+strata_many_cats, strata_many_sup = _strata_support(24, 10**9)
+
 # ---------- 그리기 공통 ----------
 def base(idx, total, accent, caption, dark=False):
     img = Image.new('RGB', (W, H), INK if dark else PAPER)
@@ -205,6 +214,7 @@ SCENES = [
     ('tie', 6.0, '이웃 순위 93%는 통계적 동률'),
     ('explorer', 6.5, '전체 1,440개 탐색기 · 계산 과정 그대로 재현'),
     ('robust', 6.5, f'버팀 점수 검증 — 하위 {robust_q1:.2f}계단 대 상위 {robust_q5:.2f}계단'),
+    ('design', 6.5, '설계 층화 — 카테고리는 두 종류, 결론은 두 층 모두 유지'),
     ('cta', 5.5, 'AI 추천 편향 계기판 — 지금 검사해 보세요'),
 ]
 TOTAL = len(SCENES)
@@ -299,6 +309,17 @@ def render(i):
                       f'상위 20%: 평균 {robust_q5:.2f}계단 변동'],
                      SCENES[i][2], GREEN,
                      stat=(f'{robust_q1/max(robust_q5,.01):.1f}배', '하위 대 상위 흔들림', GREEN))
+
+    if kind == 'design':
+        return slide(i, TOTAL,
+                     [('카테고리는 두 종류입니다', INK), ('설계 차이를 분리합니다', GREEN)],
+                     [f'질문 8개 이하 {strata_few_cats}곳은 평균 지지 AI {strata_few_sup:.2f}곳,',
+                      f'질문 24개 이상 {strata_many_cats}곳은 {strata_many_sup:.2f}곳입니다.',
+                      '전체 평균만 보면 설계 차이가 브랜드 차이로 보입니다.',
+                      '흔들림 결론은 두 층 모두에서 유지되는지',
+                      '따로 검증했습니다.'],
+                     SCENES[i][2], GREEN,
+                     stat=(f'{strata_few_sup:.2f} 대 {strata_many_sup:.2f}', '층별 평균 지지 AI', GREEN))
     raise ValueError(i)
 
 # ---------- 렌더 + ffmpeg ----------
