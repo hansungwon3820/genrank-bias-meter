@@ -1880,6 +1880,36 @@ const answersAudit = (() => {
     p90Ratio: ratios[Math.floor(ratios.length * 0.9)] };
 })();
 
+
+// 중복 질문: 같은 질문 문장이 두 카테고리에 들어가면 두 순위표는 독립이 아니다.
+// 공개 질문 텍스트에서 중복을 찾고, 그 카테고리 쌍의 상위 20개 겹침을
+// 전체 카테고리 쌍 평균과 비교한다.
+const dupQuestionPairs = (() => {
+  const byQ = new Map();
+  for (const cat of DATA.categories) for (const q of cat.questionTexts || []) {
+    if (!byQ.has(q)) byQ.set(q, []);
+    byQ.get(q).push(cat);
+  }
+  const dupQs = [...byQ.entries()].filter(([, v]) => v.length > 1);
+  const pairMap = new Map();
+  for (const [q, cats] of dupQs) for (let i = 0; i < cats.length; i++) for (let j = i + 1; j < cats.length; j++) {
+    const key = cats[i].key + '|' + cats[j].key;
+    if (!pairMap.has(key)) pairMap.set(key, { a: cats[i], b: cats[j], qs: [] });
+    pairMap.get(key).qs.push(q);
+  }
+  const pairs = [...pairMap.values()].map(p => {
+    const slugsA = new Set(p.a.rows.map(r => r.slug));
+    return { ...p, overlap: p.b.rows.filter(r => slugsA.has(r.slug)).length };
+  }).sort((x, y) => y.overlap - x.overlap);
+  let pairTotal = 0, pairCount = 0;
+  DATA.categories.forEach((a, i) => DATA.categories.forEach((b2, j) => {
+    if (j <= i) return;
+    const slugsA = new Set(a.rows.map(r => r.slug));
+    pairTotal += b2.rows.filter(r => slugsA.has(r.slug)).length; pairCount++;
+  }));
+  return { dupQs, pairs, avgOverlap: pairCount ? pairTotal / pairCount : 0, pairCount };
+})();
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1898,7 +1928,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#spearman', '순위-지표 상관'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#top1-gap', '1위 점수 간격과 수성'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#jackknife', '합의도 잭나이프'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#pool-per-question', '질문당 브랜드 풀'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#pool-per-question', '질문당 브랜드 풀'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#dup-questions', '중복 질문'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#design-audit', '측정 설계 감사'], ['#answers-audit', 'answers 필드 감사'], ['#sensitivity', '기준 민감도 검증'], ['#metric-redundancy', '지표 중복 감사'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -2875,6 +2905,19 @@ ${chapterDivider('chapter-context')}
     </div>
     <p>중복 개체의 행은 평균 순위 ${(dupRows.reduce((a, x) => a + x.row.rank, 0) / dupRows.length).toFixed(1)}위로, 한 번만 등장하는 개체(${(singleRows.reduce((a, x) => a + x.row.rank, 0) / singleRows.length).toFixed(1)}위)보다 상위에 몰립니다. 카테고리 쌍 중 겹침이 가장 큰 곳은 ${esc(maxOverlap.a.name)}와 ${esc(maxOverlap.b.name)}로 상위 20개 중 ${maxOverlap.n}개가 같습니다. 전체를 한눈에 볼 때는 1,440행이 아니라 중복을 뺀 ${uniqueEntities.toLocaleString('ko-KR')}개로 세는 게 맞습니다.</p>
   </section>
+
+  <section id="dup-questions" aria-label="카테고리 간 중복 질문">
+    <div class="sec-head">
+      <h2>같은 질문이 두 카테고리에 들어간 경우가 ${dupQuestionPairs.dupQs.length}개 — 순위표는 완전히 독립이 아닙니다</h2>
+      <p>공개된 측정 질문 문장을 대조하면, 두 카테고리에 똑같이 들어간 질문이 <strong>${dupQuestionPairs.dupQs.length}개</strong>이고 이를 공유하는 카테고리 쌍은 ${dupQuestionPairs.pairs.length}쌍입니다. 가장 겹치는 쌍은 <a href="c/${esc(dupQuestionPairs.pairs[0].a.key)}/">${esc(dupQuestionPairs.pairs[0].a.name)}</a>와 <a href="c/${esc(dupQuestionPairs.pairs[0].b.key)}/">${esc(dupQuestionPairs.pairs[0].b.name)}</a>로 상위 20개 중 <strong>${dupQuestionPairs.pairs[0].overlap}개</strong>가 같은 브랜드입니다. 전체 카테고리 쌍 ${dupQuestionPairs.pairCount.toLocaleString('ko-KR')}쌍의 평균 겹침은 ${dupQuestionPairs.avgOverlap.toFixed(2)}개라, 질문을 공유하는 쌍의 겹침이 유독 큽니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="중복 질문 카테고리 쌍 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>질문을 공유하는 카테고리 쌍</th><th>공유 질문</th><th>상위 20개 겹침</th></tr>
+      ${dupQuestionPairs.pairs.map(p => `<tr><th>${esc(p.a.name)} × ${esc(p.b.name)}</th><td>${p.qs.length}개</td><td>${p.overlap}개</td></tr>`).join('\n')}
+    </table></div>
+    <p class="hint" style="margin-top:12px">읽는 법: 같은 브랜드가 두 카테고리에서 모두 상위권이면 독립적인 두 번의 확인이 아니라 같은 질문에 대한 답이 두 번 세어진 것일 수 있습니다. 공개 질문은 전체 질문의 일부라 실제 중복은 이보다 많을 수 있고, 겹침은 slug 기준입니다.</p>
+  </section>
+
   <section id="fields" aria-label="분야별 합의 지도">
     <div class="sec-head">
       <h2>어느 분야에서 AI들이 가장 갈리나</h2>

@@ -1587,6 +1587,30 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3v) 화면값 대조: 중복 질문 카테고리 쌍 (라운드147) ─────────────────
+{
+  const byQ = new Map();
+  for (const cat of DATA.categories) for (const q of cat.questionTexts || []) {
+    if (!byQ.has(q)) byQ.set(q, []);
+    byQ.get(q).push(cat);
+  }
+  const pairMap = new Map();
+  for (const cats of byQ.values()) if (cats.length > 1)
+    for (let i = 0; i < cats.length; i++) for (let j = i + 1; j < cats.length; j++) {
+      const key = cats[i].key + '|' + cats[j].key;
+      if (!pairMap.has(key)) pairMap.set(key, { a: cats[i], b: cats[j], n: 0 });
+      pairMap.get(key).n++;
+    }
+  for (const p of pairMap.values()) {
+    const slugsA = new Set(p.a.rows.map(r => r.slug));
+    const overlap = p.b.rows.filter(r => slugsA.has(r.slug)).length;
+    const row = `<tr><th scope="row">${p.a.name} × ${p.b.name}</th><td>${p.n}개</td><td>${overlap}개</td></tr>`;
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`중복 질문 쌍 행이 재계산과 다름: ${p.a.name}×${p.b.name}`);
+  }
+}
+
 // ── 3q) 접근성·성능 예산: 강제 색상 규칙 + 파일 용량 상한 (라운드141) ──
 {
   const css = readFileSync(join(root, 'style.css'), 'utf8');
