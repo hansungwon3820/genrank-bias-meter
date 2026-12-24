@@ -603,6 +603,32 @@ const kingByTop1 = [...kingmaker].sort((a, b) => b.top1Changed - a.top1Changed)[
 const kingBySolo = [...kingmaker].sort((a, b) => b.soloPush - a.soloPush)[0];
 const kingBySole = [...kingmaker].sort((a, b) => b.soleSupport - a.soleSupport)[0];
 
+// AI별 1위 픽: 카테고리마다 각 AI가 언급률로 가장 세게 미는 브랜드(그 AI의
+// 1위 픽)가 여섯 AI 사이에서 얼마나 갈리는지 잰다. 합의도가 브랜드 단위
+// 고름이라면, 이건 "1위를 물으면 같은 답이 나오는가"라는 카테고리 단위 질문.
+// 언급률 동률이면 공식 순위가 앞선 브랜드를 픽으로 세고, 동률 픽 수도 센다.
+const topPickCats = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const picks = MODELS.map((model, i) => {
+    const best = Math.max(...items.map(x => x.m.rates[i]));
+    const tied = items.filter(x => x.m.rates[i] === best);
+    return { model, i, pick: tied.sort((a, b) => a.row.rank - b.row.rank)[0], tied: tied.length };
+  });
+  return { cat, picks, distinct: new Set(picks.map(p2 => p2.pick.row.name)).size };
+});
+const pickUnanimous = topPickCats.filter(c => c.distinct === 1).length;
+const pickDistinctAvg = avg(topPickCats.map(c => c.distinct));
+const pickDistinctDist = [1,2,3,4,5,6].map(k => topPickCats.filter(c => c.distinct === k).length);
+const pickByModel = MODELS.map((model, i) => ({
+  model,
+  agreeOfficial: topPickCats.filter(c => c.picks[i].pick.row.rank === 1).length,
+  tiedPicks: topPickCats.filter(c => c.picks[i].tied > 1).length,
+  avgPickConsensus: avg(topPickCats.map(c => c.picks[i].pick.m.consensus)),
+}));
+const pickBest = [...pickByModel].sort((a, b) => b.agreeOfficial - a.agreeOfficial)[0];
+const pickWorst = [...pickByModel].sort((a, b) => a.agreeOfficial - b.agreeOfficial)[0];
+const pickSplitExample = [...topPickCats].sort((a, b) => b.distinct - a.distinct)[0];
+
 // 카테고리 밀도: 모든 카테고리가 TOP20을 보여주지만 전체 브랜드 풀은
 // 극단적으로 다르다. 좁은 카테고리의 20위는 전체의 대부분이고, 넓은
 // 카테고리의 20위는 빙산의 일각이라 같은 순위를 같은 무게로 읽으면 안 된다.
@@ -982,7 +1008,7 @@ const CHAPTERS = [
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
-    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#families', '독립 목소리']] },
+    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#families', '독립 목소리']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정']] },
@@ -996,7 +1022,7 @@ const CHAPTERS = [
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
 const tocHTML = `<details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 33개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 34개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
 ${CHAPTERS.map(c => `    <div class="toc-chapter"><a class="toc-chapter-title" href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>
@@ -1356,6 +1382,18 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
         ${kingmaker.map(k=>`<tr><th>${esc(k.model.name)}</th><td>${k.soloPush}개</td><td>${k.soleSupport}개</td><td>${k.excess.toFixed(2)}%p</td><td>${k.top1Changed}곳</td><td>${k.top5Out}개</td><td>${k.avgShift.toFixed(2)}계단</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">재정렬은 공식 점수가 아니라 평균 언급률 기준 반사실입니다. 추천을 본 AI의 독주 강도가 높으면 그 추천이 그 AI 특유의 취향일 가능성을, 킹메이커 영향이 크면 그 AI를 빼는 것만으로 순위판이 달라진다는 점을 같이 보세요. 영수증의 AI 제외 시뮬레이터로 브랜드별로도 확인할 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section id="top-picks" aria-label="AI별 1위 픽 불일치">
+    <div class="sec-head">
+      <h2>여섯 AI에게 1위를 물으면, 같은 답은 ${pickUnanimous}곳뿐입니다</h2>
+      <p>합의도가 브랜드 하나를 여섯 AI가 고르게 미는지 잰다면, 이번에는 카테고리마다 각 AI가 언급률로 가장 세게 미는 브랜드(그 AI의 <strong>1위 픽</strong>)를 뽑아 서로 비교했습니다. 여섯 AI의 1위 픽이 전부 같은 카테고리는 ${DATA.categories.length}개 중 <strong>${pickUnanimous}개(${Math.round(pickUnanimous / DATA.categories.length * 100)}%)</strong>뿐이고, 카테고리마다 서로 다른 1위 픽이 평균 ${pickDistinctAvg.toFixed(2)}개 나옵니다(1개 ${pickDistinctDist[0]}곳 · 2개 ${pickDistinctDist[1]}곳 · 3개 ${pickDistinctDist[2]}곳 · 4개 이상 ${pickDistinctDist[3] + pickDistinctDist[4] + pickDistinctDist[5]}곳). 가장 갈린 곳은 <a href="c/${esc(pickSplitExample.cat.key)}/">${esc(pickSplitExample.cat.name)}</a>으로, 여섯 AI가 ${pickSplitExample.distinct}개의 서로 다른 1위를 밀었습니다(${pickSplitExample.picks.map(p2 => `${esc(p2.model.name)} → ${esc(p2.pick.row.name)}`).join(' · ')}).</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>AI</th><th>1위 픽이 공식 1위와 일치</th><th>픽 브랜드 평균 합의도</th><th>언급률 동률 픽</th></tr>
+        ${pickByModel.map(p2 => `<tr><th>${esc(p2.model.name)}</th><td>${p2.agreeOfficial}/${DATA.categories.length}곳</td><td>${p2.avgPickConsensus.toFixed(1)}</td><td>${p2.tiedPicks}곳</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">공식 1위와 가장 자주 같은 답을 내는 AI는 ${esc(pickBest.model.name)}(${pickBest.agreeOfficial}/${DATA.categories.length}곳), 가장 다른 답을 내는 AI는 ${esc(pickWorst.model.name)}(${pickWorst.agreeOfficial}/${DATA.categories.length}곳)입니다. 언급률이 동률이면 공식 순위가 앞선 브랜드를 픽으로 셌고, 동률 픽이 있던 카테고리 수도 표에 함께 적었습니다. "AI가 1위로 추천했다"는 말은 어느 AI에게 물었는지를 빼면 성립하지 않습니다.</p>
     </div>
   </section>
 

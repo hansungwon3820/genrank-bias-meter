@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 33개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 34개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -194,7 +194,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-shake"><span class="chapter-no">02</span>흔들림 검증</a>
       <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
-      <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#families">독립 목소리</a></li></ul></div>
+      <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#families">독립 목소리</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
       <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#silence">합의도 0의 함정</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
@@ -654,6 +654,23 @@
 <tr><th>Naver AI Tab</th><td>0개</td><td>2개</td><td>1.12%p</td><td>13곳</td><td>25개</td><td>1.00계단</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">재정렬은 공식 점수가 아니라 평균 언급률 기준 반사실입니다. 추천을 본 AI의 독주 강도가 높으면 그 추천이 그 AI 특유의 취향일 가능성을, 킹메이커 영향이 크면 그 AI를 빼는 것만으로 순위판이 달라진다는 점을 같이 보세요. 영수증의 AI 제외 시뮬레이터로 브랜드별로도 확인할 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section id="top-picks" aria-label="AI별 1위 픽 불일치">
+    <div class="sec-head">
+      <h2>여섯 AI에게 1위를 물으면, 같은 답은 12곳뿐입니다</h2>
+      <p>합의도가 브랜드 하나를 여섯 AI가 고르게 미는지 잰다면, 이번에는 카테고리마다 각 AI가 언급률로 가장 세게 미는 브랜드(그 AI의 <strong>1위 픽</strong>)를 뽑아 서로 비교했습니다. 여섯 AI의 1위 픽이 전부 같은 카테고리는 72개 중 <strong>12개(17%)</strong>뿐이고, 카테고리마다 서로 다른 1위 픽이 평균 2.88개 나옵니다(1개 12곳 · 2개 19곳 · 3개 18곳 · 4개 이상 23곳). 가장 갈린 곳은 <a href="c/products-baby/">베이비 및 키즈</a>으로, 여섯 AI가 6개의 서로 다른 1위를 밀었습니다(GPT-6 Luna → 탑텐키즈 · Naver AI Briefing → 하기스 · Claude Haiku 5.5 → 할리갈리 · Gemini 3.5 Flash-Lite → 다빈치 코드 · Google AI Overviews → 모이몰른 · Naver AI Tab → 노스페이스 키즈 (The North Face Kids)).</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>AI</th><th>1위 픽이 공식 1위와 일치</th><th>픽 브랜드 평균 합의도</th><th>언급률 동률 픽</th></tr>
+        <tr><th>GPT-6 Luna</th><td>55/72곳</td><td>60.0</td><td>22곳</td></tr>
+<tr><th>Naver AI Briefing</th><td>32/72곳</td><td>52.0</td><td>17곳</td></tr>
+<tr><th>Claude Haiku 5.5</th><td>45/72곳</td><td>57.1</td><td>21곳</td></tr>
+<tr><th>Gemini 3.5 Flash-Lite</th><td>32/72곳</td><td>52.9</td><td>17곳</td></tr>
+<tr><th>Google AI Overviews</th><td>46/72곳</td><td>57.2</td><td>19곳</td></tr>
+<tr><th>Naver AI Tab</th><td>44/72곳</td><td>67.0</td><td>23곳</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">공식 1위와 가장 자주 같은 답을 내는 AI는 GPT-6 Luna(55/72곳), 가장 다른 답을 내는 AI는 Naver AI Briefing(32/72곳)입니다. 언급률이 동률이면 공식 순위가 앞선 브랜드를 픽으로 셌고, 동률 픽이 있던 카테고리 수도 표에 함께 적었습니다. "AI가 1위로 추천했다"는 말은 어느 AI에게 물었는지를 빼면 성립하지 않습니다.</p>
     </div>
   </section>
 

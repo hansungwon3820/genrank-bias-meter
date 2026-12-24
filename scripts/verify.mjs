@@ -390,6 +390,19 @@ for (const cat of DATA.categories) {
     scoreGapsV.push(items[i].row.score ? (items[i].row.score - items[i + 1].row.score) / items[i].row.score : 0);
 }
 
+// AI별 1위 픽: 카테고리마다 AI별 언급률 최대 브랜드를 독립 재계산한다.
+const pickCatsV = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const picks = MODELS.map((model, i) => {
+    const best = Math.max(...items.map(x => x.m.rates[i]));
+    const tied = items.filter(x => x.m.rates[i] === best).sort((a, b) => a.row.rank - b.row.rank);
+    return { pick: tied[0], tied: tied.length };
+  });
+  return { picks, distinct: new Set(picks.map(p2 => p2.pick.row.name)).size };
+});
+const pickUnanimousV = pickCatsV.filter(c => c.distinct === 1).length;
+const pickRowsV = MODELS.map((model, i) => `<tr><th>${model.name}</th><td>${pickCatsV.filter(c => c.picks[i].pick.row.rank === 1).length}/${DATA.categories.length}곳</td><td>${avgOf(pickCatsV.map(c => c.picks[i].pick.m.consensus)).toFixed(1)}</td><td>${pickCatsV.filter(c => c.picks[i].tied > 1).length}곳</td></tr>`);
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -421,6 +434,9 @@ for (const [label, needle] of [
   ['언급 집중도 중앙값·극단', `공식 순위 1~5위가 차지하는 총 언급 비중의 중앙값은 ${pct(concMedianV)}인데, 가장 몰린 <a href="c/${concCatsV[0].cat.key}/">${escHtml(concCatsV[0].cat.name)}</a>은 ${pct(concCatsV[0].top5)}, 가장 퍼진 <a href="c/${concCatsV.at(-1).cat.key}/">${escHtml(concCatsV.at(-1).cat.name)}</a>은 ${pct(concCatsV.at(-1).top5)}입니다`],
   ['언급 집중도·합의도 상관', `평균 합의도가 높은 것은 아니었습니다(상관 ${concCorrV.toFixed(2)})`],
   ['API 수집 호출 총수', `전체 수집 한 번은 API 호출 ${2 + DATA.categories.length * 6}건입니다(모델·카테고리 각 1건 + 카테고리 ${DATA.categories.length}개 × 매트릭스·순위·순위 재확인·동시언급·인용·질문 6종)`],
+  ['AI별 1위 픽 만장일치', `같은 답은 ${pickUnanimousV}곳뿐입니다`],
+  ['AI별 1위 픽 평균 개수', `서로 다른 1위 픽이 평균 ${avgOf(pickCatsV.map(c => c.distinct)).toFixed(2)}개 나옵니다`],
+  ...pickRowsV.map((row, i) => [`1위 픽 표 ${MODELS[i].name} 행`, row]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
