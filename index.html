@@ -28,7 +28,7 @@
 <meta name="twitter:image" content="https://hansungwon3820.github.io/genrank-bias-meter/og.png">
 <meta name="twitter:image:alt" content="AI 추천 편향 계기판 — 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개, 카테고리 72개·브랜드 1,440개">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1a15'/%3E%3Cpath d='M10 44 A24 24 0 0 1 54 44' fill='none' stroke='%23f7f3ea' stroke-width='7'/%3E%3Cline x1='32' y1='44' x2='44' y2='28' stroke='%23c47b12' stroke-width='6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=d6a4178a">
+<link rel="stylesheet" href="style.css?v=717c3c93">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-512.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AI 추천 편향 계기판","url":"https://hansungwon3820.github.io/genrank-bias-meter/","applicationCategory":"UtilitiesApplication","description":"AI가 추천한 브랜드, 사기 전에 10초 검사. ChatGPT·Claude·Gemini·네이버 AI 등 여섯 AI의 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 72개·브랜드 1,440개, 평균 합의도 40, 한 AI만 미는 브랜드 18개.","inLanguage":"ko","image":"https://hansungwon3820.github.io/genrank-bias-meter/og.png","isAccessibleForFree":true,"dateModified":"2026-12-22T22:11:51.696Z","creator":{"@type":"Person","name":"한승원"},"keywords":"AI 추천, 브랜드 추천, 합의도, 편향도, ChatGPT, Claude, Gemini, 네이버 AI, GenRank","featureList":["구매 전 검증 영수증","AI 답변 붙여넣기 검사(답변 속 브랜드 일괄 판정, 브라우저 내 처리)","내 AI 프로필(쓰는 AI별 교차 확인율·독주·킹메이커 개인 카드)","순위권 밖 브랜드 교차검증 질문 생성기(다른 AI에 붙여넣을 중립 질문)","브랜드 1440개 개별 착지 페이지","한 AI를 빼는 반사실 검사","AI별 교차 확인율","AI별 독주·킹메이커 지수(한 AI 제외 재정렬)","합의도 0의 함정·절사 합의도·표본 해상도 분석","출처 한 우물 지수","순위 흔들림 검증","독립 목소리 검사(네 가족·실효 AI 수)","1위 착시 분석","같은 브랜드 다른 판정","동반자 그늘 지수","AI 제외 시뮬레이터","증거 등급","합의 보정 재순위","통계적 동률 그룹","공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)","전체 1440개 브랜드 히트맵 조망","원본 mentions/trials 병기·재현 검증"]}</script>
@@ -190,7 +190,7 @@
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
-      <ul><li><a href="#checker">브랜드 검사</a></li><li><a href="#paste-audit">AI 답변 붙여넣기 검사</a></li><li><a href="#my-ai">내 AI 프로필</a></li><li><a href="#compare">두 브랜드 비교</a></li><li><a href="#overview">전체 조망</a></li><li><a href="#solo-brands">한 AI만 미는 브랜드</a></li><li><a href="#consensus-brands">여섯 AI 합의</a></li><li><a href="#similarity">AI끼리 닮은 정도</a></li><li><a href="#categories">카테고리별 계기판</a></li></ul></div>
+      <ul><li><a href="#checker">브랜드 검사</a></li><li><a href="#paste-audit">AI 답변 붙여넣기 검사</a></li><li><a href="#my-ai">내 AI 프로필</a></li><li><a href="#compare">후보 비교</a></li><li><a href="#overview">전체 조망</a></li><li><a href="#solo-brands">한 AI만 미는 브랜드</a></li><li><a href="#consensus-brands">여섯 AI 합의</a></li><li><a href="#similarity">AI끼리 닮은 정도</a></li><li><a href="#categories">카테고리별 계기판</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-shake"><span class="chapter-no">02</span>흔들림 검증</a>
       <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
@@ -204,13 +204,15 @@
   </div>
 </details>
 
-  <section class="compare" id="compare" aria-label="두 브랜드 비교">
-    <h2>뭘 살까 — 두 브랜드 비교</h2>
-    <p class="hint">후보 두 개를 넣으면 합의도·지지 AI·편향도를 맞붙여 보여줍니다.</p>
+  <section class="compare" id="compare" aria-label="후보 브랜드 비교">
+    <h2>뭘 살까 — 후보 비교</h2>
+    <p class="hint">후보 두 개를 넣으면 합의도·지지 AI·편향도를 맞붙여 보여줍니다. 후보가 더 있으면 C·D 칸까지 채워 최대 네 개를 한 표에서 비교하세요.</p>
     <div class="searchrow compare-row">
       <input id="cmpA" type="search" placeholder="브랜드 A" autocomplete="off" aria-label="비교할 첫 번째 브랜드">
       <span class="vs">VS</span>
       <input id="cmpB" type="search" placeholder="브랜드 B" autocomplete="off" aria-label="비교할 두 번째 브랜드">
+      <input id="cmpC" type="search" placeholder="브랜드 C (선택)" autocomplete="off" aria-label="비교할 세 번째 브랜드 (선택)">
+      <input id="cmpD" type="search" placeholder="브랜드 D (선택)" autocomplete="off" aria-label="비교할 네 번째 브랜드 (선택)">
       <button id="cmpBtn" type="button">비교</button>
     </div>
     <div id="cmpResult" class="brand-result" aria-live="polite" hidden></div>
@@ -1069,6 +1071,6 @@
   <p>출처: <a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener">GenRank.com</a> · 데이터는 빌드 시점에 API로 수집해 저장했고, 새 주 측정이 나오면 다시 수집합니다.</p>
   <p id="footMeta">측정 구간 2026-11-29 ~ 2026-12-20 (최근 4주) · 수집 2026-12-22~2026-12-23 · 방법론 v7.2 · 출처: GenRank.com<br>AI 패널: GPT-6 Luna, Naver AI Briefing, Claude Haiku 5.5, Gemini 3.5 Flash-Lite, Google AI Overviews, Naver AI Tab</p>
 </footer>
-<script src="app.js?v=d6a4178a"></script>
+<script src="app.js?v=717c3c93"></script>
 </body>
 </html>

@@ -1022,7 +1022,7 @@ const faqHTML = faqItems.map(f => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)} <a href="
 // 섹션 순서는 바꾸지 않고, 장 구분선에 그 장의 질문과 핵심 수치를 요약한다.
 const CHAPTERS = [
   { id: 'checker', no: '01', title: '검사·둘러보기',
-    links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '두 브랜드 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
+    links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계']] },
@@ -1233,13 +1233,15 @@ ${myAIHTML}
   </section>
 ${tocHTML}
 
-  <section class="compare" id="compare" aria-label="두 브랜드 비교">
-    <h2>뭘 살까 — 두 브랜드 비교</h2>
-    <p class="hint">후보 두 개를 넣으면 합의도·지지 AI·편향도를 맞붙여 보여줍니다.</p>
+  <section class="compare" id="compare" aria-label="후보 브랜드 비교">
+    <h2>뭘 살까 — 후보 비교</h2>
+    <p class="hint">후보 두 개를 넣으면 합의도·지지 AI·편향도를 맞붙여 보여줍니다. 후보가 더 있으면 C·D 칸까지 채워 최대 네 개를 한 표에서 비교하세요.</p>
     <div class="searchrow compare-row">
       <input id="cmpA" type="search" placeholder="브랜드 A" autocomplete="off" aria-label="비교할 첫 번째 브랜드">
       <span class="vs">VS</span>
       <input id="cmpB" type="search" placeholder="브랜드 B" autocomplete="off" aria-label="비교할 두 번째 브랜드">
+      <input id="cmpC" type="search" placeholder="브랜드 C (선택)" autocomplete="off" aria-label="비교할 세 번째 브랜드 (선택)">
+      <input id="cmpD" type="search" placeholder="브랜드 D (선택)" autocomplete="off" aria-label="비교할 네 번째 브랜드 (선택)">
       <button id="cmpBtn" type="button">비교</button>
     </div>
     <div id="cmpResult" class="brand-result" aria-live="polite" hidden></div>

@@ -31,7 +31,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(code + `
-;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt,
+;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, multiCompareHTML, multiCompareWinner,
   setData(d) { DATA = d; MODELS = d.models;
     ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
     for (const cat of d.categories) {
@@ -76,5 +76,15 @@ for (const item of ALL) {
   const prompt = api.crossCheckPrompt(item.row.name, item.cat);
   assert.ok(prompt.includes(item.row.name) && !prompt.includes('undefined'), `${item.row.name} 교차검증 질문 생성`);
   if (item.cat.questionTexts?.[0]) assert.ok(prompt.includes(item.cat.questionTexts[0]), `${item.row.name} 카테고리 실제 질문 포함`);
+}
+// 후보 3~4개 비교: 같은 카테고리 상위 4개로 표·승자·NaN 없음을 검사한다.
+for (const cat of data.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key).slice(0, 4);
+  const html = api.multiCompareHTML(items);
+  assert.ok(html.includes('후보 4개 비교 영수증') && !html.includes('NaN') && !html.includes('undefined'), `${cat.name} 4개 비교`);
+  const winner = api.multiCompareWinner(items);
+  if (winner) assert.ok(items.every(x => winner.m.robustScore >= x.m.robustScore), `${cat.name} 비교 승자 버팀 최대`);
+  const html3 = api.multiCompareHTML(items.slice(0, 3));
+  assert.ok(html3.includes('후보 3개 비교 영수증'), `${cat.name} 3개 비교`);
 }
 console.log(`app.js 실행 테스트 통과: 브랜드 ${checked}개 지표 독립 재계산 일치, 행동 가이드·2축 요약·교차검증 질문 전수 생성`);

@@ -931,11 +931,53 @@ function checkBrand(query, seenIdx, catKey, { silent = false } = {}) {
   box.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
 }
 
-function compareBrands(catA, catB, { silent = false } = {}) {
+// 후보 3~4개 동시 비교: 두 개 비교와 같은 지표·같은 버팀 점수 기준으로
+// 한 표에 놓고, 가장 고르게 지지받는 후보와 지지 2곳 이하 후보를 가른다.
+function multiCompareWinner(items) {
+  const sorted = [...items].sort((x, y) => y.m.robustScore - x.m.robustScore || y.m.mean - x.m.mean);
+  return sorted.length > 1 && sorted[0].m.robustScore === sorted[1].m.robustScore ? null : sorted[0];
+}
+function multiCompareHTML(items) {
+  const winner = multiCompareWinner(items);
+  const weak = items.filter(x => x.m.support <= 2);
+  const row = (label, get, unit = '', lowerBetter = false) => {
+    const vals = items.map(get);
+    const best = lowerBetter ? Math.min(...vals) : Math.max(...vals);
+    const unique = vals.filter(v => v === best).length === 1;
+    return `<tr><th scope="row">${label}</th>${vals.map(v => `<td class="${unique && v === best ? 'win' : ''}">${v}${unit}</td>`).join('')}</tr>`;
+  };
+  return `<article class="receipt">
+    <div class="receipt-head"><span>후보 ${items.length}개 비교 영수증</span><span>${DATA.window.from_week} ~ ${DATA.window.to_week}</span></div>
+    <div class="table-scroll"><table class="corr cmp-table">
+      <tr><th></th>${items.map(x => `<th scope="col">${esc(x.row.name)}<br><small>${esc(x.cat.name)} ${x.row.rank}위 · ${verdict(x.m)[0]}</small></th>`).join('')}</tr>
+      ${row('합의도', x => x.m.consensus)}
+      ${row('지지 AI', x => x.m.support, '/6')}
+      ${row('평균 언급률', x => Math.round(x.m.mean * 100), '%')}
+      ${row('편향도 (낮을수록 고름)', x => x.m.bias, '', true)}
+      ${row('버팀 점수', x => x.m.robustScore)}
+      ${row('무너짐 지수 (낮을수록 버팀)', x => x.m.fragility, '', true)}
+      ${row('독립 가족 지지', x => x.m.familySupport, '/4')}
+      ${MODELS.map((model, i) => `<tr><th scope="row">${esc(model.name)} 언급률</th>${items.map(x => `<td>${pct(x.m.rates[i])}</td>`).join('')}</tr>`).join('')}
+    </table></div>
+    <div class="counterfactual decision-guide">
+      <strong>그래서 어느 쪽?</strong>
+      ${items.map(x => { const g = decisionGuide(x); return `<span class="badge ${g.cls}">${esc(x.row.name)}: ${g.label}</span>`; }).join(' ')}
+      <p style="margin:8px 0">${winner
+        ? `<strong>${esc(winner.row.name)}</strong> 쪽이 여섯 AI 사이에서 가장 고르게 지지받습니다(버팀 ${winner.m.robustScore}). 그래도 품질 보증은 아닙니다.`
+        : '상위 후보들의 지지 양상이 비슷합니다. 가격·용도 같은 AI 밖 조건으로 정하세요.'}
+      ${weak.length ? ` 지지 AI가 2곳 이하인 후보(${weak.map(x => esc(x.row.name)).join(', ')})는 한 AI의 취향일 수 있어 뒤로 미루세요.` : ''}</p>
+      <div class="receipt-actions">
+        ${items.map(x => `<button type="button" class="share-btn" data-share="open-receipt" data-brand="${esc(x.row.name)}" data-cat="${esc(x.cat.key)}">${esc(x.row.name)} 영수증 열기</button>`).join('')}
+      </div>
+    </div>
+    <p class="receipt-foot">출처: GenRank.com</p>
+  </article>`;
+}
+function compareBrands(catA, catB, { silent = false, catC, catD } = {}) {
   const box = $('#cmpResult'); if (!box) return;
   box.hidden = false;
   if (!DATA) {
-    pendingAction = () => compareBrands(catA, catB, { silent });
+    pendingAction = () => compareBrands(catA, catB, { silent, catC, catD });
     loadData();
     box.innerHTML = '<p class="empty">검사 데이터를 불러오는 중입니다. 도착하면 바로 비교합니다 — 다시 누르지 않아도 됩니다.</p>';
     announce('데이터를 불러오는 중입니다. 도착하면 바로 비교합니다.');
@@ -957,6 +999,33 @@ function compareBrands(catA, catB, { silent = false } = {}) {
   if (a.row.name === b.row.name && a.cat.key === b.cat.key) {
     box.innerHTML = `<p class="empty">같은 브랜드(${esc(a.row.name)} · ${esc(a.cat.name)})끼리는 비교할 수 없습니다. 다른 후보를 넣어 주세요.</p>`;
     announce('같은 브랜드끼리는 비교할 수 없습니다.');
+    return;
+  }
+  const extraQueries = [['C', $('#cmpC')?.value.trim(), catC], ['D', $('#cmpD')?.value.trim(), catD]]
+    .filter(([, q]) => q);
+  if (extraQueries.length) {
+    const items = [a, b];
+    for (const [label, q, catKey] of extraQueries) {
+      const found = findBrand(q, catKey)[0];
+      if (!found) {
+        box.innerHTML = `<p class="empty">${label} 브랜드 '${esc(q)}'를 수집한 카테고리에서 못 찾았습니다. 표기나 초성을 확인해 주세요.</p>` + crossCheckHTML(q, null);
+        announce(`${label} 브랜드를 찾지 못했습니다.`);
+        return;
+      }
+      if (items.some(x => x.row.name === found.row.name && x.cat.key === found.cat.key)) {
+        box.innerHTML = `<p class="empty">같은 브랜드(${esc(found.row.name)} · ${esc(found.cat.name)})가 두 번 들어갔습니다. 다른 후보를 넣어 주세요.</p>`;
+        announce('같은 브랜드가 두 번 들어갔습니다.');
+        return;
+      }
+      items.push(found);
+    }
+    const keys = ['a', 'b', 'c', 'd'];
+    try { history.replaceState(null, '', '?' + items.map((x, i) =>
+      `${keys[i]}=${encodeURIComponent(x.row.name)}&${keys[i]}cat=${encodeURIComponent(x.cat.key)}`).join('&') + location.hash); } catch {}
+    box.innerHTML = multiCompareHTML(items);
+    const winner = multiCompareWinner(items);
+    if (!silent) announce(`후보 ${items.length}개 비교 완료. ${winner ? winner.row.name + ' 쪽이 가장 고르게 지지받습니다.' : '상위 후보의 지지 양상이 비슷합니다.'}`);
+    box.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
     return;
   }
   try { history.replaceState(null, '', `?a=${encodeURIComponent(a.row.name)}&acat=${encodeURIComponent(a.cat.key)}&b=${encodeURIComponent(b.row.name)}&bcat=${encodeURIComponent(b.cat.key)}` + location.hash); } catch {}
@@ -1288,7 +1357,7 @@ function render() {
   let dl = $('#brandNames');
   if (!dl) { dl = document.createElement('datalist'); dl.id = 'brandNames'; document.body.appendChild(dl); }
   dl.innerHTML = [...new Set(ALL.map(x => x.row.name))].map(n => `<option value="${esc(n)}">`).join('');
-  ['#heroBrand', '#brandInput', '#cmpA', '#cmpB'].forEach(sel => $(sel).setAttribute('list', 'brandNames'));
+  ['#heroBrand', '#brandInput', '#cmpA', '#cmpB', '#cmpC', '#cmpD'].forEach(sel => $(sel)?.setAttribute('list', 'brandNames'));
   renderRecent();
   const seenSel = $('#seenModel');
   if (seenSel && seenSel.options.length === 1) {
@@ -1305,7 +1374,10 @@ function render() {
   }
   if (params.get('a') && params.get('b')) {
     $('#cmpA').value = params.get('a'); $('#cmpB').value = params.get('b');
-    compareBrands(params.get('acat') || undefined, params.get('bcat') || undefined, { silent: true });
+    if ($('#cmpC')) $('#cmpC').value = params.get('c') || '';
+    if ($('#cmpD')) $('#cmpD').value = params.get('d') || '';
+    compareBrands(params.get('acat') || undefined, params.get('bcat') || undefined,
+      { silent: true, catC: params.get('ccat') || undefined, catD: params.get('dcat') || undefined });
   }
 }
 
@@ -1358,12 +1430,12 @@ $('#heroCheck')?.addEventListener('submit', e => {
 });
 $('#brandInput')?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) checkBrand(); });
 $('#cmpBtn')?.addEventListener('click', () => compareBrands());
-[$('#cmpA'), $('#cmpB')].forEach(el => el?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) compareBrands(); }));
+[$('#cmpA'), $('#cmpB'), $('#cmpC'), $('#cmpD')].forEach(el => el?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) compareBrands(); }));
 // 검색칸을 비우면(x·Esc) 옛 영수증이 입력과 어긋나게 남지 않도록 지운다.
 $('#brandInput')?.addEventListener('search', e => {
   if (!e.target.value) { $('#brandResult').hidden = true; try { history.replaceState(null, '', location.pathname + location.hash); } catch {} }
 });
-[$('#cmpA'), $('#cmpB')].forEach(el => el?.addEventListener('search', () => {
+[$('#cmpA'), $('#cmpB'), $('#cmpC'), $('#cmpD')].forEach(el => el?.addEventListener('search', () => {
   if (!$('#cmpA').value || !$('#cmpB').value) $('#cmpResult').hidden = true;
 }));
 // 결과 전체가 aria-live로 쏟아지지 않게 끄고, announce() 요약만 읽힌다.
