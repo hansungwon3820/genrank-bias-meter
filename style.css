@@ -798,3 +798,6 @@ summary,label{touch-action:manipulation}
 .paste-name{font-weight:700;margin-right:6px}
 .paste-meta{color:var(--muted);margin:0 6px}
 @media print{.paste-audit{display:none!important}}
+
+.hero-btn-alt{background:transparent;color:var(--ink);margin-left:8px}
+.hero-btn-alt:hover{background:var(--ink);color:var(--paper)}

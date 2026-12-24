@@ -825,6 +825,8 @@ const faqItems = [
     a: '가장 많이 민 AI 한 곳을 빼는 반사실 검사입니다. 뺐을 때 나머지 다섯 AI의 평균 언급률이 원래 평균보다 얼마나 줄어드는지를 비율로 나타내며, 높을수록 그 한 AI가 사라지면 같이 무너지는 추천입니다.' },
   { q: '데이터는 어디서 오고 얼마나 자주 갱신되나요?', href: '#categories', link: '카테고리별 계기판 보기',
     a: `모든 숫자는 GenRank.com API v2 응답입니다. 모델·카테고리·매트릭스·순위·동시언급·인용 출처·실제 질문 엔드포인트를 수집해 정적 데이터로 저장하고, 수집 시각은 ${DATA.collectedAt.slice(0, 10)}입니다. GenRank.com 측정이 새 주로 넘어가면 다시 수집해 영수증을 새로 찍습니다.` },
+  { q: 'AI가 준 답변을 통째로 검사할 수 있나요?', href: '#paste-audit', link: 'AI 답변 붙여넣기 검사',
+    a: `네. ChatGPT·Claude·Gemini·네이버 AI가 준 추천 답변을 붙여넣으면 그 안에 등장한 브랜드(카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString()}개 안에서)를 찾아 평균 합의도, 한 AI만 미는 브랜드가 몇 개인지, 가장 버티는 브랜드와 가장 약한 브랜드를 한 번에 판정합니다. 붙여넣은 글은 브라우저 안에서만 처리되고 전송·저장되지 않습니다.` },
   { q: '검사하려는 브랜드가 없으면 어떻게 하나요?', href: '#categories', link: '카테고리별 계기판 보기',
     a: `이 계기판은 카테고리마다 상위 ${ALL.length / DATA.categories.length}개 브랜드만 검사합니다. 순위권 밖 브랜드는 없다고 단정하지 않고 못 찾음으로 표시하니, 띄어쓰기나 이름 표기를 바꿔 다시 검색해 보세요. 같은 이름이 여러 카테고리에 있으면 카테고리를 골라 각각 검사할 수 있습니다.` },
 ];
@@ -909,7 +911,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   isAccessibleForFree: true, dateModified: DATA.collectedAt,
   creator: { '@type': 'Person', name: '한승원' },
   keywords: 'AI 추천, 브랜드 추천, 합의도, 편향도, ChatGPT, Claude, Gemini, 네이버 AI, GenRank',
-  featureList: ['구매 전 검증 영수증', '브랜드 1440개 개별 착지 페이지', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
+  featureList: ['구매 전 검증 영수증', 'AI 답변 붙여넣기 검사(답변 속 브랜드 일괄 판정, 브라우저 내 처리)', '브랜드 1440개 개별 착지 페이지', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'WebSite',
@@ -954,7 +956,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
     <ul class="hero-findings" aria-label="핵심 발견 세 가지">
 ${heroFindings}
     </ul>
-    <p class="hero-cta"><a class="hero-btn" href="#checker">내 브랜드 검사하기 ↓</a><span class="hero-cta-note">브랜드 이름만 넣으면 여섯 AI의 판정이 영수증으로 바로 나옵니다</span></p>
+    <p class="hero-cta"><a class="hero-btn" href="#checker">내 브랜드 검사하기 ↓</a><a class="hero-btn hero-btn-alt" href="#paste-audit">AI 답변 붙여넣기</a><span class="hero-cta-note">브랜드 이름 하나, 또는 받은 추천 답변 통째로 검사할 수 있습니다</span></p>
     <p class="meta" id="metaLine">${stampText} · 카테고리 ${DATA.categories.length}개 · 브랜드 ${ALL.length}개</p>
   </div>
 </header>
