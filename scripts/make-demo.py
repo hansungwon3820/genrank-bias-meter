@@ -184,6 +184,7 @@ def cta(idx, total):
 ratio = round(solo_abs/max(cons_abs, .01))
 SCENES = [
     ('hook', 4.0, 'AI 추천 편향 계기판 — 구매 전 검증 영수증'),
+    ('paste', 6.5, 'AI 답변 붙여넣기 검사 — 답변 속 브랜드를 한 번에 판정'),
     ('bars', 8.0, f"한 AI만 밉니다 — 언급의 {round(example[2]['top']*100)}%가 {MODELS[example[2]['topIdx']]['name']}에서"),
     ('shake', 7.0, 'matrix API × rankings API 결합 분석'),
     ('king', 7.0, f'킹메이커 검사 — {king_name}를 빼면 1위 {king_changed}/{NCAT} 변경'),
@@ -200,6 +201,14 @@ def render(i):
     kind = SCENES[i][0]
     if kind == 'hook': return hook(i, TOTAL)
     if kind == 'cta': return cta(i, TOTAL)
+    if kind == 'paste':
+        return slide(i, TOTAL,
+                     [('받은 AI 답변, 통째로', INK), ('붙여넣어 검사합니다', GREEN)],
+                     ['ChatGPT·Claude·Gemini·네이버 AI의 추천 답변을',
+                      '그대로 넣으면 등장한 브랜드를 찾아',
+                      '평균 합의도와 한 AI 독주 개수를 한 번에 판정합니다.',
+                      '붙여넣은 글은 브라우저 안에서만 처리됩니다.'],
+                     SCENES[i][2], GREEN, stat=('1,440개', '찾을 수 있는 브랜드', GREEN))
     if kind == 'shake':
         return slide(i, TOTAL,
                      [('한 AI만 미는 브랜드는', INK), ('다음 주에 흔들립니다', RED)],
