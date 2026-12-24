@@ -295,6 +295,12 @@ function receiptHTML(item, seenIdx = -1) {
       const inCat = pctile(ALL.filter(x => x.cat.key === item.cat.key).map(x => x.m.robustScore), m.robustScore);
       return `<p class="rank-move">합의 보정 순위 <strong>${item.adjRank}위</strong>: 평균 언급률에 버팀 점수를 곱해 다시 줄 세우면 공식 ${item.row.rank}위와 ${Math.abs(item.adjGap)}계단 ${item.adjGap > 0 ? '밀립니다. 언급 총량으로 올라온 순위에 가깝습니다' : item.adjGap < 0 ? '오릅니다. 고른 합의가 순위보다 강합니다' : '같습니다. 언급량과 합의가 같은 이야기를 합니다'}.</p>
       <p class="rank-move">상대 위치: 합의도 ${m.consensus}은 전체 ${ALL.length.toLocaleString()}개 브랜드 중 상위 ${100 - overall}% 수준이고, 버팀 점수 ${m.robustScore}은 ${esc(item.cat.name)} 안에서 상위 ${100 - inCat}% 수준입니다. 순위 ${item.row.rank}위와 합의 순위는 다를 수 있습니다.</p>`; })()}
+    ${(() => { const tieZ = (a, b) => { const pa = a.m.pooledRate, pb = b.m.pooledRate;
+        const se = Math.sqrt(pa * (1 - pa) / a.m.trials + pb * (1 - pb) / b.m.trials);
+        return se ? Math.abs(pa - pb) / se : 0; };
+      const ties = ALL.filter(x => x.cat.key === item.cat.key && x.row.name !== item.row.name && tieZ(item, x) < 1.96)
+        .sort((a, b) => a.row.rank - b.row.rank);
+      return ties.length ? `<p class="rank-move">통계적 동률 그룹 <strong>${ties.length}개</strong>: ${ties.slice(0, 5).map(x => `${esc(x.row.name)}(${x.row.rank}위)`).join(', ')}${ties.length > 5 ? ' 등' : ''}은(는) 언급률 차이만으로는 이 브랜드와 95% 수준에서 구분되지 않습니다. 순위 한두 칸 차이를 실력 차이로 읽지 마세요.</p>` : ''; })()}
     ${(() => { const top = item.row.partners?.[0];
       if (!top || !item.row.answers) return '';
       const shadow = top.answers / item.row.answers;

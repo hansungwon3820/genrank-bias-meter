@@ -82,6 +82,31 @@ const rerankDemoted = ALL.filter(x => x.row.rank <= 10 && x.m.totalM >= 8)
   .sort((a, b) => b.adjGap - a.adjGap).slice(0, 6);
 const rerankPromoted = ALL.filter(x => x.row.rank >= 11 && x.m.totalM >= 8)
   .sort((a, b) => a.adjGap - b.adjGap).slice(0, 6);
+// 순위의 해상도: 인접 순위 두 브랜드의 통합 언급률 차이를 이항 표준오차로 나눈 z값.
+// z<1.96이면 95% 수준에서 차이를 입증할 수 없는 통계적 동률로 본다. 시행 간 독립을
+// 가정하므로 실제 오차는 더 크고, 동률 비율은 하한이다.
+const tieZ = (a, b) => {
+  const pa = a.m.pooledRate, pb = b.m.pooledRate;
+  const se = Math.sqrt(pa * (1 - pa) / a.m.trials + pb * (1 - pb) / b.m.trials);
+  return se ? Math.abs(pa - pb) / se : 0;
+};
+const tiePairs = [], tieBands = [[1, 2, '1~3위 경계'], [3, 4, '3~5위 경계'], [5, 9, '5~10위 경계'], [10, 19, '10~20위 경계']]
+  .map(([lo, hi, label]) => ({ lo, hi, label, n: 0, tied: 0 }));
+let tie12 = 0, exact12 = 0; const tieWithFirst = [];
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+  for (let i = 0; i + 1 < items.length; i++) {
+    const tied = tieZ(items[i], items[i + 1]) < 1.96;
+    tiePairs.push(tied);
+    const band = tieBands.find(b => items[i].row.rank >= b.lo && items[i].row.rank <= b.hi);
+    if (band) { band.n++; if (tied) band.tied++; }
+  }
+  if (tieZ(items[0], items[1]) < 1.96) tie12++;
+  if (items[0].m.totalM === items[1].m.totalM) exact12++;
+  tieWithFirst.push(items.slice(1).filter(x => tieZ(items[0], x) < 1.96).length);
+}
+const tiePairCount = tiePairs.filter(Boolean).length;
+const tieFirstMedian = [...tieWithFirst].sort((a, b) => a - b)[Math.floor(tieWithFirst.length / 2)];
 const solo = ALL.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8)
   .sort((a, b) => b.m.topShare - a.m.topShare);
 const consensusList = ALL.filter(x => x.m.consensus >= 80 && x.m.support === 6 && Math.min(...x.m.rates) >= 0.3)
@@ -309,7 +334,7 @@ const indexHTML = `<!doctype html>
   name: 'AI 추천 편향 계기판', url: BASE, applicationCategory: 'UtilitiesApplication',
   description: desc, inLanguage: 'ko',
   creator: { '@type': 'Person', name: '한승원' },
-  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위'],
+  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -531,6 +556,19 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
     </div>
   </section>
 
+
+  <section id="tie" aria-label="순위의 해상도">
+    <div class="sec-head">
+      <h2>1위와 2위, 대부분은 통계적 동률입니다</h2>
+      <p>순위는 한 칸 차이로 보이지만 언급률로 재면 이웃 순위 ${tiePairs.length.toLocaleString()}쌍 중 <strong>${tiePairCount.toLocaleString()}쌍(${Math.round(tiePairCount / tiePairs.length * 100)}%)은 측정 오차 안에서 구분되지 않습니다</strong>(통합 언급률 차이의 z값 1.96 미만). 1위와 2위도 카테고리 ${DATA.categories.length}개 중 ${tie12}개(${Math.round(tie12 / DATA.categories.length * 100)}%)가 동률이고, ${exact12}개 카테고리는 언급 횟수가 완전히 같은데도 순위가 갈렸습니다. 카테고리마다 1위와 동률인 브랜드가 중앙값 ${tieFirstMedian}개씩 있습니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>순위 경계</th><th>이웃 쌍</th><th>통계적 동률 비율</th></tr>
+        ${tieBands.map(b=>`<tr><th>${b.label}</th><td>${b.n}쌍</td><td>${Math.round(b.tied / b.n * 100)}%</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">"AI가 1위로 추천했다"는 말은 "동률 그룹 중 앞에 적혔다"로 읽는 게 정확합니다. 영수증에는 이 브랜드와 통계적으로 구분되지 않는 동률 그룹을 함께 찍으니, 1위만 보지 말고 동률 그룹 전체를 후보로 놓고 비교하세요. 순위는 GenRank 점수 기준이라 이 판정은 언급률 기준이며, 시행 간 독립을 가정해 실제 오차는 더 큽니다. 즉 동률 비율은 하한입니다.</p>
+    </div>
+  </section>
+
   <section id="context" aria-label="같은 브랜드 다른 판정">
     <div class="sec-head">
       <h2>같은 브랜드도, 묻는 맥락이 바뀌면 판정이 바뀝니다</h2>
@@ -617,6 +655,7 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       <dt>패널 가중 언급률</dt><dd>GenRank.com이 공개한 AI별 패널 가중치(models API)를 반영한 평균 언급률입니다. 단순 평균과 크게 다르면 가중치가 큰 AI 쪽으로 쏠린 추천입니다.</dd>
       <dt>동반자 그늘 지수</dt><dd>브랜드가 등장한 답변 중 동시언급 1위 파트너도 함께 등장한 비율(graph API)입니다. 90 이상이면 거의 항상 다른 이름 옆에 끼어 나오는 브랜드라 단독 추천인지 구분해야 합니다.</dd>
       <dt>합의 보정 순위</dt><dd>평균 언급률에 버팀 점수를 곱한 합의 보정 점수로 같은 카테고리 안에서 다시 줄 세운 순위입니다. 공식 순위와 크게 벌어지면 언급 총량과 고른 합의가 서로 다른 이야기를 하고 있다는 뜻입니다.</dd>
+      <dt>통계적 동률 그룹</dt><dd>같은 카테고리에서 통합 언급률 차이가 이항 표준오차 기준 z값 1.96 미만이라 95% 수준에서 구분할 수 없는 브랜드들입니다. 순위가 갈려 있어도 측정으로는 동률이라는 뜻입니다.</dd>
       <dt>백분위</dt><dd>합의도가 전체 브랜드 중, 버팀 점수가 같은 카테고리 안에서 어느 위치인지입니다. 순위(언급 총량)와 합의(고름)가 다르다는 것을 보여줍니다.</dd>
       <dt>증거 등급</dt><dd>답변 횟수와 카테고리 질문 수로 나눈 높음·보통·낮음입니다. 질문이 6개 이하이거나 답변이 120회 미만이면 낮음으로 표시해, 표본이 적은 판정을 과장하지 않습니다.</dd>
       <dt>AI 제외 시뮬레이터</dt><dd>영수증에서 특정 AI를 끄면 남은 AI만으로 합의도·지지·평균 언급률을 즉시 다시 계산합니다. 한 AI를 믿지 않을 때 판정이 유지되는지 직접 확인할 수 있습니다.</dd>

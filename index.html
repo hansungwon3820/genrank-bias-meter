@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://hansungwon3820.github.io/genrank-bias-meter/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AI 추천 편향 계기판","url":"https://hansungwon3820.github.io/genrank-bias-meter/","applicationCategory":"UtilitiesApplication","description":"AI가 추천한 브랜드, 사기 전에 10초 검사. 여섯 AI(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)의 브랜드 추천 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 72개·브랜드 1440개, 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개. 출처: GenRank.com","inLanguage":"ko","creator":{"@type":"Person","name":"한승원"},"featureList":["구매 전 검증 영수증","한 AI를 빼는 반사실 검사","AI별 교차 확인율","출처 한 우물 지수","순위 흔들림 검증","독립 목소리 검사(네 가족·실효 AI 수)","1위 착시 분석","같은 브랜드 다른 판정","동반자 그늘 지수","AI 제외 시뮬레이터","증거 등급","합의 보정 재순위"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AI 추천 편향 계기판","url":"https://hansungwon3820.github.io/genrank-bias-meter/","applicationCategory":"UtilitiesApplication","description":"AI가 추천한 브랜드, 사기 전에 10초 검사. 여섯 AI(ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭)의 브랜드 추천 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 72개·브랜드 1440개, 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개. 출처: GenRank.com","inLanguage":"ko","creator":{"@type":"Person","name":"한승원"},"featureList":["구매 전 검증 영수증","한 AI를 빼는 반사실 검사","AI별 교차 확인율","출처 한 우물 지수","순위 흔들림 검증","독립 목소리 검사(네 가족·실효 AI 수)","1위 착시 분석","같은 브랜드 다른 판정","동반자 그늘 지수","AI 제외 시뮬레이터","증거 등급","합의 보정 재순위","통계적 동률 그룹"]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"AI 추천 편향 계기판은 무엇을 검사하나요?","acceptedAnswer":{"@type":"Answer","text":"여섯 AI가 같은 브랜드를 고르게 미는지, 한 AI만 미는지를 GenRank.com API 데이터로 검사해 구매 전 검증 영수증으로 보여줍니다."}},{"@type":"Question","name":"합의도가 높으면 좋은 제품인가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 합의도는 AI들이 같은 말을 하는 정도만 재며 품질이나 판매 순위를 뜻하지 않습니다."}},{"@type":"Question","name":"무너짐 지수는 무엇인가요?","acceptedAnswer":{"@type":"Answer","text":"가장 많이 민 AI 한 곳을 뺐을 때 나머지 다섯 AI의 평균 언급률이 얼마나 줄어드는지를 나타내는 반사실 검사입니다."}}]}</script>
 </head>
 <body>
@@ -408,6 +408,22 @@
     </div>
   </section>
 
+
+  <section id="tie" aria-label="순위의 해상도">
+    <div class="sec-head">
+      <h2>1위와 2위, 대부분은 통계적 동률입니다</h2>
+      <p>순위는 한 칸 차이로 보이지만 언급률로 재면 이웃 순위 1,368쌍 중 <strong>1,272쌍(93%)은 측정 오차 안에서 구분되지 않습니다</strong>(통합 언급률 차이의 z값 1.96 미만). 1위와 2위도 카테고리 72개 중 57개(79%)가 동률이고, 5개 카테고리는 언급 횟수가 완전히 같은데도 순위가 갈렸습니다. 카테고리마다 1위와 동률인 브랜드가 중앙값 3개씩 있습니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>순위 경계</th><th>이웃 쌍</th><th>통계적 동률 비율</th></tr>
+        <tr><th>1~3위 경계</th><td>144쌍</td><td>83%</td></tr>
+<tr><th>3~5위 경계</th><td>144쌍</td><td>90%</td></tr>
+<tr><th>5~10위 경계</th><td>360쌍</td><td>91%</td></tr>
+<tr><th>10~20위 경계</th><td>720쌍</td><td>97%</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">"AI가 1위로 추천했다"는 말은 "동률 그룹 중 앞에 적혔다"로 읽는 게 정확합니다. 영수증에는 이 브랜드와 통계적으로 구분되지 않는 동률 그룹을 함께 찍으니, 1위만 보지 말고 동률 그룹 전체를 후보로 놓고 비교하세요. 순위는 GenRank 점수 기준이라 이 판정은 언급률 기준이며, 시행 간 독립을 가정해 실제 오차는 더 큽니다. 즉 동률 비율은 하한입니다.</p>
+    </div>
+  </section>
+
   <section id="context" aria-label="같은 브랜드 다른 판정">
     <div class="sec-head">
       <h2>같은 브랜드도, 묻는 맥락이 바뀌면 판정이 바뀝니다</h2>
@@ -527,6 +543,7 @@
       <dt>패널 가중 언급률</dt><dd>GenRank.com이 공개한 AI별 패널 가중치(models API)를 반영한 평균 언급률입니다. 단순 평균과 크게 다르면 가중치가 큰 AI 쪽으로 쏠린 추천입니다.</dd>
       <dt>동반자 그늘 지수</dt><dd>브랜드가 등장한 답변 중 동시언급 1위 파트너도 함께 등장한 비율(graph API)입니다. 90 이상이면 거의 항상 다른 이름 옆에 끼어 나오는 브랜드라 단독 추천인지 구분해야 합니다.</dd>
       <dt>합의 보정 순위</dt><dd>평균 언급률에 버팀 점수를 곱한 합의 보정 점수로 같은 카테고리 안에서 다시 줄 세운 순위입니다. 공식 순위와 크게 벌어지면 언급 총량과 고른 합의가 서로 다른 이야기를 하고 있다는 뜻입니다.</dd>
+      <dt>통계적 동률 그룹</dt><dd>같은 카테고리에서 통합 언급률 차이가 이항 표준오차 기준 z값 1.96 미만이라 95% 수준에서 구분할 수 없는 브랜드들입니다. 순위가 갈려 있어도 측정으로는 동률이라는 뜻입니다.</dd>
       <dt>백분위</dt><dd>합의도가 전체 브랜드 중, 버팀 점수가 같은 카테고리 안에서 어느 위치인지입니다. 순위(언급 총량)와 합의(고름)가 다르다는 것을 보여줍니다.</dd>
       <dt>증거 등급</dt><dd>답변 횟수와 카테고리 질문 수로 나눈 높음·보통·낮음입니다. 질문이 6개 이하이거나 답변이 120회 미만이면 낮음으로 표시해, 표본이 적은 판정을 과장하지 않습니다.</dd>
       <dt>AI 제외 시뮬레이터</dt><dd>영수증에서 특정 AI를 끄면 남은 AI만으로 합의도·지지·평균 언급률을 즉시 다시 계산합니다. 한 AI를 믿지 않을 때 판정이 유지되는지 직접 확인할 수 있습니다.</dd>
