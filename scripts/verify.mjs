@@ -420,6 +420,7 @@ for (const [label, needle] of [
   ...scriptRows.map((row, i) => [`이름 표기별 합의도 표 ${i + 1}행`, row]),
   ['언급 집중도 중앙값·극단', `공식 순위 1~5위가 차지하는 총 언급 비중의 중앙값은 ${pct(concMedianV)}인데, 가장 몰린 <a href="c/${concCatsV[0].cat.key}/">${escHtml(concCatsV[0].cat.name)}</a>은 ${pct(concCatsV[0].top5)}, 가장 퍼진 <a href="c/${concCatsV.at(-1).cat.key}/">${escHtml(concCatsV.at(-1).cat.name)}</a>은 ${pct(concCatsV.at(-1).top5)}입니다`],
   ['언급 집중도·합의도 상관', `평균 합의도가 높은 것은 아니었습니다(상관 ${concCorrV.toFixed(2)})`],
+  ['API 수집 호출 총수', `전체 수집 한 번은 API 호출 ${2 + DATA.categories.length * 6}건입니다(모델·카테고리 각 1건 + 카테고리 ${DATA.categories.length}개 × 매트릭스·순위·순위 재확인·동시언급·인용·질문 6종)`],
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;

@@ -1551,6 +1551,19 @@ ${chapterDivider('chapter-method')}
       <h2>숫자는 어디서 왔나</h2>
       <p>모든 숫자는 GenRank.com API v2 응답입니다. 수집 코드는 공개 저장소에 있습니다: <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/src/genrank-api.mjs" target="_blank" rel="noopener">src/genrank-api.mjs</a>(API 클라이언트), <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/scripts/collect.mjs" target="_blank" rel="noopener">scripts/collect.mjs</a>(전체 수집). 쓰는 엔드포인트는 <code>GET /models</code>, <code>GET /categories</code>, <code>GET /categories/{key}/matrix</code>(브랜드×AI 언급 매트릭스), <code>GET /categories/{key}/rankings</code>(이번 주·지난주 순위), <code>GET /categories/{key}/graph</code>(동시언급), <code>GET /categories/{key}/citations</code>(인용 출처), <code>GET /categories/{key}/questions</code>(실제 질문)입니다. API 키는 브라우저에 넣지 않는 것이 API 문서의 지침이라, 수집한 결과를 정적 데이터로 저장해 보여줍니다. 출처: GenRank.com</p>
       <p>직접 분석하고 싶으면 <a href="data/brands.csv" download>브랜드 ${ALL.length.toLocaleString('ko-KR')}개 지표 CSV</a>(카테고리·순위·합의도·편향도·지지·버팀·무너짐·실효 AI 수·합의 보정 순위·AI별 mentions/trials 원본 포함)나 <a href="data/data.json">수집 원본 JSON</a>을 내려받아 같은 숫자를 재현할 수 있습니다. CSV도 빌드 때마다 원본에서 다시 만들고, 검증 스크립트가 전 행을 대조합니다.</p>
+      <p>엔드포인트별로 무엇을 받아 어떤 분석으로 바꿨는지 한 표로 정리했습니다. 전체 수집 한 번은 API 호출 ${2 + DATA.categories.length * 6}건입니다(모델·카테고리 각 1건 + 카테고리 ${DATA.categories.length}개 × 매트릭스·순위·순위 재확인·동시언급·인용·질문 6종).</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="GenRank API 엔드포인트별 수집·분석 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>엔드포인트</th><th>호출</th><th>저장 필드</th><th>이 작품에서 만든 분석</th></tr>
+      <tr><th><code>GET /models</code></th><td>1건</td><td>models (제공자·가중치)</td><td><a href="#families">독립 목소리 검사</a> · 패널 가중 언급률 · <a href="#score-audit">점수 역산의 가중치 대조</a></td></tr>
+      <tr><th><code>GET /categories</code></th><td>1건</td><td>categories (분야·질문 수·브랜드 풀)</td><td><a href="#density">카테고리 밀도·언급 집중도</a> · <a href="#fields">분야별 합의 지도</a></td></tr>
+      <tr><th><code>GET /categories/{key}/matrix</code></th><td>${DATA.categories.length}건</td><td>rows[].cells (AI별 mentions/trials)</td><td>합의도·편향도·지지·무너짐·버팀 등 전 지표의 원본 · <a href="#kingmaker">킹메이커</a> · <a href="#silence">절사 합의도</a></td></tr>
+      <tr><th><code>GET /categories/{key}/rankings</code></th><td>${DATA.categories.length * 2}건</td><td>rows[].rank·prevRank·score</td><td><a href="#shake">흔들림 검증</a> · <a href="#movers">변동 폭별 합의도</a> · <a href="#score-audit">공식 점수 감사</a></td></tr>
+      <tr><th><code>GET /categories/{key}/graph</code></th><td>${DATA.categories.length}건</td><td>rows[].answers·partners</td><td>동반자 그늘 지수 · <a href="#satellite">위성 브랜드</a></td></tr>
+      <tr><th><code>GET /categories/{key}/citations</code></th><td>${DATA.categories.length}건</td><td>citations (도메인·유형·AI별 인용)</td><td><a href="#sources">근거 출처·한 우물 지수·AI별 인용률</a></td></tr>
+      <tr><th><code>GET /categories/{key}/questions</code></th><td>${DATA.categories.length}건</td><td>questionTexts (실제 질문 문장)</td><td>영수증의 질문 맥락 · 질문 프레이밍 분석 · 교차검증 질문 생성</td></tr>
+    </table></div>
+    <div class="sec-head">
     </div>
   </section>
 
