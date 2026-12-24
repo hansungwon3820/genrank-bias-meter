@@ -325,6 +325,8 @@ for (const [label, needle] of [
   ['설명 유효기간', '추천 유효기간을 찍어줍니다'],
   ['히어로 재정의', '순위표가 아닙니다. AI 추천의 반품 가능성 검사입니다.'],
   ['히어로 상황 카드', '결제 직전'],
+  ['히어로 유효기간 카드', '발견 1 · 추천 유효기간'],
+  ['히어로 유효기간 분포', `이미 만료에 가까움 ${ALL.filter(x => guideLevelOfV(x.m) === 'hold').length}개 · 다음 측정 전까지만 ${ALL.length - ALL.filter(x => guideLevelOfV(x.m) === 'hold').length - ALL.filter(x => guideLevelOfV(x.m) === 'go').length}개 · 다음 주 측정까지 ${ALL.filter(x => guideLevelOfV(x.m) === 'go').length}개`],
   ['GenRank 연결 흐름', 'GenRank가 재고, 계기판이 감사하고, 원본으로 돌아갑니다.'],
   ['og 대체텍스트 반품 가능성', 'og:image:alt" content="AI 추천 편향 계기판 — 순위표가 아닙니다, AI 추천 반품 가능성 검사.'],
   ['og 대체텍스트 유효기간 분포', `이미 만료에 가까운 브랜드 ${ALL.filter(x => guideLevelOfV(x.m) === 'hold').length}개, 다음 주 측정까지 버티는 브랜드 ${ALL.filter(x => guideLevelOfV(x.m) === 'go').length}개`],
@@ -1018,7 +1020,7 @@ for (const [label, needle] of [
   ['탐색기 CSV 버튼', '<button type="button" class="alt-btn" id="explorerCsv">필터 결과 전체 CSV</button>'],
   ['탐색기 전체 수 문구', `전체 ${ALL.length.toLocaleString('ko-KR')}개 중 버팀 점수 상위 20개입니다`],
   ...explorerTopV.map((x, i) => [`탐색기 정적 ${i + 1}행 ${x.row.name}`,
-    `<td>${escHtml(x.cat.rootName)} · ${escHtml(x.cat.name)}</td><td>${x.row.rank}위</td><td>${x.m.verdict}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.row.cells[0].trials}</td>`]),
+    `<td>${escHtml(x.cat.rootName)} · ${escHtml(x.cat.name)}</td><td>${x.row.rank}위</td><td>${x.m.verdict}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td>${guideLevelOfV(x.m) === 'go' ? '다음 주 측정까지' : guideLevelOfV(x.m) === 'hold' ? '이미 만료에 가까움' : '다음 측정 전까지만'}</td><td class="rates">${x.m.mentions.join('·')}/${x.row.cells[0].trials}</td>`]),
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
   ['통계적 동률 이웃 쌍', `이웃 순위 ${tiePairs.toLocaleString()}쌍 중 <strong>${tieTied.toLocaleString()}쌍(${Math.round(tieTied / tiePairs * 100)}%)`],
@@ -1198,7 +1200,7 @@ for (const [label, needle] of [
     const head = rows[0] || [];
     const col = name => head.indexOf(name);
     for (const name of ['category_key', 'rank', 'brand', 'consensus', 'bias', 'support', 'robust',
-      'fragility', 'adj_rank', 'total_mentions', 'total_trials', 'jack_min', 'jack_max', 'jack_range', 'pareto'])
+      'fragility', 'adj_rank', 'total_mentions', 'total_trials', 'jack_min', 'jack_max', 'jack_range', 'pareto', 'guide_level', 'expiry'])
       eq(`CSV 열 ${name} 있음`, col(name) >= 0, true);
     rows.slice(1).forEach((r, i) => {
       const item = ALL[i];
@@ -1220,6 +1222,8 @@ for (const [label, needle] of [
       eq(`${id} 잭나이프 최대`, r[col('jack_max')], jackV.max);
       eq(`${id} 잭나이프 범위`, r[col('jack_range')], jackV.range);
       eq(`${id} 파레토`, r[col('pareto')], paretoAllV.includes(item) ? 1 : 0);
+      eq(`${id} 가이드 단계`, r[col('guide_level')], guideLevelOfV(item.m));
+      eq(`${id} 유효기간`, r[col('expiry')], guideLevelOfV(item.m) === 'go' ? '다음 주 측정까지' : guideLevelOfV(item.m) === 'hold' ? '이미 만료에 가까움' : '다음 측정 전까지만');
     });
   }
 }
@@ -1255,6 +1259,8 @@ for (const [label, needle] of [
       eq(`${id} 잭나이프 최대`, r.jackMax, jackV.max);
       eq(`${id} 잭나이프 범위`, r.jackRange, jackV.range);
       eq(`${id} 파레토`, r.pareto, paretoAllV.includes(item));
+      eq(`${id} 가이드 단계`, r.guideLevel, guideLevelOfV(item.m));
+      eq(`${id} 유효기간`, r.expiry, guideLevelOfV(item.m) === 'go' ? '다음 주 측정까지' : guideLevelOfV(item.m) === 'hold' ? '이미 만료에 가까움' : '다음 측정 전까지만');
     });
   }
 }
@@ -1281,6 +1287,9 @@ for (const [label, needle] of [
       eq(`${id} 합의도 0 수`, r.consensusZeroCount, items.filter(x => x.m.consensus === 0).length);
       eq(`${id} 진입자 수`, r.entrantCount,
         items.filter(x => x.row.prevRank == null || x.row.prevRank > 20).length);
+      eq(`${id} 유효기간 만료 임박`, r.expiryHold, items.filter(x => guideLevelOfV(x.m) === 'hold').length);
+      eq(`${id} 유효기간 다음 주까지`, r.expiryGo, items.filter(x => guideLevelOfV(x.m) === 'go').length);
+      eq(`${id} 유효기간 합`, r.expiryHold + r.expiryMid + r.expiryGo, items.length);
       eq(`${id} 1위 브랜드`, r.top1Brand, items[0].row.name);
       eq(`${id} 1위 합의도`, r.top1Consensus, items[0].m.consensus);
     });

@@ -14,15 +14,15 @@
       "bytes": 858819
     },
     "data/brands.csv": {
-      "sha256": "cce0a88620dd0127201e86d413a7a39a2533c9fe94171a52d6d24e1c1db8461a",
+      "sha256": "b6578d9512d9453f9085b4964bad877ac857048e36047a7574cd92a63ae77136",
       "rows": 1440
     },
     "data/brands.json": {
-      "sha256": "462f4e4e66b9f9df3d2038d4162110c6380382eb6153a3260293f8fc99a08240",
+      "sha256": "7357c2ff5e32add7a9c2d093882f599ca9e3d58e9dc6720132e3a4cc5e40e9d0",
       "rows": 1440
     },
     "data/categories.json": {
-      "sha256": "4bf1a4a3718e6c14b7a3a53d0184f24fa9b69dd0b21726f44c9f9f582f20bbdb",
+      "sha256": "de2a1d28f36dc66ca8b28f746838c7c700600481bb6683987cef65e9078ab343",
       "rows": 72
     },
     "data/citations.csv": {

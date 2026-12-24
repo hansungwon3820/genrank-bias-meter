@@ -520,7 +520,7 @@ table.heatmap td a:hover{filter:brightness(1.09);transform:translateY(-1px);
    빠른 이동은 한 줄 가로 스크롤로 낮춰 검사칸이 첫 화면에 들어오게 한다. */
 .top{padding:36px 0 22px}
 .top .lede{max-width:780px;margin-bottom:0}
-.hero-findings{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+.hero-findings{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
   list-style:none;margin:22px 0 18px;padding:0}
 .hero-findings li{display:flex}
 .hero-card{flex:1;display:flex;flex-direction:column;gap:6px;
@@ -560,6 +560,7 @@ main>section.checker{margin-top:16px}
 @media(prefers-color-scheme:dark){
   .hero-btn:hover{color:#171512}
 }
+@media(max-width:1100px){.hero-findings{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:820px){
   .hero-findings{grid-template-columns:1fr;gap:10px;margin:18px 0 14px}
   /* 모바일: 숫자 왼쪽·주장 오른쪽 가로 카드로 압축해 세 발견이 빨리 읽히게 */

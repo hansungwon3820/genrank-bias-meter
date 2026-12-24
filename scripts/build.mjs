@@ -1024,7 +1024,7 @@ const overviewHTML = `<p>판정 분포: ${Object.entries(verdictCounts).sort((a,
 // 정적 HTML에는 버팀 점수 상위 20개를 박아 스크립트 없이도 읽히고,
 // app.js가 데이터 도착 후 같은 표를 조건대로 다시 그린다.
 const explorerTop = [...ALL].sort((a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean).slice(0, 20);
-const explorerRowHTML = x => `<tr><td class="bname"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></td><td>${esc(x.cat.rootName)} · ${esc(x.cat.name)}</td><td>${x.row.rank}위</td><td>${esc(verdict(x.m)[0])}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.m.cellTrials[0]}</td></tr>`;
+const explorerRowHTML = x => `<tr><td class="bname"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></td><td>${esc(x.cat.rootName)} · ${esc(x.cat.name)}</td><td>${x.row.rank}위</td><td>${esc(verdict(x.m)[0])}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td>${expiryShortOf(x.m)}</td><td class="rates">${x.m.mentions.join('·')}/${x.m.cellTrials[0]}</td></tr>`;
 // 결정 프리셋: 조건 조합을 몰라도 구매 판단에 바로 쓰는 세 묶음을 한 번에 건다.
 // 안전 후보(지지 5곳 이상·무너짐 10 이하·합의도 50 이상), 숨은 합의(공식 11위
 // 아래인데 합의도 80 이상), 흔들릴 위험(가장 많이 민 AI를 빼면 평균 언급률이
@@ -1046,7 +1046,7 @@ const explorerHTML = `<div class="heat-filters" role="group" aria-label="탐색�
     </div>
     <p class="hint" id="explorerStatus" role="status">전체 ${ALL.length.toLocaleString('ko-KR')}개 중 버팀 점수 상위 20개입니다. 조건을 바꾸면 주소에도 함께 담겨, 그 주소를 열면 같은 조건으로 복원됩니다. 원본 칸은 AI별 mentions 여섯 개와 AI당 trials입니다.</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="전체 브랜드 탐색 표 (좌우 스크롤 가능)"><table class="corr explorer-table">
-      <tr><th scope="col">브랜드</th><th scope="col">분야 · 카테고리</th><th scope="col">공식 순위</th><th scope="col">판정</th><th scope="col">합의도</th><th scope="col">지지 AI</th><th scope="col">평균 언급률</th><th scope="col">버팀 점수</th><th scope="col">원본 mentions/trials</th></tr>
+      <tr><th scope="col">브랜드</th><th scope="col">분야 · 카테고리</th><th scope="col">공식 순위</th><th scope="col">판정</th><th scope="col">합의도</th><th scope="col">지지 AI</th><th scope="col">평균 언급률</th><th scope="col">버팀 점수</th><th scope="col">추천 유효기간</th><th scope="col">원본 mentions/trials</th></tr>
       <tbody id="explorerBody">
 ${explorerTop.map(explorerRowHTML).join('\n')}
       </tbody>
@@ -1059,21 +1059,27 @@ const gauges = [
   [DATA.categories.length, '잰 카테고리', '#1c1a15'],
 ].map(([v, lab, color]) => `<div class="gauge"><div class="num">${v}</div>${gaugeSVG(v, color)}<div class="lab">${lab}</div></div>`).join('\n');
 
-// 히어로 핵심 발견 3개: 심사위원이 스크롤 전에 가치를 읽도록, 서로 다른
-// 질문에 답하는 실측만 골랐다 — (1) 판정이 실제로 예측하는가(흔들림),
-// (2) 1위를 믿을 수 있는가(통계적 동률), (3) 공식 순위는 무엇을 재는가
+// 히어로 핵심 발견 4개: 심사위원이 스크롤 전에 가치를 읽도록, 서로 다른
+// 질문에 답하는 실측만 골랐다 — (1) 추천은 언제까지 믿을 수 있는가(유효기간,
+// 이 작품의 차별점이라 첫 카드), (2) 판정이 실제로 예측하는가(흔들림),
+// (3) 1위를 믿을 수 있는가(통계적 동률), (4) 공식 순위는 무엇을 재는가
 // (점수 감사). 숫자는 전부 위 분석 변수에서 오며 카드 전체가 근거 섹션
 // 링크다. 게이지(평균 합의도 등 원시 개수)와 겹치지 않게 발견 중심으로 둔다.
+const heroExpiryDist = expiryDistOf(ALL);
 const heroFindings = [
-  { href: '#shake', tone: 'red', eyebrow: '발견 1 · 흔들림 검증',
+  { href: '#checker', tone: 'red', eyebrow: '발견 1 · 추천 유효기간',
+    num: Math.round((heroExpiryDist.hold + heroExpiryDist.mid) / ALL.length * 100), unit: '%',
+    claim: '순위권 추천 대부분은 한 주를 온전히 못 버팁니다',
+    evidence: `브랜드 ${ALL.length.toLocaleString('ko-KR')}개 중 이미 만료에 가까움 ${heroExpiryDist.hold}개 · 다음 측정 전까지만 ${heroExpiryDist.mid}개 · 다음 주 측정까지 ${heroExpiryDist.go}개 — 영수증마다 유효기간 스탬프` },
+  { href: '#shake', tone: 'red', eyebrow: '발견 2 · 흔들림 검증',
     num: (soloAbs / Math.max(consAbs, 0.01)).toFixed(0), unit: '배',
     claim: '한 AI만 미는 브랜드는 합의 브랜드보다 다음 주 순위가 더 흔들립니다',
     evidence: `평균 ${soloAbs.toFixed(1)}계단 vs ${consAbs.toFixed(2)}계단 · 차이의 부트스트랩 95% 구간 ${shakeDiffCI[0].toFixed(1)}~${shakeDiffCI[1].toFixed(1)}계단` },
-  { href: '#rank-illusion', tone: 'amber', eyebrow: '발견 2 · 1위 착시',
+  { href: '#rank-illusion', tone: 'amber', eyebrow: '발견 3 · 1위 착시',
     num: Math.round(tie12 / DATA.categories.length * 100), unit: '%',
     claim: '대부분의 카테고리에서 1위와 2위는 통계적으로 동률입니다',
     evidence: `카테고리 ${DATA.categories.length}곳 중 ${tie12}곳 · 언급률 차이가 측정 오차 안` },
-  { href: '#score-audit', tone: 'ink', eyebrow: '발견 3 · 공식 점수 감사',
+  { href: '#score-audit', tone: 'ink', eyebrow: '발견 4 · 공식 점수 감사',
     num: Math.round(mentionInversions.length / scorePairs.length * 100), unit: '%',
     claim: '공식 순위는 언급 횟수와 자주 거꾸로입니다',
     evidence: `이웃 순위 ${scorePairs.length.toLocaleString('ko-KR')}쌍 중 ${mentionInversions.length}쌍 역전 · 최다 언급 브랜드가 1위가 아닌 곳 ${top1NotMentionMax.length}/${DATA.categories.length}곳` },
@@ -2127,7 +2133,7 @@ ${socialMeta('AI 추천 편향 계기판 — AI 추천 반품 가능성 검사',
       <button type="submit">10초 검사</button>
     </form>
     <p class="hero-check-note">가입·결제 없이 바로 판정합니다. <a href="#paste-audit">AI 답변 통째로 붙여넣기</a> · <button type="button" class="hero-tour-link" id="tourBtn">60초로 보기</button></p>
-    <ul class="hero-findings" aria-label="핵심 발견 세 가지">
+    <ul class="hero-findings" aria-label="핵심 발견 네 가지">
 ${heroFindings}
     </ul>
     <p class="genrank-loop"><strong>GenRank가 재고, 계기판이 감사하고, 원본으로 돌아갑니다.</strong> GenRank.com API의 matrix·rankings·graph·citations·questions·models 여섯 응답을 맞물려 원본에 없는 검사(반사실 무너짐·킹메이커·독립 목소리·통계적 동률)를 만들고, 영수증마다 <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com 원본 순위</a>로 되돌아가는 링크를 붙입니다. 측정이 새 주로 넘어가면 다시 수집해 영수증을 새로 찍습니다.</p>
@@ -3728,12 +3734,12 @@ const csvCell = v => { const t = String(v ?? ''); return /[",\n]/.test(t) ? '"' 
 const brandsCSV = [
   ['category_key', 'category', 'root', 'rank', 'prev_rank', 'brand', 'slug', 'score', 'verdict',
    'consensus', 'bias', 'support', 'robust', 'fragility', 'effective_ais', 'family_support',
-   'family_consensus', 'adj_rank', 'total_mentions', 'total_trials', 'mean_rate', 'jack_min', 'jack_max', 'jack_range', 'pareto',
+   'family_consensus', 'adj_rank', 'total_mentions', 'total_trials', 'mean_rate', 'jack_min', 'jack_max', 'jack_range', 'pareto', 'guide_level', 'expiry',
    ...MODELS.flatMap(m => [`${m.id}_mentions`, `${m.id}_trials`])].join(','),
   ...ALL.map(x => [x.cat.key, x.cat.name, x.cat.rootName, x.row.rank, x.row.prevRank ?? '', x.row.name,
     x.row.slug, x.row.score, verdict(x.m)[0], x.m.consensus, x.m.bias, x.m.support, x.m.robustScore,
     x.m.fragility, x.m.effectiveAIs.toFixed(2), x.m.familySupport, x.m.familyConsensus, x.adjRank,
-    x.m.totalM, x.m.trials, x.m.mean.toFixed(4), x.m.jackMin, x.m.jackMax, x.m.jackRange, paretoSet.has(x) ? 1 : 0,
+    x.m.totalM, x.m.trials, x.m.mean.toFixed(4), x.m.jackMin, x.m.jackMax, x.m.jackRange, paretoSet.has(x) ? 1 : 0, guideLevelOf(x.m), expiryShortOf(x.m),
     ...x.row.cells.flatMap(c => [c.mentions, c.trials])].map(csvCell).join(',')),
 ].join('\n') + '\n';
 
@@ -3755,6 +3761,7 @@ const brandsJSON = JSON.stringify({
     adjRank: x.adjRank, totalMentions: x.m.totalM, totalTrials: x.m.trials,
     meanRate: Number(x.m.mean.toFixed(4)),
     jackMin: x.m.jackMin, jackMax: x.m.jackMax, jackRange: x.m.jackRange, pareto: paretoSet.has(x),
+    guideLevel: guideLevelOf(x.m), expiry: expiryShortOf(x.m),
     cells: x.row.cells.map(c => ({ mentions: c.mentions, trials: c.trials })),
   })),
 }, null, 1) + '\n';
@@ -3780,6 +3787,7 @@ const categoriesJSON = JSON.stringify({
       distinctTopPicks: pc.distinct,
       picksAgreeOfficial: pc.picks.filter(p2 => p2.pick.row.rank === 1).length,
       entrantCount: items.filter(x => x.row.prevRank == null || x.row.prevRank > 20).length,
+      expiryHold: expiryDistOf(items).hold, expiryMid: expiryDistOf(items).mid, expiryGo: expiryDistOf(items).go,
       top1Brand: items[0].row.name, top1Consensus: items[0].m.consensus,
       top1Support: items[0].m.support,
       genrankUrl: cat.url,

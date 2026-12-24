@@ -1613,14 +1613,15 @@ function explorerRows(items, { q = '', root = '', verdictText = '', minSupport =
 // 필터 결과 전체(표시 상한 50개와 무관)를 스프레드시트용 CSV로 만든다.
 // 쉼표 든 브랜드명이 실측에 있어 모든 칸을 따옴표로 감싸고 내부 따옴표는 겹친다.
 function explorerCSV(items) {
-  const head = ['brand', 'root', 'category', 'rank', 'verdict', 'consensus', 'bias', 'support', 'meanRate', 'robustScore', 'fragility', 'mentions', 'trialsPerAI'];
+  const head = ['brand', 'root', 'category', 'rank', 'verdict', 'consensus', 'bias', 'support', 'meanRate', 'robustScore', 'fragility', 'guideLevel', 'expiry', 'mentions', 'trialsPerAI'];
   const rows = items.map(x => [x.row.name, x.cat.rootName, x.cat.name, x.row.rank, verdict(x.m)[0],
     x.m.consensus, x.m.bias, x.m.support, x.m.mean.toFixed(4), x.m.robustScore, x.m.fragility,
+    decisionGuide(x).level, decisionGuide(x).expiryShort,
     x.m.mentions.join('·'), x.row.cells[0].trials]);
   return '\ufeff' + [head, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
 }
 function explorerRowHTML(x) {
-  return `<tr><td class="bname"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></td><td>${esc(x.cat.rootName)} · ${esc(x.cat.name)}</td><td>${x.row.rank}위</td><td>${esc(verdict(x.m)[0])}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.row.cells[0].trials}</td></tr>`;
+  return `<tr><td class="bname"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></td><td>${esc(x.cat.rootName)} · ${esc(x.cat.name)}</td><td>${x.row.rank}위</td><td>${esc(verdict(x.m)[0])}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td>${decisionGuide(x).expiryShort}</td><td class="rates">${x.m.mentions.join('·')}/${x.row.cells[0].trials}</td></tr>`;
 }
 // 탐색기 조건을 주소(?exq=&exroot=&exverdict=&exsupport=&exsort=&expreset=)에
 // 담아 공유·새로고침 복원이 되게 한다. 주소에서 온 값은 허용 목록으로

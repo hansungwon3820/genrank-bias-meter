@@ -184,7 +184,9 @@ for (const cat of data.categories) {
   const commaBrand = ALL.find(x => x.row.name.includes(','));
   assert.ok(api.explorerCSV([commaBrand]).includes(`"${commaBrand.row.name}"`), '쉼표 브랜드명 따옴표 처리');
   assert.ok(!csv.includes('NaN') && !csv.includes('undefined'), '탐색기 CSV NaN 없음');
+  assert.ok(csv.includes('"guideLevel","expiry"'), '탐색기 CSV 유효기간 열');
   const html = api.explorerRowHTML(all.rows[0]);
+  assert.ok(html.includes(api.decisionGuide(all.rows[0]).expiryShort), '탐색기 행 유효기간');
   assert.ok(html.includes(all.rows[0].m.mentions.join('·') + '/' + all.rows[0].row.cells[0].trials), '탐색기 원본 mentions 병기');
   assert.ok(!html.includes('NaN') && !html.includes('undefined'), '탐색기 NaN 없음');
 }
