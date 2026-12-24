@@ -1,0 +1,38 @@
+{
+  "source": "GenRank.com",
+  "window": {
+    "from_week": "2026-11-29",
+    "to_week": "2026-12-20"
+  },
+  "methodology": "7.2",
+  "collectedAt": "2026-12-22T22:11:51.696Z",
+  "categories": 72,
+  "brands": 1440,
+  "files": {
+    "data/data.json": {
+      "sha256": "c4710e91126fed786d0bfb79d95a3221bfa64a29659ad8eb7ebd24095c90e8d6",
+      "bytes": 858819
+    },
+    "data/brands.csv": {
+      "sha256": "cce0a88620dd0127201e86d413a7a39a2533c9fe94171a52d6d24e1c1db8461a",
+      "rows": 1440
+    },
+    "data/brands.json": {
+      "sha256": "462f4e4e66b9f9df3d2038d4162110c6380382eb6153a3260293f8fc99a08240",
+      "rows": 1440
+    },
+    "data/categories.json": {
+      "sha256": "4bf1a4a3718e6c14b7a3a53d0184f24fa9b69dd0b21726f44c9f9f582f20bbdb",
+      "rows": 72
+    },
+    "data/citations.csv": {
+      "sha256": "614ac20764c83cdd19ac555140699f9be1b0f020da0b205c119ad84dbf4212ea",
+      "rows": 360
+    },
+    "data/questions.csv": {
+      "sha256": "601f47893099a2a5d972a26a9ad8d942c108b7e38cfc8ecb838e48996f6bff5a",
+      "rows": 510
+    }
+  },
+  "verify": "npm run verify — 원본 mentions/trials에서 전 지표 독립 재계산·해시 대조"
+}

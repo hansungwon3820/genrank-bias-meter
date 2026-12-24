@@ -5,6 +5,7 @@
 // 실행: npm run verify   (또는 node scripts/verify.mjs)
 // 불일치가 하나라도 있으면 목록을 출력하고 종료 코드 1로 끝난다.
 import { readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -1166,6 +1167,29 @@ for (const [label, needle] of [
     checks++;
     if (!indexHTML.includes('data/questions.csv'))
       mismatches.push('Dataset 구조화 데이터에 질문 CSV 배포 주소 없음');
+  }
+}
+
+// ── 3g) 데이터 무결성 매니페스트: 파일 해시를 다시 계산해 대조 ──────────
+{
+  const manFile = join(root, 'data/manifest.json');
+  if (!existsSync(manFile)) mismatches.push('data/manifest.json 없음 (npm run build 필요)');
+  else {
+    const man = JSON.parse(readFileSync(manFile, 'utf8'));
+    eq('매니페스트 측정 구간', JSON.stringify(man.window), JSON.stringify(DATA.window));
+    eq('매니페스트 카테고리 수', man.categories, DATA.categories.length);
+    eq('매니페스트 브랜드 수', man.brands, ALL.length);
+    for (const [rel, info] of Object.entries(man.files || {})) {
+      const bytes = readFileSync(join(root, rel));
+      eq(`매니페스트 해시 ${rel}`, info.sha256, createHash('sha256').update(bytes).digest('hex'));
+    }
+    checks++;
+    const dataHash = createHash('sha256').update(readFileSync(join(root, 'data/data.json'))).digest('hex');
+    if (!indexHTML.includes(dataHash.slice(0, 16) + '…'))
+      mismatches.push('루트 본문에 data.json 해시 앞자리 없음');
+    checks++;
+    if (!indexHTML.includes('href="data/manifest.json"'))
+      mismatches.push('루트 본문에 매니페스트 링크 없음');
   }
 }
 
