@@ -1007,6 +1007,18 @@ const supportSensitivity = [0.05, 0.10, 0.15].map(th => ({ th,
   solo: ALL.filter(x => x.m.topShare >= 0.5 && supportAt(x, th) <= 2 && x.m.totalM >= 8).length,
   consensus: ALL.filter(x => x.m.consensus >= 80 && supportAt(x, th) === 6).length }));
 
+// 질문 프레이밍: 공개된 질문 텍스트가 전체 질문의 몇 %이고, 어떤 말로
+// 묻는지가 순위의 성격을 정한다. 가격 질문이 없으면 가성비 순위가 아니다.
+const allQuestionTexts = DATA.categories.flatMap(c => c.questionTexts || []);
+const totalQuestions = DATA.categories.reduce((a, c) => a + c.questions, 0);
+const questionCoverage = totalQuestions ? allQuestionTexts.length / totalQuestions : 0;
+const kwCount = kw => allQuestionTexts.filter(q => q.includes(kw)).length;
+const questionFraming = {
+  total: totalQuestions, shown: allQuestionTexts.length, coverage: questionCoverage,
+  recommend: kwCount('추천'), best: kwCount('가장'), good: kwCount('좋은'),
+  price: kwCount('가격'), cheap: kwCount('저렴'), howMuch: kwCount('얼마'),
+};
+
 const indexHTML = `<!doctype html>
 <html lang="ko">
 <head>
@@ -1439,6 +1451,7 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       ${typeRows.map(t=>`<tr><th>${esc(typeLabels[t.type] || t.type)}</th><td>${Math.round(t.responses/typeTotal*100)}%</td><td>${t.domains}곳</td></tr>`).join('\n')}
     </table></div>
     <p class="hint" style="margin-top:12px">상위 출처 도메인 중 한 AI만 인용한 곳이 ${singleModelDomains}곳, 여섯 AI가 모두 인용한 곳은 ${allModelDomains}곳뿐입니다. 합의의 근거가 공유된 출처인지, 각자 다른 곳을 본 결과인지 구분해야 하는 이유입니다.</p>
+    <p class="hint" style="margin-top:14px"><strong>질문 프레이밍도 순위를 정합니다.</strong> 공개된 질문 텍스트는 전체 질문 ${questionFraming.total.toLocaleString('ko-KR')}개 중 ${questionFraming.shown}개(${Math.round(questionFraming.coverage * 100)}%)뿐이라 방법론을 질문만으로 재현할 수는 없습니다. 공개 질문 ${questionFraming.shown}개 중 "추천"이 ${questionFraming.recommend}개, "가장"이 ${questionFraming.best}개, "좋은"이 ${questionFraming.good}개인데 "가격"은 ${questionFraming.price}개, "저렴"은 ${questionFraming.cheap}개, "얼마"는 ${questionFraming.howMuch}개입니다. 즉 이 순위는 가성비 순위가 아니라 "추천·최고"로 물었을 때의 답입니다. 가격 판단은 영수증의 결제 전 체크리스트에서 따로 하세요.</p>
     <p class="hint" style="margin-top:14px">AI별 출처 인용률: ${citedByModel.map(x=>`${esc(x.model.name)} ${Math.round(x.rate*100)}% (${x.cited}/${x.asked})`).join(' · ')}</p>
   </section>
 
