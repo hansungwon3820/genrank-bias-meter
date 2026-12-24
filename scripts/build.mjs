@@ -2209,6 +2209,15 @@ const enHTML = `<!doctype html>
 <link rel="alternate" hreflang="x-default" href="${BASE}">
 ${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BASE + 'en/', 'website', '', { locale: 'en_US', siteName: 'AI Recommendation Bias Meter', alt: `AI Recommendation Bias Meter — average consensus ${avgConsensus}, ${solo.length} single-AI brands, ${DATA.categories.length} categories and ${ALL.length.toLocaleString('ko-KR')} brands` })}
 <link rel="stylesheet" href="../style.css?v=${ASSET_V}">
+<script type="application/ld+json">${JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: [
+    { '@type': 'Question', name: 'Does high consensus mean a good product?',
+      acceptedAnswer: { '@type': 'Answer', text: `No. Consensus only measures whether the six AIs say the same thing; it is not a quality or sales ranking. Average consensus is ${avgConsensus}, and only ${consensusList.length} brands are pushed by all six AIs at 30% or more.` } },
+    { '@type': 'Question', name: 'Where does the data come from?',
+      acceptedAnswer: { '@type': 'Answer', text: `Every number comes from the GenRank.com API v2 (models, categories, matrix, rankings, graph, citations, questions), collected into static data so no API key reaches the browser. Measurement window ${W.from_week} to ${W.to_week}, methodology v${DATA.methodology}.` } },
+  ],
+})}</script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -2232,8 +2241,20 @@ ${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BA
 <li><strong>The official rank is not a mention count.</strong> In ${mentionInversions.length} of ${scorePairs.length.toLocaleString('ko-KR')} adjacent pairs (${Math.round(mentionInversions.length / scorePairs.length * 100)}%), the higher-ranked brand was mentioned fewer times. Which AI pushes a brand changes its score.</li>
 <li><strong>Six screens, four families.</strong> Google and Naver each appear twice, so "six AIs agree" can be four independent voices agreeing.</li>
 <li><strong>Removing one AI reshuffles the board.</strong> Dropping ${esc(kingByTop1.model.name)} changes the #1 brand in ${kingByTop1.top1Changed} of ${DATA.categories.length} categories.</li>
+<li><strong>Ask six AIs for #1, get about three answers.</strong> All six top picks match in only ${pickUnanimous} of ${DATA.categories.length} categories, with ${pickDistinctAvg.toFixed(2)} distinct #1 picks per category on average. Comparing each AI's top-5 list, two AIs share only ${top5Overall.toFixed(2)} of 5 brands on average.</li>
+<li><strong>The top is sticky, the bottom churns.</strong> ${top1Kept} of ${DATA.categories.length} previous #1 brands kept #1 this week, while only ${persistLow.still} of ${persistLow.denom} brands ranked 16-20 last week are still in the top 20.</li>
+<li><strong>Verdicts can hinge on a single mention.</strong> For ${borderFlipBrands.size} of ${ALL.length.toLocaleString('ko-KR')} brands, one more or one fewer mention in a borderline cell would flip the verdict wording — which is why every receipt shows raw mentions/trials.</li>
 </ul>
 <p>Every brand gets a "pre-purchase verification receipt": per-AI mention rates with raw mentions/trials, consensus, bias, supporting AIs, a counterfactual fragility index (what happens if the loudest AI is removed), stronger alternatives, and a plain-language next action. Consensus is not quality — this meter only checks whether AIs say the same thing.</p>
+<h2>Frequently asked questions</h2>
+<dl>
+<dt>Does high consensus mean a good product?</dt>
+<dd>No. Consensus only measures whether the six AIs say the same thing; it is not a quality or sales ranking. Average consensus is ${avgConsensus}, and only ${consensusList.length} brands are pushed by all six AIs at 30% or more.</dd>
+<dt>Where does the data come from?</dt>
+<dd>Every number comes from the GenRank.com API v2 (models, categories, matrix, rankings, graph, citations, questions), collected into static data so no API key reaches the browser. Measurement window ${W.from_week} to ${W.to_week}, methodology v${DATA.methodology}.</dd>
+<dt>Can I download the data?</dt>
+<dd>Yes: <a href="../data/brands.csv" download>brand metrics CSV</a>, <a href="../data/brands.json" download>brand metrics JSON</a>, and <a href="../data/categories.json" download>category aggregates JSON</a> are regenerated on every build and cross-checked row by row against the raw mentions/trials.</dd>
+</dl>
 <p><a href="../">Open the meter</a> · <a href="../#overview">All ${ALL.length.toLocaleString('ko-KR')} brands at a glance</a> · <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></p>
 </section>
 </main>

@@ -562,6 +562,26 @@ for (const [label, needle] of [
   if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label}: 본문에 "${needle}" 없음 (빌드가 원본과 어긋남)`);
 }
 
+// ── 3a1) 화면값 대조: 영어 랜딩 핵심 수치 ───────────────────────────────
+{
+  const enFile = join(root, 'en/index.html');
+  if (!existsSync(enFile)) mismatches.push('en/index.html 없음 (npm run build 필요)');
+  else {
+    const enHTML = readFileSync(enFile, 'utf8');
+    for (const [label, needle] of [
+      ['EN 1위 픽 만장일치', `All six top picks match in only ${pickUnanimousV} of ${DATA.categories.length} categories`],
+      ['EN TOP5 겹침', `two AIs share only ${top5OverallV.toFixed(2)} of 5 brands`],
+      ['EN 1위 수성', `${top1KeptV} of ${DATA.categories.length} previous #1 brands kept #1`],
+      ['EN 판정 뒤집힘', `For ${borderFlipBrandsV.size} of ${ALL.length.toLocaleString()} brands, one more or one fewer mention`],
+      ['EN FAQ 구조화 데이터', '"@type":"FAQPage"'],
+      ['EN 데이터셋 링크', 'href="../data/categories.json"'],
+    ]) {
+      checks++;
+      if (!enHTML.includes(needle)) mismatches.push(`화면 en ${label}: 본문에 "${needle}" 없음`);
+    }
+  }
+}
+
 // ── 3a2) 화면값 대조: 히트맵 행 정렬용 data 속성 (카테고리 평균 합의도) ──
 {
   const heatRowsV = [...indexHTML.matchAll(/<tr data-heat-cat="([^"]+)" data-avg-consensus="(\d+)" data-root="([^"]*)" data-name="([^"]*)">/g)];
