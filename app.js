@@ -1459,6 +1459,27 @@ document.addEventListener('click', e => {
   if (status) status.textContent = want === '전체' ? '' : `${want} ${shown}개만 표시 중`;
 });
 
+// 히트맵 행 정렬: 기본은 평균 합의도 높은 순(정적 HTML 순서)이고, 낮은 순·
+// 분야·이름 순으로 행만 재배열한다. 칸 링크와 판정 필터 상태는 그대로 남는다.
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-heat-sort]');
+  if (!btn) return;
+  const mode = btn.dataset.heatSort;
+  document.querySelectorAll('[data-heat-sort]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b === btn)));
+  const rows = [...document.querySelectorAll('table.heatmap tr[data-heat-cat]')];
+  if (!rows.length) return;
+  const byName = (a, b) => (a.dataset.root + a.dataset.name).localeCompare(b.dataset.root + b.dataset.name, 'ko-KR');
+  rows.sort((a, b) => mode === 'avg-asc'
+    ? Number(a.dataset.avgConsensus) - Number(b.dataset.avgConsensus) || byName(a, b)
+    : mode === 'root-name' ? byName(a, b)
+    : Number(b.dataset.avgConsensus) - Number(a.dataset.avgConsensus) || byName(a, b));
+  const parent = rows[0].parentNode;
+  rows.forEach(r => parent.appendChild(r));
+  const status = document.querySelector('#heatSortStatus');
+  if (status) status.textContent = `${btn.textContent}으로 정렬됨`;
+});
+
 // 히트맵 1,440개 칸이 전부 Tab 정지점이면 키보드로는 페이지를 못 지난다.
 // 칸 하나만 Tab으로 닿고, 방향키·Home·End로 칸 사이를 움직인다(roving tabindex).
 function setupHeatmapKeyboard() {

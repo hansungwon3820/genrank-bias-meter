@@ -532,6 +532,25 @@ for (const [label, needle] of [
   if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label}: 본문에 "${needle}" 없음 (빌드가 원본과 어긋남)`);
 }
 
+// ── 3a2) 화면값 대조: 히트맵 행 정렬용 data 속성 (카테고리 평균 합의도) ──
+{
+  const heatRowsV = [...indexHTML.matchAll(/<tr data-heat-cat="([^"]+)" data-avg-consensus="(\d+)" data-root="([^"]*)" data-name="([^"]*)">/g)];
+  eq('히트맵 행 수', heatRowsV.length, DATA.categories.length);
+  for (const f of heatRowsV) {
+    const cat = DATA.categories.find(c => c.key === f[1]);
+    if (!cat) { mismatches.push(`히트맵 행 ${f[1]}: 원본에 없는 카테고리`); continue; }
+    const items = ALL.filter(x => x.cat.key === cat.key);
+    eq(`히트맵 ${cat.key} 평균 합의도`, f[2], Math.round(avgOf(items.map(x => x.m.consensus))));
+    eq(`히트맵 ${cat.key} 분야`, unesc(f[3]), cat.rootName);
+    eq(`히트맵 ${cat.key} 이름`, unesc(f[4]), cat.name);
+  }
+  for (const mode of ['avg-desc', 'avg-asc', 'root-name']) {
+    checks++;
+    if (!indexHTML.includes(`data-heat-sort="${mode}"`))
+      mismatches.push(`히트맵 정렬 버튼 ${mode} 없음`);
+  }
+}
+
 // ── 3b) 화면값 대조: 전체 지표 CSV 전 행 ────────────────────────────────
 {
   const csvFile = join(root, 'data/brands.csv');
