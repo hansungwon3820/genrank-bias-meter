@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 41개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 42개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -194,7 +194,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-shake"><span class="chapter-no">02</span>흔들림 검증</a>
       <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li><li><a href="#persistence">순위 지속성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
-      <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#families">독립 목소리</a></li></ul></div>
+      <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
       <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
@@ -732,6 +732,24 @@
 <tr><th>Claude Haiku 5.5 – Naver AI Tab</th><td>아니오</td><td>2.69개</td><td>2곳</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">같은 제공자 가족 쌍(Google·Naver 각 한 쌍)의 평균 겹침은 3.34개로, 다른 가족 쌍 평균 3.05개보다 높습니다. 가족이 같으면 후보 목록까지 닮는다는 뜻이라, 교차 확인은 같은 가족의 다른 화면이 아니라 다른 가족 AI로 해야 독립적인 확인이 됩니다. 언급률 동률이면 공식 순위가 앞선 브랜드를 상위 5개에 넣었습니다.</p>
+    </div>
+  </section>
+
+
+  <section id="weight-paradox" aria-label="패널 가중치 역설">
+    <div class="sec-head">
+      <h2>가장 무거운 AI가, 가장 차갑게 밉니다</h2>
+      <p>GenRank.com 패널 가중치(models API)는 AI마다 다른 무게를 줍니다. 가장 무거운 AI는 GPT-6 Luna(가중치 0.25)인데, 브랜드 1,440개에서 이 AI의 언급률이 단독 최저인 경우가 <strong>282개</strong>로 여섯 AI 중 Naver AI Tab(337개) 다음으로 많고, 단독 최고인 경우는 64개뿐입니다. 반대로 가장 자주 단독 최고로 미는 AI는 Gemini 3.5 Flash-Lite(299개, 가중치 0.16)입니다. 즉 순위판에서 가장 큰 목소리를 가진 AI가, 정작 브랜드를 가장 덜 미는 AI입니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>AI</th><th>패널 가중치</th><th>평균 언급률</th><th>단독 최고인 브랜드</th><th>단독 최저인 브랜드</th></tr>
+        <tr><th>GPT-6 Luna</th><td>0.25</td><td>10.5%</td><td>64개</td><td>282개</td></tr>
+<tr><th>Naver AI Briefing</th><td>0.23</td><td>12.3%</td><td>143개</td><td>176개</td></tr>
+<tr><th>Claude Haiku 5.5</th><td>0.19</td><td>15.2%</td><td>294개</td><td>76개</td></tr>
+<tr><th>Gemini 3.5 Flash-Lite</th><td>0.16</td><td>15.2%</td><td>299개</td><td>49개</td></tr>
+<tr><th>Google AI Overviews</th><td>0.09</td><td>14.1%</td><td>130개</td><td>56개</td></tr>
+<tr><th>Naver AI Tab</th><td>0.08</td><td>10.5%</td><td>52개</td><td>337개</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">가중 언급률로 카테고리를 다시 줄 세우면 단순 평균 언급률 기준과 1위가 8곳, 공식 1위와는 21/72곳 갈리고, 브랜드별 순위는 평균 0.85계단 움직입니다(5계단 이상 15개). 가중·단순 언급률의 평균 차이는 0.61%p로 작아 보여도, 그 차이가 1위를 바꾸는 카테고리가 그만큼 있다는 뜻입니다. 영수증의 패널 가중 언급률이 단순 평균보다 낮으면, 무거운 AI들이 그 브랜드를 차갑게 본다는 신호로 읽으세요. 단독 최고·최저는 언급률 동률인 브랜드를 뺀 수입니다.</p>
     </div>
   </section>
 

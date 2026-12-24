@@ -505,6 +505,19 @@ const catCiteV = DATA.categories.map(cat => {
     cons: avgOf(ALL.filter(x => x.cat.key === cat.key).map(x => x.m.consensus)) };
 });
 const citeCorrV = corrOf(catCiteV.map(x => x.rate), catCiteV.map(x => x.cons));
+// 가중치 역설: 단독 최고/최저 AI 수와 가중 재정렬을 원시 rates에서 재계산한다.
+const weightRowsV = MODELS.map((model, i) => `<tr><th>${model.name}</th><td>${model.weight}</td><td>${(avgOf(ALL.map(x => x.m.rates[i])) * 100).toFixed(1)}%</td><td>${ALL.filter(x => x.m.rates[i] === Math.max(...x.m.rates) && x.m.rates.filter(r => r === x.m.rates[i]).length === 1).length}개</td><td>${ALL.filter(x => x.m.rates[i] === Math.min(...x.m.rates) && x.m.rates.filter(r => r === x.m.rates[i]).length === 1).length}개</td></tr>`);
+let wTopMeanV = 0, wTopOffV = 0, wGap5V = 0; const wGapsV = [];
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const byW = [...items].sort((a, b) => b.m.weightedMean - a.m.weightedMean || b.m.mean - a.m.mean);
+  const byM = [...items].sort((a, b) => b.m.mean - a.m.mean);
+  if (byW[0] !== byM[0]) wTopMeanV++;
+  if (byW[0].row.rank !== 1) wTopOffV++;
+  byW.forEach((x, i) => { const g = Math.abs(i - byM.indexOf(x)); wGapsV.push(g); if (g >= 5) wGap5V++; });
+}
+
+
 
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
@@ -556,6 +569,8 @@ for (const [label, needle] of [
   ...persistRowsV.map((row, i) => [`순위 지속성 표 ${i + 1}행`, row]),
   ['인용률·합의도 상관', `평균 합의도의 상관은 ${citeCorrV.toFixed(2)}로 사실상 무관합니다`],
   ...citeRowsV.map((row, i) => [`인용 습관 표 ${MODELS[i].name} 행`, row]),
+  ...weightRowsV.map((row, i) => [`가중치 역설 표 ${MODELS[i].name} 행`, row]),
+  ['가중 재정렬 1위 갈림', `단순 평균 언급률 기준과 1위가 ${wTopMeanV}곳, 공식 1위와는 ${wTopOffV}/${DATA.categories.length}곳 갈리고, 브랜드별 순위는 평균 ${avgOf(wGapsV).toFixed(2)}계단 움직입니다(5계단 이상 ${wGap5V}개)`],
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;

@@ -1113,6 +1113,36 @@ const faqItems = [
 ];
 const faqHTML = faqItems.map(f => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)} <a href="${f.href}">${esc(f.link)}</a></dd>`).join('\n');
 
+
+// 가중치 역설: 패널 가중치(models API)가 가장 큰 AI가 실제로는 가장 차갑게
+// 미는지 잰다. 브랜드마다 언급률이 단독 최고/최저인 AI를 세고(동률은 제외),
+// 가중 언급률로 다시 줄 세우면 단순 평균·공식 순위와 1위가 몇 곳 갈리는지 본다.
+// 가중치는 "얼마나 믿을지"의 선언인데, 그 AI의 추천 성향과 어긋나면 순위판의
+// 무게중심이 어디에 있는지 사용자가 알아야 한다.
+const weightRows = MODELS.map((model, i) => ({
+  model,
+  meanRate: avg(ALL.map(x => x.m.rates[i])),
+  soleMax: ALL.filter(x => x.m.rates[i] === Math.max(...x.m.rates)
+    && x.m.rates.filter(r => r === x.m.rates[i]).length === 1).length,
+  soleMin: ALL.filter(x => x.m.rates[i] === Math.min(...x.m.rates)
+    && x.m.rates.filter(r => r === x.m.rates[i]).length === 1).length,
+}));
+const weightHeaviest = [...weightRows].sort((a, b) => b.model.weight - a.model.weight)[0];
+const weightColdest = [...weightRows].sort((a, b) => b.soleMin - a.soleMin)[0];
+const weightWarmest = [...weightRows].sort((a, b) => b.soleMax - a.soleMax)[0];
+let weightedTopVsMean = 0, weightedTopVsOfficial = 0, weightedGap5 = 0;
+const weightedGaps = [];
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const byW = [...items].sort((a, b) => b.m.weightedMean - a.m.weightedMean || b.m.mean - a.m.mean);
+  const byM = [...items].sort((a, b) => b.m.mean - a.m.mean);
+  if (byW[0] !== byM[0]) weightedTopVsMean++;
+  if (byW[0].row.rank !== 1) weightedTopVsOfficial++;
+  byW.forEach((x, i) => { const g = Math.abs(i - byM.indexOf(x)); weightedGaps.push(g); if (g >= 5) weightedGap5++; });
+}
+const weightedMeanGap = avg(weightedGaps);
+const weightedAbsDiff = avg(ALL.map(x => Math.abs(x.m.weightedMean - x.m.mean)));
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1125,7 +1155,7 @@ const CHAPTERS = [
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
-    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#families', '독립 목소리']] },
+    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계']] },
@@ -1552,6 +1582,19 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
         ${[...top5Pairs].sort((a, b) => b.avgOverlap - a.avgOverlap).map(x => `<tr><th>${esc(x.a.name)} – ${esc(x.b.name)}</th><td>${x.family ? '예' : '아니오'}</td><td>${x.avgOverlap.toFixed(2)}개</td><td>${x.identical}곳</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">같은 제공자 가족 쌍(Google·Naver 각 한 쌍)의 평균 겹침은 ${top5Family.toFixed(2)}개로, 다른 가족 쌍 평균 ${top5NonFamily.toFixed(2)}개보다 높습니다. 가족이 같으면 후보 목록까지 닮는다는 뜻이라, 교차 확인은 같은 가족의 다른 화면이 아니라 다른 가족 AI로 해야 독립적인 확인이 됩니다. 언급률 동률이면 공식 순위가 앞선 브랜드를 상위 5개에 넣었습니다.</p>
+    </div>
+  </section>
+
+
+  <section id="weight-paradox" aria-label="패널 가중치 역설">
+    <div class="sec-head">
+      <h2>가장 무거운 AI가, 가장 차갑게 밉니다</h2>
+      <p>GenRank.com 패널 가중치(models API)는 AI마다 다른 무게를 줍니다. 가장 무거운 AI는 ${esc(weightHeaviest.model.name)}(가중치 ${weightHeaviest.model.weight})인데, 브랜드 ${ALL.length.toLocaleString('ko-KR')}개에서 이 AI의 언급률이 단독 최저인 경우가 <strong>${weightHeaviest.soleMin}개</strong>로 여섯 AI 중 ${weightColdest === weightHeaviest ? '가장 많고' : `${esc(weightColdest.model.name)}(${weightColdest.soleMin}개) 다음으로 많고`}, 단독 최고인 경우는 ${weightHeaviest.soleMax}개뿐입니다. 반대로 가장 자주 단독 최고로 미는 AI는 ${esc(weightWarmest.model.name)}(${weightWarmest.soleMax}개, 가중치 ${weightWarmest.model.weight})입니다. 즉 순위판에서 가장 큰 목소리를 가진 AI가, 정작 브랜드를 가장 덜 미는 AI입니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>AI</th><th>패널 가중치</th><th>평균 언급률</th><th>단독 최고인 브랜드</th><th>단독 최저인 브랜드</th></tr>
+        ${weightRows.map(w => `<tr><th>${esc(w.model.name)}</th><td>${w.model.weight}</td><td>${(w.meanRate * 100).toFixed(1)}%</td><td>${w.soleMax}개</td><td>${w.soleMin}개</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">가중 언급률로 카테고리를 다시 줄 세우면 단순 평균 언급률 기준과 1위가 ${weightedTopVsMean}곳, 공식 1위와는 ${weightedTopVsOfficial}/${DATA.categories.length}곳 갈리고, 브랜드별 순위는 평균 ${weightedMeanGap.toFixed(2)}계단 움직입니다(5계단 이상 ${weightedGap5}개). 가중·단순 언급률의 평균 차이는 ${(weightedAbsDiff * 100).toFixed(2)}%p로 작아 보여도, 그 차이가 1위를 바꾸는 카테고리가 그만큼 있다는 뜻입니다. 영수증의 패널 가중 언급률이 단순 평균보다 낮으면, 무거운 AI들이 그 브랜드를 차갑게 본다는 신호로 읽으세요. 단독 최고·최저는 언급률 동률인 브랜드를 뺀 수입니다.</p>
     </div>
   </section>
 
