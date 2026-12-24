@@ -420,6 +420,25 @@ const boundaryRowsV = [
   `<tr><th>지난주에도 순위권 안</th><td>${incumbentsV.length}개</td><td>${avgOf(incumbentsV.map(x => x.row.rank)).toFixed(1)}위</td><td>${avgOf(incumbentsV.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(incumbentsV.map(x => x.m.support)).toFixed(2)}/6</td></tr>`,
 ];
 
+// 인용 습관: citations answers 원시값에서 AI별 인용률·카테고리 상관을 재계산한다.
+const citeRowsV = MODELS.map((model, i) => {
+  let asked = 0, cited = 0, zeroCats = 0;
+  for (const cat of DATA.categories) {
+    const a = (cat.citations?.answers || [])[i];
+    if (!a) continue;
+    asked += a.asked; cited += a.cited; if (a.cited === 0) zeroCats++;
+  }
+  return `<tr><th>${model.name}</th><td>${cited.toLocaleString()}/${asked.toLocaleString()}</td><td>${Math.round(cited / asked * 100)}%</td><td>${zeroCats}개</td></tr>`;
+});
+const catCiteV = DATA.categories.map(cat => {
+  const answers = cat.citations?.answers || [];
+  const asked = answers.reduce((a, x) => a + x.asked, 0);
+  const cited = answers.reduce((a, x) => a + x.cited, 0);
+  return { rate: asked ? cited / asked : 0,
+    cons: avgOf(ALL.filter(x => x.cat.key === cat.key).map(x => x.m.consensus)) };
+});
+const citeCorrV = corrOf(catCiteV.map(x => x.rate), catCiteV.map(x => x.cons));
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -458,6 +477,8 @@ for (const [label, needle] of [
   ...silenceRowsV.map((row, i) => [`침묵 표 ${MODELS[i].name} 행`, row]),
   ['TOP20 진입자 수', `순위권 밖에서 들어온 브랜드는 <strong>${entrantsV.length}개(${Math.round(entrantsV.length / ALL.length * 100)}%)</strong>`],
   ...boundaryRowsV.map((row, i) => [`TOP20 경계 표 ${i + 1}행`, row]),
+  ['인용률·합의도 상관', `평균 합의도의 상관은 ${citeCorrV.toFixed(2)}로 사실상 무관합니다`],
+  ...citeRowsV.map((row, i) => [`인용 습관 표 ${MODELS[i].name} 행`, row]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;

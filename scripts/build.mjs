@@ -636,6 +636,29 @@ const pickBest = [...pickByModel].sort((a, b) => b.agreeOfficial - a.agreeOffici
 const pickWorst = [...pickByModel].sort((a, b) => a.agreeOfficial - b.agreeOfficial)[0];
 const pickSplitExample = [...topPickCats].sort((a, b) => b.distinct - a.distinct)[0];
 
+// 인용 습관: citations answers의 asked/cited로 AI마다 답변에 출처를 다는
+// 비율을 재고, 카테고리 인용률이 합의도와 관계있는지 본다. 출처를 많이
+// 단다고 여섯 AI가 더 합의하는 것은 아니라는 분리가 목적이다.
+const citeHabit = MODELS.map((model, i) => {
+  let asked = 0, cited = 0, zeroCats = 0;
+  for (const cat of DATA.categories) {
+    const a = (cat.citations?.answers || [])[i];
+    if (!a) continue;
+    asked += a.asked; cited += a.cited; if (a.cited === 0) zeroCats++;
+  }
+  return { model, asked, cited, rate: asked ? cited / asked : 0, zeroCats };
+});
+const citeMost = [...citeHabit].sort((a, b) => b.rate - a.rate)[0];
+const citeLeast = [...citeHabit].sort((a, b) => a.rate - b.rate)[0];
+const catCiteRates = DATA.categories.map(cat => {
+  const answers = cat.citations?.answers || [];
+  const asked = answers.reduce((a, x) => a + x.asked, 0);
+  const cited = answers.reduce((a, x) => a + x.cited, 0);
+  return { cat, rate: asked ? cited / asked : 0,
+    cons: avg(ALL.filter(x => x.cat.key === cat.key).map(x => x.m.consensus)) };
+}).sort((a, b) => a.rate - b.rate);
+const citeConsCorr = corr(catCiteRates.map(x => x.rate), catCiteRates.map(x => x.cons));
+
 // 카테고리 밀도: 모든 카테고리가 TOP20을 보여주지만 전체 브랜드 풀은
 // 극단적으로 다르다. 좁은 카테고리의 20위는 전체의 대부분이고, 넓은
 // 카테고리의 20위는 빙산의 일각이라 같은 순위를 같은 무게로 읽으면 안 된다.
@@ -1610,7 +1633,12 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
     </table></div>
     <p class="hint" style="margin-top:12px">상위 출처 도메인 중 한 AI만 인용한 곳이 ${singleModelDomains}곳, 여섯 AI가 모두 인용한 곳은 ${allModelDomains}곳뿐입니다. 합의의 근거가 공유된 출처인지, 각자 다른 곳을 본 결과인지 구분해야 하는 이유입니다.</p>
     <p class="hint" style="margin-top:14px"><strong>질문 프레이밍도 순위를 정합니다.</strong> 공개된 질문 텍스트는 전체 질문 ${questionFraming.total.toLocaleString('ko-KR')}개 중 ${questionFraming.shown}개(${Math.round(questionFraming.coverage * 100)}%)뿐이라 방법론을 질문만으로 재현할 수는 없습니다. 공개 질문 ${questionFraming.shown}개 중 "추천"이 ${questionFraming.recommend}개, "가장"이 ${questionFraming.best}개, "좋은"이 ${questionFraming.good}개인데 "가격"은 ${questionFraming.price}개, "저렴"은 ${questionFraming.cheap}개, "얼마"는 ${questionFraming.howMuch}개입니다. 즉 이 순위는 가성비 순위가 아니라 "추천·최고"로 물었을 때의 답입니다. 가격 판단은 영수증의 결제 전 체크리스트에서 따로 하세요.</p>
-    <p class="hint" style="margin-top:14px">AI별 출처 인용률: ${citedByModel.map(x=>`${esc(x.model.name)} ${Math.round(x.rate*100)}% (${x.cited}/${x.asked})`).join(' · ')}</p>
+    <h3 class="mover-head">AI별 인용 습관 — 출처를 다는 AI와 안 다는 AI</h3>
+    <p>답변에 출처 인용이 붙은 비율은 AI마다 다릅니다. ${esc(citeMost.model.name)}는 질문 ${citeMost.asked.toLocaleString('ko-KR')}개 중 ${citeMost.cited.toLocaleString('ko-KR')}개(${Math.round(citeMost.rate * 100)}%)에 출처를 달았지만, ${esc(citeLeast.model.name)}는 ${Math.round(citeLeast.rate * 100)}%(${citeLeast.cited.toLocaleString('ko-KR')}/${citeLeast.asked.toLocaleString('ko-KR')})뿐입니다. 카테고리 단위로 봐도 인용률이 가장 낮은 <a href="c/${esc(catCiteRates[0].cat.key)}/">${esc(catCiteRates[0].cat.name)}</a>은 ${Math.round(catCiteRates[0].rate * 100)}%, 가장 높은 카테고리는 ${Math.round(catCiteRates.at(-1).rate * 100)}%입니다. 그런데 카테고리 인용률과 평균 합의도의 상관은 ${citeConsCorr.toFixed(2)}로 사실상 무관합니다 — <strong>출처를 많이 단다고 여섯 AI가 더 합의하는 것은 아니고, 합의가 높다고 근거가 탄탄한 것도 아닙니다.</strong></p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>AI</th><th>출처 인용 답변</th><th>인용률</th><th>인용 0회 카테고리</th></tr>
+      ${citeHabit.map(x => `<tr><th>${esc(x.model.name)}</th><td>${x.cited.toLocaleString('ko-KR')}/${x.asked.toLocaleString('ko-KR')}</td><td>${Math.round(x.rate * 100)}%</td><td>${x.zeroCats}개</td></tr>`).join('\n')}
+    </table></div>
   </section>
 
 ${chapterDivider('chapter-method')}
