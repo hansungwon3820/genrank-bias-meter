@@ -1103,7 +1103,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   temporalCoverage: `${W.from_week}/${W.to_week}`,
   creator: { '@type': 'Person', name: '한승원' },
   variableMeasured: ['합의도', '편향도', '지지 AI 수', '무너짐 지수', '버팀 점수', '실효 AI 수', '가족 합의도', '언급 1회당 점수'],
-  distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: BASE + 'data/data.json' }],
+  distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: BASE + 'data/data.json' }, { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: BASE + 'data/brands.csv' }],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'ItemList',
@@ -1547,6 +1547,7 @@ ${chapterDivider('chapter-method')}
     <div class="sec-head">
       <h2>숫자는 어디서 왔나</h2>
       <p>모든 숫자는 GenRank.com API v2 응답입니다. 수집 코드는 공개 저장소에 있습니다: <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/src/genrank-api.mjs" target="_blank" rel="noopener">src/genrank-api.mjs</a>(API 클라이언트), <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/scripts/collect.mjs" target="_blank" rel="noopener">scripts/collect.mjs</a>(전체 수집). 쓰는 엔드포인트는 <code>GET /models</code>, <code>GET /categories</code>, <code>GET /categories/{key}/matrix</code>(브랜드×AI 언급 매트릭스), <code>GET /categories/{key}/rankings</code>(이번 주·지난주 순위), <code>GET /categories/{key}/graph</code>(동시언급), <code>GET /categories/{key}/citations</code>(인용 출처), <code>GET /categories/{key}/questions</code>(실제 질문)입니다. API 키는 브라우저에 넣지 않는 것이 API 문서의 지침이라, 수집한 결과를 정적 데이터로 저장해 보여줍니다. 출처: GenRank.com</p>
+      <p>직접 분석하고 싶으면 <a href="data/brands.csv" download>브랜드 ${ALL.length.toLocaleString('ko-KR')}개 지표 CSV</a>(카테고리·순위·합의도·편향도·지지·버팀·무너짐·실효 AI 수·합의 보정 순위·AI별 mentions/trials 원본 포함)나 <a href="data/data.json">수집 원본 JSON</a>을 내려받아 같은 숫자를 재현할 수 있습니다. CSV도 빌드 때마다 원본에서 다시 만들고, 검증 스크립트가 전 행을 대조합니다.</p>
     </div>
   </section>
 
@@ -1959,6 +1960,21 @@ ${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BA
 </html>
 `;
 
+// 전체 지표 CSV: 심사·재현용 다운로드. 화면 지표와 AI별 원본 mentions/trials를
+// 한 행에 담아, 스프레드시트만으로 합의도 공식을 다시 계산할 수 있게 한다.
+const csvCell = v => { const t = String(v ?? ''); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+const brandsCSV = [
+  ['category_key', 'category', 'root', 'rank', 'prev_rank', 'brand', 'slug', 'score', 'verdict',
+   'consensus', 'bias', 'support', 'robust', 'fragility', 'effective_ais', 'family_support',
+   'family_consensus', 'adj_rank', 'total_mentions', 'total_trials', 'mean_rate',
+   ...MODELS.flatMap(m => [`${m.id}_mentions`, `${m.id}_trials`])].join(','),
+  ...ALL.map(x => [x.cat.key, x.cat.name, x.cat.rootName, x.row.rank, x.row.prevRank ?? '', x.row.name,
+    x.row.slug, x.row.score, verdict(x.m)[0], x.m.consensus, x.m.bias, x.m.support, x.m.robustScore,
+    x.m.fragility, x.m.effectiveAIs.toFixed(2), x.m.familySupport, x.m.familyConsensus, x.adjRank,
+    x.m.totalM, x.m.trials, x.m.mean.toFixed(4),
+    ...x.row.cells.flatMap(c => [c.mentions, c.trials])].map(csvCell).join(',')),
+].join('\n') + '\n';
+
 // sitemap + robots. lastmod는 실제 수집일 그대로 둔다(오늘 날짜로 속이지 않는다).
 // 측정은 주 단위 갱신이라 changefreq는 weekly, 루트에만 og 이미지를 이미지 확장으로 단다.
 const lastmod = DATA.collectedAt.slice(0, 10);
@@ -1986,6 +2002,7 @@ mkdirSync(join(root, 'en'), { recursive: true });
 writeFileSync(join(root, 'en', 'index.html'), enHTML);
 writeFileSync(join(root, 'sitemap.xml'), sitemapXML);
 writeFileSync(join(root, 'robots.txt'), robotsTXT);
+writeFileSync(join(root, 'data/brands.csv'), brandsCSV);
 writeFileSync(join(root, '404.html'), `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>페이지를 찾을 수 없습니다 — AI 추천 편향 계기판</title><meta name="robots" content="noindex">

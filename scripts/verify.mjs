@@ -426,6 +426,53 @@ for (const [label, needle] of [
   if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label}: 본문에 "${needle}" 없음 (빌드가 원본과 어긋남)`);
 }
 
+// ── 3b) 화면값 대조: 전체 지표 CSV 전 행 ────────────────────────────────
+{
+  const csvFile = join(root, 'data/brands.csv');
+  if (!existsSync(csvFile)) mismatches.push('data/brands.csv 없음 (npm run build 필요)');
+  else {
+    const parseCSV = text => {
+      const rows = []; let row = [], cell = '', quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+          if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+          else if (ch === '"') quoted = false;
+          else cell += ch;
+        } else if (ch === '"') quoted = true;
+        else if (ch === ',') { row.push(cell); cell = ''; }
+        else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else if (ch !== '\r') cell += ch;
+      }
+      if (cell || row.length) { row.push(cell); rows.push(row); }
+      return rows;
+    };
+    const rows = parseCSV(readFileSync(csvFile, 'utf8'));
+    eq('CSV 행 수(머리글+브랜드)', rows.length, ALL.length + 1);
+    const head = rows[0] || [];
+    const col = name => head.indexOf(name);
+    for (const name of ['category_key', 'rank', 'brand', 'consensus', 'bias', 'support', 'robust',
+      'fragility', 'adj_rank', 'total_mentions', 'total_trials'])
+      eq(`CSV 열 ${name} 있음`, col(name) >= 0, true);
+    rows.slice(1).forEach((r, i) => {
+      const item = ALL[i];
+      if (!item) return;
+      const id = `CSV ${item.cat.key}/${item.row.name}`;
+      eq(`${id} 카테고리`, r[col('category_key')], item.cat.key);
+      eq(`${id} 순위`, r[col('rank')], item.row.rank);
+      eq(`${id} 이름`, r[col('brand')], item.row.name);
+      eq(`${id} 합의도`, r[col('consensus')], item.m.consensus);
+      eq(`${id} 편향도`, r[col('bias')], item.m.bias);
+      eq(`${id} 지지`, r[col('support')], item.m.support);
+      eq(`${id} 버팀`, r[col('robust')], item.m.robustScore);
+      eq(`${id} 무너짐`, r[col('fragility')], item.m.fragility);
+      eq(`${id} 보정 순위`, r[col('adj_rank')], item.adjRank);
+      eq(`${id} 총 언급`, r[col('total_mentions')], item.m.totalM);
+      eq(`${id} 총 시행`, r[col('total_trials')], item.m.trials);
+    });
+  }
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];
