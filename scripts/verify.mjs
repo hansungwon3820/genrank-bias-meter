@@ -372,6 +372,16 @@ const scriptRows = ['한글만', '영문만', '한글+영문 혼합'].map(label 
   return `<tr><th>${label}</th><td>${items.length}개</td><td>${avgOf(items.map(x => x.m.consensus)).toFixed(1)}</td><td>${consDev >= 0 ? '+' : ''}${consDev.toFixed(1)}</td><td>${avgOf(items.map(x => x.m.support)).toFixed(2)}/6</td><td>${supDev >= 0 ? '+' : ''}${supDev.toFixed(2)}</td><td>${pct(avgOf(items.map(x => x.m.mean)))}</td></tr>`;
 });
 
+// 언급 집중도: 카테고리별 1~5위 총 언급 비중과 합의도 상관을 재계산한다.
+const concCatsV = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+  const total = items.reduce((a, x) => a + x.m.totalM, 0);
+  return { cat, top5: total ? items.slice(0, 5).reduce((a, x) => a + x.m.totalM, 0) / total : 0,
+    cons: avgOf(items.map(x => x.m.consensus)) };
+}).sort((a, b) => b.top5 - a.top5);
+const concMedianV = concCatsV[Math.floor(concCatsV.length / 2)].top5;
+const concCorrV = corrOf(concCatsV.map(x => x.top5), concCatsV.map(x => x.cons));
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -400,6 +410,8 @@ for (const [label, needle] of [
   ...moveGroupRows.map((row, i) => [`순위 변동 폭별 합의도 표 ${i + 1}행`, row]),
   ['순위 구간 안 변동·합의도', moveBandText],
   ...scriptRows.map((row, i) => [`이름 표기별 합의도 표 ${i + 1}행`, row]),
+  ['언급 집중도 중앙값·극단', `공식 순위 1~5위가 차지하는 총 언급 비중의 중앙값은 ${pct(concMedianV)}인데, 가장 몰린 <a href="c/${concCatsV[0].cat.key}/">${escHtml(concCatsV[0].cat.name)}</a>은 ${pct(concCatsV[0].top5)}, 가장 퍼진 <a href="c/${concCatsV.at(-1).cat.key}/">${escHtml(concCatsV.at(-1).cat.name)}</a>은 ${pct(concCatsV.at(-1).top5)}입니다`],
+  ['언급 집중도·합의도 상관', `평균 합의도가 높은 것은 아니었습니다(상관 ${concCorrV.toFixed(2)})`],
 ]) {
   checks++;
   if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label}: 본문에 "${needle}" 없음 (빌드가 원본과 어긋남)`);

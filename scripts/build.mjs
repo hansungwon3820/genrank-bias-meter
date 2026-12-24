@@ -615,6 +615,16 @@ const densityQuartiles = [0, 1, 2, 3].map(q => {
   const items = ALL.filter(x => group.includes(x.cat));
   return { lo: group[0].brands, hi: group.at(-1).brands, cons: avg(items.map(x => x.m.consensus)) };
 });
+// 언급 집중도: TOP20 안에서도 언급이 상위권에 몰린 카테고리와 고르게
+// 퍼진 카테고리가 다르다. 공식 순위 1~5위의 총 언급 비중으로 잰다.
+const concentrationCats = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+  const total = items.reduce((a, x) => a + x.m.totalM, 0);
+  return { cat, top5: total ? items.slice(0, 5).reduce((a, x) => a + x.m.totalM, 0) / total : 0,
+    cons: avg(items.map(x => x.m.consensus)) };
+}).sort((a, b) => b.top5 - a.top5);
+const concentrationMedian = concentrationCats[Math.floor(concentrationCats.length / 2)].top5;
+const concentrationCorr = corr(concentrationCats.map(x => x.top5), concentrationCats.map(x => x.cons));
 
 // 위성 브랜드: 동반 언급(partners) 네트워크의 비대칭. 하위권은 상위권을
 // 동반자로 올리지만 역방향은 절반뿐이고, 누구의 목록에도 없는 브랜드가
@@ -1456,6 +1466,11 @@ ${chapterDivider('chapter-context')}
     <div class="table-scroll" tabindex="0" role="region" aria-label="카테고리 밀도 표 (좌우 스크롤 가능)"><table class="corr">
       <tr><th>가장 좁은 카테고리</th><th>전체 브랜드</th><th>TOP20 비중</th><th>가장 넓은 카테고리</th><th>전체 브랜드</th><th>TOP20 비중</th></tr>
       ${[0,1,2,3,4].map(i => { const a = densityCats[i], b = densityCats.at(-1 - i); return `<tr><td><a href="c/${esc(a.key)}/">${esc(a.name)}</a></td><td>${a.brands.toLocaleString('ko-KR')}</td><td>${(20 / a.brands * 100).toFixed(1)}%</td><td><a href="c/${esc(b.key)}/">${esc(b.name)}</a></td><td>${b.brands.toLocaleString('ko-KR')}</td><td>${(20 / b.brands * 100).toFixed(1)}%</td></tr>`; }).join('')}
+    </table></div>
+    <p style="margin-top:14px">TOP20 안의 <strong>언급 집중도</strong>도 카테고리마다 다릅니다. 공식 순위 1~5위가 차지하는 총 언급 비중의 중앙값은 ${pct(concentrationMedian)}인데, 가장 몰린 <a href="c/${esc(concentrationCats[0].cat.key)}/">${esc(concentrationCats[0].cat.name)}</a>은 ${pct(concentrationCats[0].top5)}, 가장 퍼진 <a href="c/${esc(concentrationCats.at(-1).cat.key)}/">${esc(concentrationCats.at(-1).cat.name)}</a>은 ${pct(concentrationCats.at(-1).top5)}입니다. 집중도가 높은 카테고리일수록 평균 합의도가 높은 것은 아니었습니다(상관 ${concentrationCorr.toFixed(2)}). 언급이 몰리는 것과 여섯 AI가 고르게 미는 것은 다른 질문이라, 집중된 카테고리에서도 영수증의 지지 AI 수를 따로 봐야 합니다.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="언급 집중도 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>언급이 몰린 카테고리</th><th>1~5위 언급 비중</th><th>언급이 퍼진 카테고리</th><th>1~5위 언급 비중</th></tr>
+      ${[0,1,2,3,4].map(i => { const a = concentrationCats[i], b = concentrationCats.at(-1 - i); return `<tr><td><a href="c/${esc(a.cat.key)}/">${esc(a.cat.name)}</a></td><td>${pct(a.top5)}</td><td><a href="c/${esc(b.cat.key)}/">${esc(b.cat.name)}</a></td><td>${pct(b.top5)}</td></tr>`; }).join('')}
     </table></div>
   </section>
 
