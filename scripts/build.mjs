@@ -810,6 +810,67 @@ const faqItems = [
 ];
 const faqHTML = faqItems.map(f => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)} <a href="${f.href}">${esc(f.link)}</a></dd>`).join('\n');
 
+// 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
+// 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
+// "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
+// 섹션 순서는 바꾸지 않고, 장 구분선에 그 장의 질문과 핵심 수치를 요약한다.
+const CHAPTERS = [
+  { id: 'checker', no: '01', title: '검사·둘러보기',
+    links: [['#checker', '브랜드 검사'], ['#compare', '두 브랜드 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
+  { id: 'chapter-shake', no: '02', title: '흔들림 검증',
+    summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
+    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락']] },
+  { id: 'chapter-ai', no: '03', title: 'AI별 편향',
+    summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
+    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#families', '독립 목소리']] },
+  { id: 'chapter-rank', no: '04', title: '순위의 착시',
+    summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
+    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정']] },
+  { id: 'chapter-context', no: '05', title: '맥락·출처',
+    summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
+    links: [['#context', '같은 브랜드 다른 판정'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
+  { id: 'chapter-method', no: '06', title: '보관·방법',
+    summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
+    links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
+];
+const chapterNavHTML = CHAPTERS.map(c =>
+  `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
+const tocHTML = `<details class="toc" id="toc">
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 27개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
+  <div class="toc-grid">
+${CHAPTERS.map(c => `    <div class="toc-chapter"><a class="toc-chapter-title" href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>
+      <ul>${c.links.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('')}</ul></div>`).join('\n')}
+  </div>
+</details>`;
+const chapterDivider = id => {
+  const c = CHAPTERS.find(x => x.id === id);
+  return `<div class="chapter" id="${c.id}">
+    <span class="chapter-big-no" aria-hidden="true">${c.no}</span>
+    <div class="chapter-body">
+      <p class="chapter-title">${c.title}</p>
+      <p class="chapter-summary">${c.summary}</p>
+    </div>
+    <a class="chapter-toc-link" href="#toc">목차 ↑</a>
+  </div>`;
+};
+// 예시 카드는 첫 줄(3개)만 펴고 나머지는 접는다. 내용은 DOM에 그대로 있어
+// 검색·검증·인쇄 대상에서 빠지지 않고, 화면 길이만 줄인다.
+// soloList·consensusList는 app.js가 카드 9개를 다시 그려 넣으므로, 그 안에 둔
+// details는 사라진다. 목록 밖에 둔 체크박스+CSS로 접어야 재렌더 뒤에도 남는다.
+const foldToggleList = (id, items, render, label) => `<div class="fold-wrap">
+    <input class="fold-toggle" type="checkbox" id="${id}-fold" aria-label="${label} 펼치기">
+    <div id="${id}" class="solo-list">
+${items.map(render).join('\n')}
+    </div>
+    <label class="fold-btn" for="${id}-fold"><span class="fold-more">${label} ${Math.max(items.length - 3, 0)}개 더 보기</span><span class="fold-less">접기</span></label>
+    </div>`;
+const foldCards = (items, render, label) => items.length <= 3
+  ? `<div class="solo-list">${items.map(render).join('\n')}</div>`
+  : `<div class="solo-list">${items.slice(0, 3).map(render).join('\n')}</div>
+    <details class="fold"><summary>${label} ${items.length - 3}개 더 보기</summary>
+    <div class="solo-list">${items.slice(3).map(render).join('\n')}</div></details>`;
+
 const indexHTML = `<!doctype html>
 <html lang="ko">
 <head>
@@ -871,10 +932,11 @@ ${heroFindings}
   </div>
 </header>
 
-<nav class="wrap quicknav" aria-label="바로가기">
-  <a href="#checker">브랜드 검사</a><a href="#overview">전체 조망</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#kingmaker">킹메이커</a><a href="#silence">합의도 0의 함정</a><a href="#families">독립 목소리</a><a href="#rank-illusion">1위 착시</a><a href="#score-audit">점수 감사</a><a href="#context">맥락 의존성</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a><a href="#faq">자주 묻는 질문</a>
+<nav class="wrap quicknav chapternav" aria-label="장 바로가기">
+  ${chapterNavHTML}
 </nav>
 <main class="wrap">
+${tocHTML}
   <section class="checker" id="checker" tabindex="-1" aria-label="브랜드 검사">
     <h2>내가 본 그 브랜드, 검사하기</h2>
     <p class="hint" id="checkerHint">브랜드 이름을 넣으면 (/ 키로 바로 이동) 여섯 AI의 언급률과 판정을 영수증 카드로 찍어줍니다. 띄어쓰기·초성·한 글자 오타도 찾아보고, 영수증 주소와 텍스트를 복사해 공유할 수 있습니다.</p>
@@ -888,7 +950,7 @@ ${heroFindings}
     <div id="brandResult" class="brand-result" aria-live="polite" hidden></div>
   </section>
 
-  <section class="compare" aria-label="두 브랜드 비교">
+  <section class="compare" id="compare" aria-label="두 브랜드 비교">
     <h2>뭘 살까 — 두 브랜드 비교</h2>
     <p class="hint">후보 두 개를 넣으면 합의도·지지 AI·편향도를 맞붙여 보여줍니다.</p>
     <div class="searchrow compare-row">
@@ -916,27 +978,23 @@ ${gauges}
 ${overviewHTML}
   </section>
 
-  <section aria-label="한 AI만 미는 브랜드">
+  <section id="solo-brands" aria-label="한 AI만 미는 브랜드">
     <div class="sec-head">
       <h2>한 AI만 미는 브랜드</h2>
       <p>전체 언급의 절반 이상이 한 AI에서 나온 브랜드입니다. 그 AI 답변만 보고 샀다면, 다른 AI들은 동의하지 않았을 수 있습니다.</p>
     </div>
-    <div id="soloList" class="solo-list">
-${solo.slice(0, 9).map(x => cardHTML(x, 'solo')).join('\n')}
-    </div>
+    ${foldToggleList('soloList', solo.slice(0, 9), x => cardHTML(x, 'solo'), '한 AI만 미는 브랜드 예시')}
   </section>
 
-  <section aria-label="여섯 AI가 합의한 브랜드">
+  <section id="consensus-brands" aria-label="여섯 AI가 합의한 브랜드">
     <div class="sec-head">
       <h2>여섯 AI가 합의한 브랜드</h2>
       <p>합의도 80 이상, 여섯 AI 모두 언급률 30% 이상인 브랜드입니다.</p>
     </div>
-    <div id="consensusList" class="solo-list">
-${consensusList.slice(0, 9).map(x => cardHTML(x, 'consensus')).join('\n')}
-    </div>
+    ${foldToggleList('consensusList', consensusList.slice(0, 9), x => cardHTML(x, 'consensus'), '여섯 AI 합의 브랜드 예시')}
   </section>
 
-  <section aria-label="AI끼리 얼마나 닮았나">
+  <section id="similarity" aria-label="AI끼리 얼마나 닮았나">
     <div class="sec-head">
       <h2>AI끼리 얼마나 닮았나</h2>
       <p>모든 브랜드의 AI별 언급률을 놓고 두 AI의 상관계수를 계산했습니다. 1에 가까울수록 같은 브랜드를 밉니다.</p>
@@ -977,11 +1035,14 @@ ${modelCards}
     <p class="hint">안전한 후보를 찾으려면 정렬을 "버팀 점수 높은순"으로 두고 지지 AI와 무너짐 지수 조건을 좁혀보세요.</p>
     <p class="cat-meta" id="catMeta"></p>
     <div id="catRows"></div>
+    <details class="fold"><summary>카테고리 ${DATA.categories.length}개 전체 목록 (분야별 평균 합의도)</summary>
     <div class="cat-index">
 ${catIndex}
-    </div>
+    </div></details>
   </section>
 
+
+${chapterDivider('chapter-shake')}
 
   <section id="shake" aria-label="흔들림 검증">
     <div class="sec-head">
@@ -1010,10 +1071,12 @@ ${catIndex}
       <p>${prevWeek} 주 순위에서 ${weekStart} 주 순위로 가장 크게 오르내린 브랜드입니다. 이름을 누르면 검증 영수증을 찍어줍니다. 신규 진입은 ${newEntries.length}개입니다${newEntries.length ? ` (${newEntries.map(x=>esc(x.row.name)).join(', ')})` : ''}.</p>
     </div>
     <h3 class="mover-head">급등</h3>
-    <div class="solo-list">${moversUp.map(moverCard).join('\n')}</div>
+    ${foldCards(moversUp, moverCard, '급등 브랜드')}
     <h3 class="mover-head">급락</h3>
-    <div class="solo-list">${moversDown.map(moverCard).join('\n')}</div>
+    ${foldCards(moversDown, moverCard, '급락 브랜드')}
   </section>
+
+${chapterDivider('chapter-ai')}
 
   <section id="fingerprint" aria-label="AI 편향 지문">
     <div class="sec-head">
@@ -1061,6 +1124,8 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
       <p>또 언급 비중의 허핀달 역수인 <strong>실효 AI 수</strong>는 "여섯 곳이라지만 실제로는 몇 곳만큼의 목소리인가"를 보여줍니다. 중앙값은 ${effMedian.toFixed(1)}곳이고, ${effUnder3}개 브랜드는 3곳도 안 되는 목소리에 기대고 있습니다. 합의 숫자만 보지 말고 독립된 목소리가 몇 개인지 같이 보세요.</p>
     </div>
   </section>
+
+${chapterDivider('chapter-rank')}
 
   <section id="rank-illusion" aria-label="1위 착시 분석">
     <div class="sec-head">
@@ -1132,6 +1197,8 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
     </div>
   </section>
 
+${chapterDivider('chapter-context')}
+
   <section id="context" aria-label="같은 브랜드 다른 판정">
     <div class="sec-head">
       <h2>같은 브랜드도, 묻는 맥락이 바뀌면 판정이 바뀝니다</h2>
@@ -1173,6 +1240,8 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
     <p class="hint" style="margin-top:14px">AI별 출처 인용률: ${citedByModel.map(x=>`${esc(x.model.name)} ${Math.round(x.rate*100)}% (${x.cited}/${x.asked})`).join(' · ')}</p>
   </section>
 
+${chapterDivider('chapter-method')}
+
   <section id="watch" aria-label="검사 보관함">
     <div class="sec-head">
       <h2>내 검사 보관함</h2>
@@ -1181,7 +1250,7 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
     <div id="watchList" class="solo-list"><p class="empty">브랜드를 검사하고 "검사 보관함에 저장"을 누르면 여기에 쌓입니다.</p></div>
   </section>
 
-  <section aria-label="매주 갱신">
+  <section id="weekly" aria-label="매주 갱신">
     <div class="sec-head">
       <h2>측정은 매주 갱신됩니다</h2>
       <p>지금 영수증의 측정 구간은 ${W.from_week} ~ ${W.to_week}입니다. GenRank.com 측정이 새 주로 넘어가면 데이터를 다시 수집해 영수증을 새로 찍습니다. 순위 변동은 이미 위 "이번 주 가장 흔들린 브랜드"에 표시하고 있고, 보관함에 저장한 브랜드는 새 측정에서 다시 확인할 수 있습니다. 사기 직전에 다시 검사하면 그때의 바늘을 볼 수 있습니다.</p>
@@ -1189,14 +1258,14 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
   </section>
 
 
-  <section aria-label="데이터 출처와 API">
+  <section id="api-source" aria-label="데이터 출처와 API">
     <div class="sec-head">
       <h2>숫자는 어디서 왔나</h2>
       <p>모든 숫자는 GenRank.com API v2 응답입니다. 수집 코드는 공개 저장소에 있습니다: <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/src/genrank-api.mjs" target="_blank" rel="noopener">src/genrank-api.mjs</a>(API 클라이언트), <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/scripts/collect.mjs" target="_blank" rel="noopener">scripts/collect.mjs</a>(전체 수집). 쓰는 엔드포인트는 <code>GET /models</code>, <code>GET /categories</code>, <code>GET /categories/{key}/matrix</code>(브랜드×AI 언급 매트릭스), <code>GET /categories/{key}/rankings</code>(이번 주·지난주 순위), <code>GET /categories/{key}/graph</code>(동시언급), <code>GET /categories/{key}/citations</code>(인용 출처), <code>GET /categories/{key}/questions</code>(실제 질문)입니다. API 키는 브라우저에 넣지 않는 것이 API 문서의 지침이라, 수집한 결과를 정적 데이터로 저장해 보여줍니다. 출처: GenRank.com</p>
     </div>
   </section>
 
-  <section aria-label="한계와 재현 방법">
+  <section id="limits" aria-label="한계와 재현 방법">
     <div class="sec-head">
       <h2>한계와 재현 방법</h2>
       <p>이 계기판은 카테고리별 상위 ${ALL.length / DATA.categories.length}개 브랜드만 검사합니다. 순위권 밖 브랜드는 없다고 단정하지 않고 "못 찾음"으로 표시합니다. 언급률은 추천의 품질이나 구매 만족도가 아니며, 합의가 높아도 같은 출처를 본 결과일 수 있어 한 우물 지수를 함께 표시합니다. 흔들림 검증은 한 주 구간(${prevWeek} → ${weekStart})의 관찰이라 인과를 증명하지 않습니다.</p>
@@ -1211,8 +1280,10 @@ ${faqHTML}
     </dl>
   </section>
 
-  <section class="method" aria-label="지표 설명">
+  <section class="method" id="glossary" aria-label="지표 설명">
     <h2>바늘 읽는 법</h2>
+    <p class="hint">영수증과 표에 나오는 지표 23개의 정의입니다. 필요할 때만 펼쳐 보세요.</p>
+    <details class="fold"><summary>지표 23개 설명 펼치기</summary>
     <dl>
       <dt>언급률</dt><dd>최근 4주, 그 카테고리 질문에 그 AI가 답한 횟수 중 브랜드가 나온 비율입니다. GenRank.com API의 카테고리 매트릭스(mentions/trials)에서 가져왔습니다.</dd>
       <dt>합의도 (0~100)</dt><dd>100 × (1 − (최고 언급률 − 최저 언급률) ÷ (최고 + 최저)). 여섯 AI의 언급률이 고를수록 100에 가깝습니다.</dd>
@@ -1237,7 +1308,7 @@ ${faqHTML}
       <dt>증거량</dt><dd>영수증에는 언급 횟수, 답변 횟수, 통합 언급률의 Wilson 95% 구간을 함께 표시합니다. 구간이 넓으면 표본이 적어 판정을 덜 단정해야 합니다.</dd>
       <dt>순위 흔들림</dt><dd>rankings API의 지난주 순위(previous_rank)와 이번 주 순위의 차이입니다. 한 AI만 미는 브랜드일수록 크게 움직이는 것을 실측으로 확인했습니다.</dd>
       <dt>주의</dt><dd>합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI 추천 순위는 품질·판매 순위가 아닙니다. 이 계기판은 "AI들이 같은 말을 하는가"만 잽니다.</dd>
-    </dl>
+    </dl></details>
   </section>
 </main>
 

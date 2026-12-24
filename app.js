@@ -184,47 +184,304 @@ function suggestBrands(q) {
     .slice(0, 5).map(({ x }) => x);
 }
 
-function receiptText(item) {
+// 복사·공유용 영수증 텍스트. 화면 영수증과 같은 결론을, 메신저에 붙여넣어도
+// 한눈에 읽히는 순서(결론 → 근거 숫자 → 대안 → 남은 체크 → 출처·주소)로 줄인다.
+function receiptText(item, { includeUrl = true } = {}) {
   const m = item.m, w = DATA.window;
   const altInfo = alternativesFor(item), guide = decisionGuide(item, altInfo);
   const alt = altInfo.alts[0];
   const tasks = decisionTasks(item, altInfo);
   const done = new Set(decisionChecks(item));
-  const remaining = tasks.filter(t => !done.has(t.key)).map(t => t.label);
+  const remaining = tasks.filter(t => !done.has(t.key));
   const compareURL = alt ? `${location.origin}${location.pathname}?a=${encodeURIComponent(item.row.name)}&acat=${encodeURIComponent(item.cat.key)}&b=${encodeURIComponent(alt.row.name)}&bcat=${encodeURIComponent(alt.cat.key)}` : null;
+  const flagged = state => guide.signals.filter(x => x.state === state).map(x => x.label);
+  const signalNote = [
+    flagged('warn').length ? `주의: ${flagged('warn').join(', ')}` : '',
+    flagged('fail').length ? `위험: ${flagged('fail').join(', ')}` : '',
+  ].filter(Boolean).join(' · ');
+  const adjNote = item.adjGap > 0 ? `공식 ${item.row.rank}위보다 ${item.adjGap}계단 아래 (언급 총량으로 올라온 순위에 가깝습니다)`
+    : item.adjGap < 0 ? `공식 ${item.row.rank}위보다 ${-item.adjGap}계단 위 (고른 합의가 순위보다 강합니다)`
+    : `공식 ${item.row.rank}위와 같습니다`;
   return [
-    `[구매 전 검증 영수증] ${item.row.name} (${item.cat.name} ${item.row.rank}위)`,
-    `${guide.question} ${guide.label} — ${guide.next}`,
-    `신호: 통과 ${guide.passes} · 주의 ${guide.warns} · 위험 ${guide.fails}${guide.fails ? ` (위험: ${guide.signals.filter(s => s.state === 'fail').map(s => s.label).join(', ')})` : ''}`,
+    `[구매 전 검증 영수증] ${item.row.name}`,
+    `${item.cat.name} ${item.row.rank}위 · 측정 ${w.from_week} ~ ${w.to_week}`,
+    '',
+    `${guide.question} → ${guide.label}`,
+    `다음 행동: ${guide.next}`,
+    '',
     `판정: ${verdictSentence(item)}`,
+    `신호 6개: 통과 ${guide.passes} · 주의 ${guide.warns} · 위험 ${guide.fails}${signalNote ? ` (${signalNote})` : ''}`,
     `합의도 ${m.consensus} · 편향도 ${m.bias} · 지지 AI ${m.support}/6 · 버팀 점수 ${m.robustScore} · 무너짐 지수 ${m.fragility}`,
     `독립 목소리: 가족 지지 ${m.familySupport}/4 · 가족 합의도 ${m.familyConsensus} · 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳`,
-    `합의 보정 순위 ${item.adjRank}위 (공식 ${item.row.rank}위와 ${Math.abs(item.adjGap)}계단 차이)`,
-    ...(alt ? [`대안: ${alt.row.name} (${alt.cat.name} ${alt.row.rank}위, 버팀 ${alt.m.robustScore} vs 이 브랜드 ${m.robustScore})`, `1:1 비교: ${compareURL}`] : []),
-    remaining.length ? `아직 안 한 체크: ${remaining.join(' / ')}` : '결제 전 체크리스트: 모두 확인함',
-    MODELS.map((model, i) => `${model.name} ${pct(m.rates[i])}`).join(' / '),
-    `측정 ${w.from_week}~${w.to_week} · 출처: GenRank.com`,
-    receiptURL(item),
+    `합의 보정 순위 ${item.adjRank}위 — ${adjNote}`,
+    ...(alt ? ['',
+      `${altInfo.stronger ? '더 버티는 대안' : '같이 볼 대안'}: ${alt.row.name} (${alt.cat.name} ${alt.row.rank}위, 버팀 ${alt.m.robustScore} · 이 브랜드 ${m.robustScore})`,
+      `1:1 비교: ${compareURL}`] : []),
+    '',
+    remaining.length
+      ? `${guide.buy ? '결제 전' : '결정 전'} 체크 ${tasks.length - remaining.length}/${tasks.length} 완료 — 남은 것:\n${remaining.map(t => `☐ ${t.label}`).join('\n')}`
+      : `☑ ${checkProgressText(tasks.length, tasks.length, guide.level)}`,
+    '',
+    `AI별 언급률: ${MODELS.map((model, i) => `${model.name} ${pct(m.rates[i])}`).join(' / ')}`,
+    '합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI들이 같은 말을 하는지만 잽니다.',
+    '출처: GenRank.com 데이터 · AI 추천 편향 계기판',
+    ...(includeUrl ? [receiptURL(item)] : []),
+  ].join('\n');
+}
+const compareURLFor = (a, b) =>
+  `${location.origin}${location.pathname}?a=${encodeURIComponent(a.row.name)}&acat=${encodeURIComponent(a.cat.key)}&b=${encodeURIComponent(b.row.name)}&bcat=${encodeURIComponent(b.cat.key)}`;
+function compareText(a, b, { includeUrl = true } = {}) {
+  const guideA = decisionGuide(a), guideB = decisionGuide(b);
+  const winner = a.m.robustScore === b.m.robustScore ? null : (a.m.robustScore > b.m.robustScore ? a : b);
+  const conclusion = a.m.support <= 2 && b.m.support <= 2
+    ? '둘 다 지지 AI가 2곳 이하입니다. 억지로 고르기보다 다른 후보를 보거나 다음 주 측정을 기다리세요.'
+    : winner ? `${winner.row.name} 쪽이 여섯 AI 사이에서 더 고르게 지지받습니다 (버팀 ${winner.m.robustScore} vs ${winner === a ? b.m.robustScore : a.m.robustScore}). 그래도 품질 보증은 아닙니다.`
+    : '두 브랜드의 지지 양상이 비슷합니다. 가격·용도 같은 AI 밖 조건으로 정하세요.';
+  return [
+    `[두 브랜드 비교 영수증] ${a.row.name} vs ${b.row.name}`,
+    `${a.row.name}: ${a.cat.name} ${a.row.rank}위 · ${verdict(a.m)[0]} / ${b.row.name}: ${b.cat.name} ${b.row.rank}위 · ${verdict(b.m)[0]}`,
+    `측정 ${DATA.window.from_week} ~ ${DATA.window.to_week}`,
+    '',
+    `결론: ${conclusion}`,
+    `행동 가이드: ${a.row.name} — ${guideA.label} / ${b.row.name} — ${guideB.label}`,
+    '',
+    `합의도 ${a.m.consensus} vs ${b.m.consensus} · 지지 AI ${a.m.support}/6 vs ${b.m.support}/6 · 버팀 점수 ${a.m.robustScore} vs ${b.m.robustScore}`,
+    `편향도 ${a.m.bias} vs ${b.m.bias} (낮을수록 고름) · 무너짐 지수 ${a.m.fragility} vs ${b.m.fragility} (낮을수록 버팀)`,
+    `평균 언급률 ${pct(a.m.mean)} vs ${pct(b.m.mean)} · 독립 가족 지지 ${a.m.familySupport}/4 vs ${b.m.familySupport}/4`,
+    '',
+    'AI별 언급률 (앞이 ' + a.row.name + ', 뒤가 ' + b.row.name + '):',
+    ...MODELS.map((model, i) => `${model.name}: ${pct(a.m.rates[i])} vs ${pct(b.m.rates[i])}`),
+    '',
+    '합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI들이 같은 말을 하는지만 잽니다.',
+    '출처: GenRank.com 데이터 · AI 추천 편향 계기판',
+    ...(includeUrl ? [compareURLFor(a, b)] : []),
   ].join('\n');
 }
 
-async function copyText(text, btn) {
+// 복사 피드백은 무엇을 복사했는지까지 알린다. 실패 안내도 종류에 맞춘다
+// (텍스트 복사가 실패했는데 "주소창에서 복사"하라고 하면 안 된다).
+async function copyText(text, btn, label = '내용', failHint = '다시 눌러 주세요') {
   let ok = false;
-  try { await navigator.clipboard.writeText(text); ok = true; }
-  catch {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
+    await navigator.clipboard.writeText(text); ok = true;
+  } catch {
     const ta = document.createElement('textarea');
     ta.value = text; ta.readOnly = true;
-    ta.style.cssText = 'position:fixed;opacity:0';
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
     document.body.appendChild(ta); ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch {}
     try { ok = document.execCommand('copy'); } catch {} ta.remove();
     btn?.focus?.();
   }
   if (btn) {
-    const old = btn.textContent;
-    btn.textContent = ok ? '복사됨 ✓' : '복사 실패 — 주소창에서 복사해 주세요';
-    setTimeout(() => btn.textContent = old, 1600);
+    // 연달아 눌러도 "복사됨 ✓"가 원래 문구로 굳지 않게 처음 문구만 기억한다.
+    btn._copyOrig ??= btn.textContent;
+    clearTimeout(btn._copyTimer);
+    btn.textContent = ok ? '복사됨 ✓' : `복사 실패 — ${failHint}`;
+    btn._copyTimer = setTimeout(() => { btn.textContent = btn._copyOrig; delete btn._copyOrig; }, 2200);
   }
+  const last = label.charCodeAt(label.length - 1) - 0xac00;
+  const obj = last >= 0 && last < 11172 && last % 28 ? '을' : '를';
+  announce(ok ? `${label}${obj} 복사했습니다.` : `${label} 복사에 실패했습니다. ${failHint}.`);
   return ok;
+}
+
+// ---- 영수증 공유 이미지 (PNG 1080×1350, 4:5) ----
+// 화면 캡처 대신 핵심만 다시 그린다: 결론·숫자·AI별 막대가 이미지 한 장에
+// 들어가고, 긴 브랜드 이름도 줄바꿈·축소로 잘리지 않게 한다.
+const IMG_FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif';
+const IMG_MONO = 'ui-monospace,Menlo,Consolas,monospace';
+const CLS_COLOR = { 'b-red': '#b3372a', 'b-amber': '#c47b12', 'b-green': '#2e7d4f' };
+// 폭에 맞춰 글자 단위로 접는다(한국어는 띄어쓰기만으로는 안 접힌다).
+// maxLines를 넘으면 마지막 줄 끝을 …로 줄여 넘친 내용이 잘린 줄 모르게 하지 않는다.
+function wrapLines(ctx, text, maxWidth, maxLines = 99) {
+  const lines = [];
+  let line = '';
+  const push = () => { if (line) lines.push(line); line = ''; };
+  for (const para of String(text).split('\n')) {
+    // 띄어쓰기가 있으면 단어 단위로 접어 영문 이름이 단어 중간에서 끊기지 않게 하고,
+    // 한 단어가 폭보다 길 때만 그 단어를 글자 단위로 나눈다.
+    for (const word of para.split(/(?<=\s)/)) {
+      if (!word) continue;
+      if (ctx.measureText(word.trim()).width > maxWidth) {
+        push();
+        let chunk = '';
+        for (const ch of word.trim()) {
+          if (chunk && ctx.measureText(chunk + ch).width > maxWidth) { lines.push(chunk); chunk = ch; }
+          else chunk += ch;
+        }
+        line = chunk;
+      } else if (line && ctx.measureText(line + word).width > maxWidth) {
+        push(); line = word.trimStart();
+      } else line += word;
+    }
+    push();
+  }
+  if (!lines.length) lines.push('');
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  let last = kept[maxLines - 1];
+  while (last && ctx.measureText(last + '…').width > maxWidth) last = last.slice(0, -1);
+  kept[maxLines - 1] = last.trimEnd() + '…';
+  return kept;
+}
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+const fileSlug = name => String(name).replace(/[\\/:*?"<>|]/g, '-').trim() || 'brand';
+
+function receiptImageCanvas(item) {
+  const m = item.m, w = DATA.window;
+  const altInfo = alternativesFor(item), guide = decisionGuide(item, altInfo);
+  const alt = altInfo.alts[0];
+  const [vText, vCls] = verdict(m);
+  const W = 1080, H = 1350, M = 84, CW = W - M * 2; // 좌우 여백·본문 폭
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const ink = '#1c1a15', muted = '#6b6455', line = '#ddd3bd';
+  ctx.fillStyle = '#f7f3ea'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#e3d9c3'; ctx.fillRect(52, 52, W - 72, H - 72); // 화면 영수증의 그림자
+  ctx.fillStyle = '#fffdf6'; ctx.fillRect(36, 36, W - 72, H - 72);
+  ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.strokeRect(36, 36, W - 72, H - 72);
+  ctx.textBaseline = 'alphabetic';
+
+  let y = 112;
+  ctx.fillStyle = muted; ctx.font = `700 25px ${IMG_MONO}`;
+  try { ctx.letterSpacing = '3px'; } catch {}
+  ctx.fillText('구매 전 검증 영수증', M, y);
+  const period = `${w.from_week} ~ ${w.to_week}`;
+  ctx.fillText(period, W - M - ctx.measureText(period).width, y);
+  try { ctx.letterSpacing = '0px'; } catch {}
+  y += 26;
+  ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.setLineDash([8, 7]);
+  ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke(); ctx.setLineDash([]);
+
+  // 브랜드 이름: 두 줄까지 접고, 그래도 넘치면 글자를 줄인다.
+  let nameSize = 62, nameLines = [];
+  for (; nameSize >= 40; nameSize -= 4) {
+    ctx.font = `800 ${nameSize}px ${IMG_FONT}`;
+    nameLines = wrapLines(ctx, item.row.name, CW, 99);
+    if (nameLines.length <= 2) break;
+  }
+  ctx.font = `800 ${nameSize}px ${IMG_FONT}`;
+  nameLines = wrapLines(ctx, item.row.name, CW, 2);
+  ctx.fillStyle = ink;
+  for (const l of nameLines) { y += nameSize * 1.18; ctx.fillText(l, M, y); }
+  y += 38;
+  ctx.fillStyle = muted; ctx.font = `500 29px ${IMG_FONT}`;
+  ctx.fillText(wrapLines(ctx, `${item.cat.rootName} · ${item.cat.name} ${item.row.rank}위`, CW, 1)[0], M, y);
+
+  // 판정 한 문장 (왼쪽 색 막대 = 판정 색)
+  y += 28;
+  ctx.font = `700 31px ${IMG_FONT}`;
+  const verdictLines = wrapLines(ctx, `${vText} — ${verdictSentence(item).replace(/^[^—]+— /, '')}`, CW - 36, 2);
+  ctx.fillStyle = CLS_COLOR[vCls] || ink;
+  ctx.fillRect(M, y, 8, verdictLines.length * 42);
+  ctx.fillStyle = ink;
+  verdictLines.forEach((l, i) => ctx.fillText(l, M + 28, y + 36 + i * 42));
+  y += verdictLines.length * 42;
+
+  // 행동 가이드 상자
+  y += 24;
+  ctx.font = `500 27px ${IMG_FONT}`;
+  const nextLines = wrapLines(ctx, guide.next, CW - 56, 3);
+  const boxH = 70 + nextLines.length * 37 + 20;
+  ctx.fillStyle = '#f1ead9'; roundRectPath(ctx, M, y, CW, boxH, 14); ctx.fill();
+  ctx.fillStyle = CLS_COLOR[guide.cls] || ink; ctx.font = `800 37px ${IMG_FONT}`;
+  ctx.fillText(`${guide.question} → ${guide.label}`, M + 28, y + 54);
+  ctx.fillStyle = ink; ctx.font = `500 27px ${IMG_FONT}`;
+  nextLines.forEach((l, i) => ctx.fillText(l, M + 28, y + 102 + i * 37));
+  y += boxH;
+
+  // 핵심 숫자 4칸
+  y += 26;
+  const cells = [['합의도', m.consensus], ['편향도', m.bias], ['지지 AI', `${m.support}/6`], ['버팀 점수', m.robustScore]];
+  const cellW = CW / cells.length;
+  cells.forEach(([lab, val], i) => {
+    const cx = M + cellW * i + cellW / 2;
+    ctx.fillStyle = ink; ctx.font = `700 56px ${IMG_MONO}`; ctx.textAlign = 'center';
+    ctx.fillText(String(val), cx, y + 56);
+    ctx.fillStyle = muted; ctx.font = `500 25px ${IMG_FONT}`;
+    ctx.fillText(lab, cx, y + 96);
+    if (i) { ctx.strokeStyle = line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(M + cellW * i, y + 8); ctx.lineTo(M + cellW * i, y + 92); ctx.stroke(); }
+  });
+  ctx.textAlign = 'left';
+  y += 110;
+  ctx.fillStyle = muted; ctx.font = `500 26px ${IMG_FONT}`;
+  const flagged = guide.signals.filter(x => x.state !== 'pass').map(x => x.label).join(', ');
+  const subLines = wrapLines(ctx,
+    `무너짐 지수 ${m.fragility} · 가족 지지 ${m.familySupport}/4 · 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳 · 신호 통과 ${guide.passes} · 주의 ${guide.warns} · 위험 ${guide.fails}${flagged ? ` (${flagged})` : ''}`,
+    CW, 2);
+  subLines.forEach((l, i) => ctx.fillText(l, M, y + i * 32));
+  y += (subLines.length - 1) * 32 + 8;
+
+  // AI별 언급률 막대 (화면과 같은 색 규칙: 혼자 미는 AI는 빨강, 합의는 초록)
+  const solo = m.topShare >= 0.5;
+  MODELS.forEach((model, i) => {
+    y += 38;
+    ctx.fillStyle = muted; ctx.font = `500 25px ${IMG_FONT}`;
+    ctx.fillText(wrapLines(ctx, model.name, 288, 1)[0], M, y);
+    const bx = M + 306, bw = CW - 306 - 150;
+    ctx.fillStyle = '#eee5d2'; ctx.fillRect(bx, y - 20, bw, 20);
+    ctx.fillStyle = solo && i === m.topIdx ? '#b3372a' : solo ? ink : '#2e7d4f';
+    ctx.fillRect(bx, y - 20, Math.max(3, bw * Math.min(1, m.rates[i])), 20);
+    ctx.fillStyle = ink; ctx.font = `700 25px ${IMG_MONO}`;
+    const v = `${m.mentions[i]}/${m.cellTrials[i]} · ${pct(m.rates[i])}`;
+    ctx.fillText(v, W - M - ctx.measureText(v).width, y);
+  });
+
+  if (alt) {
+    y += 48;
+    ctx.fillStyle = ink; ctx.font = `600 28px ${IMG_FONT}`;
+    const altLines = wrapLines(ctx,
+      `${altInfo.stronger ? '더 버티는 대안' : '같이 볼 대안'}: ${alt.row.name} (${alt.cat.name} ${alt.row.rank}위, 버팀 ${alt.m.robustScore} · 이 브랜드 ${m.robustScore})`,
+      CW, 2);
+    altLines.forEach((l, i) => ctx.fillText(l, M, y + i * 38));
+    y += (altLines.length - 1) * 38;
+  }
+
+  // 바닥글은 아래에 고정해 이름 길이에 따라 흔들리지 않게 한다.
+  const footY = H - 204;
+  ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.setLineDash([8, 7]);
+  ctx.beginPath(); ctx.moveTo(M, footY); ctx.lineTo(W - M, footY); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = muted; ctx.font = `500 25px ${IMG_FONT}`;
+  wrapLines(ctx, '합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI들이 같은 말을 하는지만 잽니다.', CW, 2)
+    .forEach((l, i) => ctx.fillText(l, M, footY + 44 + i * 36));
+  ctx.font = `500 24px ${IMG_MONO}`;
+  const src = `${location.host}${location.pathname} · 출처 GenRank.com`;
+  ctx.fillText(wrapLines(ctx, src, CW, 1)[0], M, footY + 126);
+  return canvas;
+}
+
+async function saveReceiptImage(item, btn) {
+  const orig = btn?.textContent;
+  if (btn) { btn.disabled = true; btn.textContent = '이미지 만드는 중…'; }
+  try {
+    await document.fonts?.ready;
+    const canvas = receiptImageCanvas(item);
+    const blob = await new Promise(res => canvas.toBlob ? canvas.toBlob(res, 'image/png') : res(null));
+    const a = document.createElement('a');
+    a.href = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png');
+    a.download = `genrank-receipt-${fileSlug(item.row.name)}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    if (blob) setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    if (btn) btn.textContent = '이미지 저장됨 ✓';
+    announce(`${item.row.name} 영수증 이미지를 PNG로 저장했습니다.`);
+  } catch {
+    if (btn) btn.textContent = '이미지 저장 실패 — 인쇄로 저장해 주세요';
+    announce('영수증 이미지 저장에 실패했습니다. 인쇄 버튼으로 저장해 주세요.');
+  } finally {
+    if (btn) setTimeout(() => { btn.disabled = false; btn.textContent = orig; }, 2200);
+  }
 }
 
 function rankMoveHTML(item) {
@@ -542,6 +799,7 @@ function receiptHTML(item, seenIdx = -1) {
     <div class="receipt-actions">
       <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">${isSaved(item.row.name, item.cat.key) ? '보관함에 있음 ✓' : '검사 보관함에 저장'}</button>
       <button type="button" class="share-btn" data-share="native" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">공유하기</button>
+      <button type="button" class="share-btn" data-share="image" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" title="결론·숫자·AI별 막대를 담은 PNG 한 장으로 저장합니다">영수증 이미지 저장</button>
       <button type="button" class="share-btn" data-share="link" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">영수증 주소 복사</button>
       <button type="button" class="share-btn" data-share="text" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">영수증 텍스트 복사</button>
       <button type="button" class="share-btn" data-share="csv" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">CSV 저장</button>
@@ -684,7 +942,7 @@ function compareBrands(catA, catB, { silent = false } = {}) {
         <button type="button" class="share-btn" data-share="open-receipt" data-brand="${esc(b.row.name)}" data-cat="${esc(b.cat.key)}">${esc(b.row.name)} 영수증 열기</button>
       </div></div>`; })()}
     <div class="receipt-actions">
-      <button type="button" class="share-btn" data-share="cmp-link">비교 주소 복사</button>
+      <button type="button" class="share-btn" data-share="cmp-link" data-a="${esc(a.row.name)}" data-a-cat="${esc(a.cat.key)}" data-b="${esc(b.row.name)}" data-b-cat="${esc(b.cat.key)}">비교 주소 복사</button>
       <button type="button" class="share-btn" data-share="cmp-text" data-a="${esc(a.row.name)}" data-a-cat="${esc(a.cat.key)}" data-b="${esc(b.row.name)}" data-b-cat="${esc(b.cat.key)}">비교 텍스트 복사</button>
     </div>
     <p class="receipt-foot">출처: GenRank.com · <a href="${esc(a.cat.url)}" target="_blank" rel="noopener">${esc(a.cat.name)} 원본</a> · <a href="${esc(b.cat.url)}" target="_blank" rel="noopener">${esc(b.cat.name)} 원본</a></p>
@@ -744,12 +1002,17 @@ document.addEventListener('click', e => {
   if (kind === 'native') {
     const item = findExact(btn.dataset.brand, btn.dataset.cat);
     const url = item ? receiptURL(item) : location.href;
-    if (navigator.share && item) navigator.share({ title: '구매 전 검증 영수증', text: receiptText(item), url })
-      .catch(err => { if (err?.name !== 'AbortError') copyText(url, btn); });
-    else copyText(url, btn);
+    // url은 따로 실으므로 본문 끝 주소는 빼서 공유 앱에서 주소가 두 번 붙지 않게 한다.
+    const guide = item ? decisionGuide(item) : null;
+    if (navigator.share && item) navigator.share({
+      title: `${item.row.name} — ${guide.question} ${guide.label}`,
+      text: receiptText(item, { includeUrl: false }), url })
+      .catch(err => { if (err?.name !== 'AbortError') copyText(url, btn, '영수증 주소', '주소창 주소를 복사해 주세요'); });
+    else copyText(url, btn, '영수증 주소', '주소창 주소를 복사해 주세요');
   }
-  if (kind === 'link') { const item = findExact(btn.dataset.brand, btn.dataset.cat); if (item) copyText(receiptURL(item), btn); }
-  if (kind === 'text') { const item = findExact(btn.dataset.brand, btn.dataset.cat); if (item) copyText(receiptText(item), btn); }
+  if (kind === 'image') { const item = findExact(btn.dataset.brand, btn.dataset.cat); if (item) saveReceiptImage(item, btn); }
+  if (kind === 'link') { const item = findExact(btn.dataset.brand, btn.dataset.cat); if (item) copyText(receiptURL(item), btn, '영수증 주소', '주소창 주소를 복사해 주세요'); }
+  if (kind === 'text') { const item = findExact(btn.dataset.brand, btn.dataset.cat); if (item) copyText(receiptText(item), btn, '영수증 텍스트'); }
   if (kind === 'print') window.print();
   if (kind === 'csv') {
     const item = findExact(btn.dataset.brand, btn.dataset.cat);
@@ -759,15 +1022,16 @@ document.addEventListener('click', e => {
       const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      a.download = `genrank-receipt-${item.row.name.replace(/[\\/:*?"<>|]/g, '-')}.csv`;
+      a.download = `genrank-receipt-${fileSlug(item.row.name)}.csv`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
   }
-  if (kind === 'cmp-link') copyText(location.href, btn);
-  if (kind === 'cmp-text') {
+  if (kind === 'cmp-link' || kind === 'cmp-text') {
     const a = findExact(btn.dataset.a, btn.dataset.aCat), b = findExact(btn.dataset.b, btn.dataset.bCat);
-    if (a && b) copyText(`[두 브랜드 비교] ${a.row.name} vs ${b.row.name}\n행동 가이드: ${a.row.name} — ${decisionGuide(a).label} / ${b.row.name} — ${decisionGuide(b).label}\n합의도 ${a.m.consensus} vs ${b.m.consensus} · 지지 AI ${a.m.support}/6 vs ${b.m.support}/6 · 버팀 ${a.m.robustScore} vs ${b.m.robustScore} · 편향도 ${a.m.bias} vs ${b.m.bias}\n측정 ${DATA.window.from_week}~${DATA.window.to_week} · 출처: GenRank.com\n${location.href}`, btn);
+    if (a && b) copyText(kind === 'cmp-link' ? compareURLFor(a, b) : compareText(a, b), btn,
+      kind === 'cmp-link' ? '비교 주소' : '비교 텍스트',
+      kind === 'cmp-link' ? '주소창 주소를 복사해 주세요' : '다시 눌러 주세요');
   }
 });
 
