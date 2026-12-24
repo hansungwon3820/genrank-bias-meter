@@ -145,6 +145,21 @@ for (const cat of DATA.categories) {
   // 카테고리 페이지 AI별 1위 픽 표: AI별 언급률 최대 브랜드를 재계산해 대조한다.
   const pickRows = [...html.matchAll(/<tr data-pick-model="([^"]*)" data-pick-brand="([^"]*)">/g)];
   eq(`${cat.key} 1위 픽 표 행 수`, pickRows.length, N);
+  // 카테고리 위치: 반올림 평균 합의도 기준 전체·분야 내 경쟁 순위를 재계산
+  const catAvgV = new Map(DATA.categories.map(c => {
+    const items = ALL.filter(x => x.cat.key === c.key);
+    return [c.key, Math.round(items.reduce((a, x) => a + x.m.consensus, 0) / items.length)];
+  }));
+  const mineAvgV = catAvgV.get(cat.key);
+  const posAttr = name => html.match(new RegExp(`data-${name}="(\\d+)"`))?.[1];
+  eq(`${cat.key} 전체 평균 합의도 순위`, posAttr('cat-avg-rank'),
+    1 + DATA.categories.filter(o => catAvgV.get(o.key) > mineAvgV).length);
+  const sameRootV = DATA.categories.filter(o => o.rootName === cat.rootName);
+  eq(`${cat.key} 분야 내 평균 합의도 순위`, posAttr('cat-root-rank'),
+    1 + sameRootV.filter(o => catAvgV.get(o.key) > mineAvgV).length);
+  checks++;
+  if (!html.includes(`전체 ${DATA.categories.length}개 카테고리 중 <strong>${posAttr('cat-avg-rank')}위</strong>`))
+    mismatches.push(`${cat.key}: 카테고리 위치 문구 없음`);
   // 카테고리 페이지 재현 경로: 실제 key가 대입된 API 엔드포인트 5종 대조
   for (const ep of ['matrix', 'rankings', 'graph', 'citations', 'questions']) {
     checks++;

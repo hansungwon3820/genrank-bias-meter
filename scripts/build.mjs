@@ -2789,6 +2789,18 @@ const catAvg = new Map(DATA.categories.map(c => {
   const items = ALL.filter(x => x.cat.key === c.key);
   return [c.key, Math.round(items.reduce((a, x) => a + x.m.consensus, 0) / items.length)];
 }));
+// 카테고리 위치: 검색으로 착지한 방문자가 이 카테고리의 평균 합의도가
+// 전체 72개와 같은 분야 안에서 어디쯤인지 바로 알 수 있게 순위를 찍는다.
+// 순위는 화면에 표시되는 반올림 평균 기준, 동점은 같은 순위(경쟁 순위)다.
+const catPosition = new Map(DATA.categories.map(c => {
+  const mine = catAvg.get(c.key);
+  const sameRoot = DATA.categories.filter(o => o.rootName === c.rootName);
+  return [c.key, {
+    overall: 1 + DATA.categories.filter(o => catAvg.get(o.key) > mine).length,
+    rootRank: 1 + sameRoot.filter(o => catAvg.get(o.key) > mine).length,
+    rootCount: sameRoot.length,
+  }];
+}));
 // 카테고리 핵심 발견 카드: 표 전체를 읽기 전에 독주·합의·1위 착시를
 // 카테고리 실측값으로 요약한다. 기준을 넘는 사례가 없는 카테고리(독주·
 // 여섯 AI 합의 모두 다수)에서는 없다고 단정하지 않고, 가장 가까운 사례와
@@ -2932,7 +2944,7 @@ ${socialMeta(catTitle, cdesc, `${BASE}c/${cat.key}/`, 'article',
 <header class="top"><div class="wrap">
 <p class="kicker"><a href="../../">AI 추천 편향 계기판</a> · ${esc(cat.rootName)} · 출처: GenRank.com</p>
 <h1>${esc(cat.name)}, 여섯 AI는 같은 브랜드를 미는가</h1>
-<p class="lede">AI가 ${esc(cat.name)}에서 추천한 브랜드, 사기 전에 검사하세요. 이 카테고리 평균 합의도는 <strong>${avg}</strong>, 한 AI만 미는 브랜드는 <strong>${soloInCat.length}개</strong>입니다. 가장 합의된 브랜드는 ${esc(mostConsensus.row.name)}(합의도 ${mostConsensus.m.consensus}), 가장 쏠린 브랜드는 ${esc(mostBiased.row.name)}(편향도 ${mostBiased.m.bias})입니다.</p>
+<p class="lede" data-cat-avg-rank="${catPosition.get(cat.key).overall}" data-cat-root-rank="${catPosition.get(cat.key).rootRank}">AI가 ${esc(cat.name)}에서 추천한 브랜드, 사기 전에 검사하세요. 이 카테고리 평균 합의도는 <strong>${avg}</strong>로 전체 ${DATA.categories.length}개 카테고리 중 <strong>${catPosition.get(cat.key).overall}위</strong>, ${esc(cat.rootName)} 분야 ${catPosition.get(cat.key).rootCount}개 중 <strong>${catPosition.get(cat.key).rootRank}위</strong>입니다. 한 AI만 미는 브랜드는 <strong>${soloInCat.length}개</strong>이고, 가장 합의된 브랜드는 ${esc(mostConsensus.row.name)}(합의도 ${mostConsensus.m.consensus}), 가장 쏠린 브랜드는 ${esc(mostBiased.row.name)}(편향도 ${mostBiased.m.bias})입니다.</p>
 <p class="meta">${stampText} · 질문 ${cat.questions}개 · 브랜드 ${cat.brands}개 중 상위 ${items.length}개 · <a href="${esc(cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a></p>
 </div></header>
 <main class="wrap" id="category-main">
