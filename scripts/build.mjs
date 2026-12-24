@@ -1373,6 +1373,19 @@ const giniCorr = corr(giniRows.map(r => r.gini), giniRows.map(r => r.cons));
 const giniTop = [...giniRows].sort((a, b) => b.gini - a.gini).slice(0, 5);
 const giniLow = [...giniRows].sort((a, b) => a.gini - b.gini)[0];
 
+// 순위 이동 비대칭: 지난주 순위가 있는 브랜드만 보면 상승한 브랜드 수와
+// 평균 상승 폭이 하락보다 크다. 순위권 밖으로 떨어진 브랜드는 이번 주
+// 데이터에 없어 하락이 잘려 보이는 생존 편향이므로, 그 잘림 자체를
+// 숫자로 보여줘 "전반적으로 오르는 시장"으로 오독하지 않게 한다.
+const moveSigned = ALL.filter(x => x.row.prevRank != null)
+  .map(x => ({ x, move: x.row.prevRank - x.row.rank }));
+const moveUp = moveSigned.filter(r => r.move > 0);
+const moveDown = moveSigned.filter(r => r.move < 0);
+const moveSame = moveSigned.filter(r => r.move === 0);
+const moveUpAvg = avg(moveUp.map(r => r.move));
+const moveDownAvg = avg(moveDown.map(r => -r.move));
+const moveEntrantN = ALL.filter(x => x.row.prevRank == null || x.row.prevRank > 20).length;
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1382,7 +1395,7 @@ const CHAPTERS = [
     links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
-    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성']] },
+    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#move-asymmetry', '이동 비대칭']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림']] },
@@ -1746,6 +1759,21 @@ ${chapterDivider('chapter-shake')}
         ${persistBands.map(b => `<tr><th>${b.label}</th><td>${b.denom}개</td><td>${b.still}개 (${Math.round(b.still / b.denom * 100)}%)</td><td>${b.avgNow.toFixed(1)}위</td><td>${b.sameBand}개</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">순위의 무게는 자리에 따라 다릅니다. 1~5위 추천은 한 주가 지나도 대체로 같은 이름이라 "지금 1위"라는 말에 지속성이 있지만, 16~20위는 네 개 중 하나꼴로 다음 주 명단에서 사라지는 자리라 순위 숫자보다 영수증의 지지 AI 수와 합의도를 먼저 봐야 합니다. 한 주치 관찰이라 장기 지속성으로 단정하지는 않습니다.</p>
+    </div>
+  </section>
+
+
+  <section id="move-asymmetry" aria-label="순위 이동의 비대칭">
+    <div class="sec-head">
+      <h2>상승이 하락보다 커 보이는 것은 떨어진 브랜드가 안 보이기 때문입니다</h2>
+      <p>지난주 순위가 있는 브랜드 ${moveSigned.length.toLocaleString()}개 중 상승은 <strong>${moveUp.length}개(평균 ${moveUpAvg.toFixed(2)}계단)</strong>, 하락은 <strong>${moveDown.length}개(평균 ${moveDownAvg.toFixed(2)}계단)</strong>, 제자리는 ${moveSame.length}개입니다. 상승이 더 많고 더 크게 보이는 이유는 순위권 밖으로 떨어진 브랜드가 이번 주 상위 20개 데이터에 없어 하락 쪽이 잘려 보이기 때문이며, 그 빈자리를 채운 진입자는 ${moveEntrantN}개입니다. 급등 목록만 보고 시장 전체가 오르는 것으로 읽으면 안 됩니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>이동 방향</th><th>브랜드 수</th><th>평균 이동 폭</th></tr>
+        <tr><th>상승</th><td>${moveUp.length}개</td><td>${moveUpAvg.toFixed(2)}계단</td></tr>
+        <tr><th>제자리</th><td>${moveSame.length}개</td><td>0계단</td></tr>
+        <tr><th>하락</th><td>${moveDown.length}개</td><td>${moveDownAvg.toFixed(2)}계단</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">이 표는 이번 주 상위 20개에 남은 브랜드만 셉니다. 지난주 순위권에서 사라진 브랜드까지 분모에 넣은 지속성 분석과 함께 읽으세요.</p>
     </div>
   </section>
 

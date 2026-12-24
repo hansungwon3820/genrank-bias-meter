@@ -701,6 +701,12 @@ const giniRowsV = DATA.categories.map(cat => {
 const giniTopV = [...giniRowsV].sort((a, b) => b.gini - a.gini).slice(0, 5);
 const giniLowV = [...giniRowsV].sort((a, b) => a.gini - b.gini)[0];
 
+// 순위 이동 비대칭: prevRank가 있는 브랜드의 부호 있는 이동을 재계산한다.
+const moveSignedV = ALL.filter(x => x.row.prevRank != null)
+  .map(x => x.row.prevRank - x.row.rank);
+const moveUpV = moveSignedV.filter(m => m > 0);
+const moveDownV = moveSignedV.filter(m => m < 0);
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -791,6 +797,10 @@ for (const [label, needle] of [
   ['지니계수 중앙값·극단', `카테고리 중앙값은 <strong>${medianUp(giniRowsV.map(r => r.gini)).toFixed(2)}</strong>입니다. 가장 몰린 <a href="c/${giniTopV[0].cat.key}/">${escHtml(giniTopV[0].cat.name)}</a>은 <strong>${giniTopV[0].gini.toFixed(2)}</strong>, 가장 고른 <a href="c/${giniLowV.cat.key}/">${escHtml(giniLowV.cat.name)}</a>은 <strong>${giniLowV.gini.toFixed(2)}</strong>`],
   ['지니계수·합의도 상관', `지니계수와 평균 합의도의 상관은 ${corrOf(giniRowsV.map(r => r.gini), giniRowsV.map(r => r.cons)).toFixed(2)}로`],
   ...giniTopV.map((r, i) => [`지니계수 표 ${i + 1}행`, `<tr><th><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${r.gini.toFixed(2)}</td><td>${r.cons.toFixed(1)}</td></tr>`]),
+  ['이동 비대칭 상승·하락', `브랜드 ${moveSignedV.length.toLocaleString()}개 중 상승은 <strong>${moveUpV.length}개(평균 ${avgOf(moveUpV).toFixed(2)}계단)</strong>, 하락은 <strong>${moveDownV.length}개(평균 ${avgOf(moveDownV.map(m => -m)).toFixed(2)}계단)</strong>, 제자리는 ${moveSignedV.filter(m => m === 0).length}개입니다`],
+  ['이동 비대칭 진입자', `그 빈자리를 채운 진입자는 ${ALL.filter(x => x.row.prevRank == null || x.row.prevRank > 20).length}개입니다`],
+  ['이동 비대칭 표 상승 행', `<tr><th>상승</th><td>${moveUpV.length}개</td><td>${avgOf(moveUpV).toFixed(2)}계단</td></tr>`],
+  ['이동 비대칭 표 하락 행', `<tr><th>하락</th><td>${moveDownV.length}개</td><td>${avgOf(moveDownV.map(m => -m)).toFixed(2)}계단</td></tr>`],
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
