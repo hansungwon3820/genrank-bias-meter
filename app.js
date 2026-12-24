@@ -67,7 +67,7 @@ function metrics(row) {
   const weightedMean = rates.reduce((a, r, i) => a + r * (MODELS[i].weight || 0), 0);
   const adjScore = mean * robustScore / 100; // 합의 보정 점수 (build.mjs와 동일 정의)
   return { rates, mentions, cellTrials: row.cells.map(c => c.trials), totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
-    consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore,
+    consensus, bias, support, topIdx, topShare: shares[topIdx], shares, hhi, mean, restMean, restSupport, restConsensus, fragility, robustScore,
     familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean, adjScore };
 }
 
@@ -788,6 +788,30 @@ function twoAxisHTML(item, guide) {
   </div>`;
 }
 
+// 계산 워크시트: 지표 공식에 이 브랜드의 원본 숫자를 그대로 대입해,
+// 영수증 숫자를 계산기로 다시 재현할 수 있게 한다(반올림 전 비율 사용,
+// 표시는 소수 1자리 %라 마지막 자리에서 1쯤 차이 날 수 있음을 명시).
+function worksheetLines(item) {
+  const m = item.m;
+  const p1 = r => (r * 100).toFixed(1) + '%';
+  const max = Math.max(...m.rates), min = Math.min(...m.rates);
+  const maxIdx = m.rates.indexOf(max), minIdx = m.rates.indexOf(min);
+  return [
+    `AI별 언급률 = ${MODELS.map((model, i) => `${model.name} ${m.mentions[i]}/${item.row.cells[i].trials} = ${p1(m.rates[i])}`).join(' · ')}`,
+    max + min === 0
+      ? `합의도 = 0 (여섯 AI 모두 언급 0회)`
+      : `합의도 = 100 × (1 − (최고 ${p1(max)}(${MODELS[maxIdx].name}) − 최저 ${p1(min)}(${MODELS[minIdx].name})) ÷ (${p1(max)} + ${p1(min)})) = ${m.consensus}`,
+    `지지 AI = 언급률 10% 이상인 AI 수 = ${m.support}/6`,
+    `편향도: 언급 비중 ${m.shares.map(s => p1(s)).join(' · ')}의 제곱합(허핀달) ${m.hhi.toFixed(3)} → 100 × (${m.hhi.toFixed(3)} − 1/6) ÷ (5/6) = ${m.bias}`,
+    `무너짐 지수: 평균 언급률 ${p1(m.mean)}에서 가장 많이 민 ${MODELS[m.topIdx].name}를 빼면 ${p1(m.restMean)} → 감소율 ${m.fragility}`,
+    `버팀 점수 = 0.4×합의도 ${m.consensus} + 0.3×(지지 ${m.support}/6×100) + 0.2×(100−편향도 ${m.bias}) + 0.1×(100−무너짐 ${m.fragility}) = ${m.robustScore}`,
+  ];
+}
+function worksheetHTML(item) {
+  return `<details class="worksheet"><summary>계산 과정 그대로 보기 — 원본 숫자를 공식에 대입</summary>
+    <ol>${worksheetLines(item).map(l => `<li>${esc(l)}</li>`).join('')}</ol>
+    <p class="hint">표시 비율은 소수 1자리로 반올림했지만 계산은 반올림 전 원본 mentions/trials로 합니다. 전체 공식은 <a href="#glossary">바늘 읽는 법</a>에 있습니다.</p></details>`;
+}
 function receiptHTML(item, seenIdx = -1) {
   const m = item.m, [vText, vCls] = verdict(m), w = DATA.window;
   const altInfo = alternativesFor(item), alts = altInfo.alts;
@@ -870,6 +894,7 @@ function receiptHTML(item, seenIdx = -1) {
         ${a.row.rank}위 · 버팀 ${a.m.robustScore} (${signed(dRobust)}) · 합의도 ${a.m.consensus} · 지지 ${a.m.support}/6 (${signed(dSupport)}곳) · 무너짐 ${a.m.fragility} · 평균 언급률 ${pct(a.m.mean)} (이 브랜드 ${pct(m.mean)})
         <br>${altTradeoff(item, a, altInfo.stronger)}
         <button type="button" class="alt-btn" data-share="vs-alt" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" data-alt="${esc(a.row.name)}" data-alt-cat="${esc(a.cat.key)}">이 대안과 1:1 비교</button></li>`; }).join('')}</ul></div>` : ''}
+    ${worksheetHTML(item)}
     ${decisionChecklistHTML(item, altInfo, guide, seenIdx)}
     <div class="receipt-actions">
       <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">${isSaved(item.row.name, item.cat.key) ? '보관함에 있음 ✓' : '검사 보관함에 저장'}</button>

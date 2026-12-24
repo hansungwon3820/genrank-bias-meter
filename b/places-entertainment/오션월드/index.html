@@ -29,7 +29,7 @@
 <meta name="twitter:image" content="https://hansungwon3820.github.io/genrank-bias-meter/og.png">
 <meta name="twitter:image:alt" content="AI 추천 편향 계기판 — 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개, 카테고리 72개·브랜드 1,440개">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1a15'/%3E%3Cpath d='M10 44 A24 24 0 0 1 54 44' fill='none' stroke='%23f7f3ea' stroke-width='7'/%3E%3Cline x1='32' y1='44' x2='44' y2='28' stroke='%23c47b12' stroke-width='6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../../../style.css?v=9bc29f4a">
+<link rel="stylesheet" href="../../../style.css?v=01695a79">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"AI 추천 편향 계기판","item":"https://hansungwon3820.github.io/genrank-bias-meter/"},{"@type":"ListItem","position":2,"name":"엔터테인먼트 시설","item":"https://hansungwon3820.github.io/genrank-bias-meter/c/places-entertainment/"},{"@type":"ListItem","position":3,"name":"오션월드","item":"https://hansungwon3820.github.io/genrank-bias-meter/b/places-entertainment/%EC%98%A4%EC%85%98%EC%9B%94%EB%93%9C/"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"오션월드은 여섯 AI가 합의한 추천인가요?","acceptedAnswer":{"@type":"Answer","text":"판정은 \"의견 갈림\"입니다. 합의도 0, 지지 AI 4/6, 가족 지지 3/4, 실효 AI 수 4.3곳입니다. 엔터테인먼트 시설 공식 순위는 13위(합의 보정 순위 17위)이며, 순위는 공식 점수, 합의는 AI들 사이의 고름이라 서로 다른 질문입니다."}},{"@type":"Question","name":"오션월드을 가장 많이 미는 AI는 어디인가요?","acceptedAnswer":{"@type":"Answer","text":"Claude Haiku 5.5로 전체 언급 17회 중 5회(29%)를 차지합니다. 이 AI를 빼면 나머지 다섯의 평균 언급률은 12%에서 10%로 줄고(무너짐 지수 15), 지지 AI는 3/5가 남습니다."}},{"@type":"Question","name":"오션월드 합의도는 어떤 데이터로 재나요?","acceptedAnswer":{"@type":"Answer","text":"GenRank.com API 매트릭스의 AI별 mentions/trials(17/144회)로 계산합니다. 측정 구간은 2026-11-29부터 2026-12-20까지 최근 4주, 엔터테인먼트 시설 질문 6개에 여섯 AI가 답한 결과입니다. 합의도가 높다고 좋은 제품이라는 뜻은 아닙니다."}}]}</script>
 </head>
@@ -63,6 +63,9 @@
 <li>독립 목소리: 가족 합의도 18 · 가족 지지 3/4 · 실효 AI 수 4.3곳 (여섯 화면, 네 가족)</li>
 <li>같이 언급되는 브랜드: <a href="../%EC%BA%90%EB%A6%AC%EB%B9%84%EC%95%88%EB%B2%A0%EC%9D%B4/">캐리비안베이</a>(18회) · <a href="../%EA%B9%80%ED%95%B4-%EB%A1%AF%EB%8D%B0%EC%9B%8C%ED%84%B0%ED%8C%8C%ED%81%AC/">김해 롯데워터파크</a>(17회) · <a href="../%EC%84%A4%EC%95%85-%EC%9B%8C%ED%84%B0%ED%94%BC%EC%95%84/">설악 워터피아</a>(10회)</li>
 </ul>
+<h2>계산 과정 그대로 보기</h2>
+<p class="hint">아래는 이 브랜드의 원본 mentions/trials를 지표 공식에 그대로 대입한 것입니다. 표시 비율은 소수 1자리 반올림, 계산은 반올림 전 원본으로 합니다.</p>
+<ol class="worksheet-lines"><li>AI별 언급률 = GPT-6 Luna 3/24 = 12.5% · Naver AI Briefing 1/24 = 4.2% · Claude Haiku 5.5 5/24 = 20.8% · Gemini 3.5 Flash-Lite 4/24 = 16.7% · Google AI Overviews 4/24 = 16.7% · Naver AI Tab 0/24 = 0.0%</li><li>합의도 = 100 × (1 − (최고 20.8%(Claude Haiku 5.5) − 최저 0.0%(Naver AI Tab)) ÷ (20.8% + 0.0%)) = 0</li><li>지지 AI = 언급률 10% 이상인 AI 수 = 4/6</li><li>편향도: 언급 비중 17.6% · 5.9% · 29.4% · 23.5% · 23.5% · 0.0%의 제곱합(허핀달) 0.232 → 100 × (0.232 − 1/6) ÷ (5/6) = 8</li><li>무너짐 지수: 평균 언급률 11.8%에서 가장 많이 민 Claude Haiku 5.5를 빼면 10.0% → 감소율 15</li><li>버팀 점수 = 0.4×합의도 0 + 0.3×(지지 4/6×100) + 0.2×(100−편향도 8) + 0.1×(100−무너짐 15) = 47</li></ol>
 <h2>같은 카테고리에서 더 버티는 대안</h2>
 <ul><li><a href="../%EB%A1%AF%EB%8D%B0%EC%9B%94%EB%93%9C-%EC%96%B4%EB%93%9C%EB%B2%A4%EC%B2%98/">롯데월드 어드벤처</a> — 합의도 86 · 지지 6/6 · 버팀 94 (공식 6위)</li>
 <li><a href="../%EC%97%90%EB%B2%84%EB%9E%9C%EB%93%9C/">에버랜드</a> — 합의도 80 · 지지 6/6 · 버팀 91 (공식 1위)</li>

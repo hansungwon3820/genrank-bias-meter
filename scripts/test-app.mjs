@@ -31,7 +31,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(code + `
-;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport, explorerRows, explorerRowHTML,
+;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport, explorerRows, explorerRowHTML, worksheetLines,
   setData(d) { DATA = d; MODELS = d.models;
     ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
     for (const cat of d.categories) {
@@ -130,5 +130,15 @@ for (const cat of data.categories) {
   const html = api.explorerRowHTML(all.rows[0]);
   assert.ok(html.includes(all.rows[0].m.mentions.join('·') + '/' + all.rows[0].row.cells[0].trials), '탐색기 원본 mentions 병기');
   assert.ok(!html.includes('NaN') && !html.includes('undefined'), '탐색기 NaN 없음');
+}
+// 계산 워크시트: 전 브랜드에서 대입 결과가 지표와 일치하고 NaN이 없는지
+for (const item of ALL) {
+  const lines = api.worksheetLines(item);
+  assert.equal(lines.length, 6, `${item.row.name} 워크시트 줄 수`);
+  const joined = lines.join('\n');
+  assert.ok(joined.includes(`= ${item.m.consensus}`) || joined.includes('합의도 = 0'), `${item.row.name} 워크시트 합의도`);
+  assert.ok(joined.endsWith(`= ${item.m.robustScore}`), `${item.row.name} 워크시트 버팀`);
+  assert.ok(joined.includes(`${item.m.mentions[0]}/${item.row.cells[0].trials}`), `${item.row.name} 워크시트 원본`);
+  assert.ok(!joined.includes('NaN') && !joined.includes('undefined'), `${item.row.name} 워크시트 NaN 없음`);
 }
 console.log(`app.js 실행 테스트 통과: 브랜드 ${checked}개 지표 독립 재계산 일치, 행동 가이드·2축 요약·교차검증 질문 전수 생성`);

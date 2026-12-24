@@ -201,6 +201,15 @@ for (const item of ALL) {
     mismatches.push(`${id}: 교차검증 질문 문구 어긋남`);
   checks++;
   if (!html.includes('id="crossCopy"')) mismatches.push(`${id}: 교차검증 질문 복사 버튼 없음`);
+  const p1V = r => (r * 100).toFixed(1) + '%';
+  const maxV = Math.max(...item.m.rates), minV = Math.min(...item.m.rates);
+  checks++;
+  const consLineV = maxV + minV === 0 ? '합의도 = 0 (여섯 AI 모두 언급 0회)'
+    : `합의도 = 100 × (1 − (최고 ${p1V(maxV)}(${MODELS[item.m.rates.indexOf(maxV)].name}) − 최저 ${p1V(minV)}(${MODELS[item.m.rates.indexOf(minV)].name})) ÷ (${p1V(maxV)} + ${p1V(minV)})) = ${item.m.consensus}`;
+  if (!html.includes(consLineV)) mismatches.push(`${id}: 워크시트 합의도 대입 줄 어긋남`);
+  checks++;
+  const robustLineV = `버팀 점수 = 0.4×합의도 ${item.m.consensus} + 0.3×(지지 ${item.m.support}/6×100) + 0.2×(100−편향도 ${item.m.bias}) + 0.1×(100−무너짐 ${item.m.fragility}) = ${item.m.robustScore}`;
+  if (!html.includes(robustLineV)) mismatches.push(`${id}: 워크시트 버팀 대입 줄 어긋남`);
   const cellRows = [...html.matchAll(/<tr data-model="([^"]*)" data-mentions="(\d+)" data-trials="(\d+)">/g)];
   eq(`${id} AI 행 수`, cellRows.length, N);
   cellRows.forEach((f, i) => {

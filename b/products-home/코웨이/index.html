@@ -29,7 +29,7 @@
 <meta name="twitter:image" content="https://hansungwon3820.github.io/genrank-bias-meter/og.png">
 <meta name="twitter:image:alt" content="AI 추천 편향 계기판 — 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개, 카테고리 72개·브랜드 1,440개">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1a15'/%3E%3Cpath d='M10 44 A24 24 0 0 1 54 44' fill='none' stroke='%23f7f3ea' stroke-width='7'/%3E%3Cline x1='32' y1='44' x2='44' y2='28' stroke='%23c47b12' stroke-width='6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../../../style.css?v=9bc29f4a">
+<link rel="stylesheet" href="../../../style.css?v=01695a79">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"AI 추천 편향 계기판","item":"https://hansungwon3820.github.io/genrank-bias-meter/"},{"@type":"ListItem","position":2,"name":"홈 및 리빙","item":"https://hansungwon3820.github.io/genrank-bias-meter/c/products-home/"},{"@type":"ListItem","position":3,"name":"코웨이","item":"https://hansungwon3820.github.io/genrank-bias-meter/b/products-home/%EC%BD%94%EC%9B%A8%EC%9D%B4/"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"코웨이은 여섯 AI가 합의한 추천인가요?","acceptedAnswer":{"@type":"Answer","text":"판정은 \"의견 갈림\"입니다. 합의도 36, 지지 AI 0/6, 가족 지지 0/4, 실효 AI 수 5.1곳입니다. 홈 및 리빙 공식 순위는 6위(합의 보정 순위 8위)이며, 순위는 공식 점수, 합의는 AI들 사이의 고름이라 서로 다른 질문입니다."}},{"@type":"Question","name":"코웨이을 가장 많이 미는 AI는 어디인가요?","acceptedAnswer":{"@type":"Answer","text":"GPT-6 Luna로 전체 언급 69회 중 18회(26%)를 차지합니다. 이 AI를 빼면 나머지 다섯의 평균 언급률은 2%에서 2%로 줄고(무너짐 지수 11), 지지 AI는 0/5가 남습니다."}},{"@type":"Question","name":"코웨이 합의도는 어떤 데이터로 재나요?","acceptedAnswer":{"@type":"Answer","text":"GenRank.com API 매트릭스의 AI별 mentions/trials(69/3744회)로 계산합니다. 측정 구간은 2026-11-29부터 2026-12-20까지 최근 4주, 홈 및 리빙 질문 156개에 여섯 AI가 답한 결과입니다. 합의도가 높다고 좋은 제품이라는 뜻은 아닙니다."}}]}</script>
 </head>
@@ -63,6 +63,9 @@
 <li>독립 목소리: 가족 합의도 47 · 가족 지지 0/4 · 실효 AI 수 5.1곳 (여섯 화면, 네 가족)</li>
 <li>같이 언급되는 브랜드: <a href="../lg%EC%A0%84%EC%9E%90/">LG전자</a>(50회) · SK매직(37회) · <a href="../samsung-electronics-2/">Samsung Electronics</a>(36회)</li>
 </ul>
+<h2>계산 과정 그대로 보기</h2>
+<p class="hint">아래는 이 브랜드의 원본 mentions/trials를 지표 공식에 그대로 대입한 것입니다. 표시 비율은 소수 1자리 반올림, 계산은 반올림 전 원본으로 합니다.</p>
+<ol class="worksheet-lines"><li>AI별 언급률 = GPT-6 Luna 18/624 = 2.9% · Naver AI Briefing 7/624 = 1.1% · Claude Haiku 5.5 11/624 = 1.8% · Gemini 3.5 Flash-Lite 14/624 = 2.2% · Google AI Overviews 15/624 = 2.4% · Naver AI Tab 4/624 = 0.6%</li><li>합의도 = 100 × (1 − (최고 2.9%(GPT-6 Luna) − 최저 0.6%(Naver AI Tab)) ÷ (2.9% + 0.6%)) = 36</li><li>지지 AI = 언급률 10% 이상인 AI 수 = 0/6</li><li>편향도: 언급 비중 26.1% · 10.1% · 15.9% · 20.3% · 21.7% · 5.8%의 제곱합(허핀달) 0.196 → 100 × (0.196 − 1/6) ÷ (5/6) = 3</li><li>무너짐 지수: 평균 언급률 1.8%에서 가장 많이 민 GPT-6 Luna를 빼면 1.6% → 감소율 11</li><li>버팀 점수 = 0.4×합의도 36 + 0.3×(지지 0/6×100) + 0.2×(100−편향도 3) + 0.1×(100−무너짐 11) = 43</li></ol>
 <h2>같은 카테고리에서 더 버티는 대안</h2>
 <ul><li><a href="../%ED%95%9C%EC%83%98/">한샘</a> — 합의도 70 · 지지 0/6 · 버팀 57 (공식 5위)</li>
 <li><a href="../samsung-electronics-2/">Samsung Electronics</a> — 합의도 65 · 지지 0/6 · 버팀 55 (공식 3위)</li>

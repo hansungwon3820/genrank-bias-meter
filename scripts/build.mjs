@@ -294,7 +294,7 @@ function metrics(row) {
   // 고르게 언급될수록 공식 순위와 가까워진다. 카테고리 안에서 다시 줄 세우는 데 쓴다.
   const adjScore = mean * robustScore / 100;
   return { rates, mentions, cellTrials: row.cells.map(c=>c.trials), totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
-    consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore,
+    consensus, bias, support, topIdx, topShare: shares[topIdx], shares, hhi, mean, restMean, restSupport, restConsensus, fragility, robustScore,
     familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean, adjScore };
 }
 function verdict(m) {
@@ -1455,6 +1455,29 @@ const supConsRows = [
   { label: '지지 2곳 이하 · 합의도 30 미만', g: ALL.filter(x => x.m.support <= 2 && x.m.consensus < 30) },
 ].map(r => ({ ...r, meanRate: avg(r.g.map(x => x.m.mean)) }));
 const supFullLow = supConsRows[0], supLowHigh = supConsRows[2];
+
+// 계산 워크시트: 지표 공식에 이 브랜드의 원본 숫자를 그대로 대입해,
+// 영수증 숫자를 계산기로 다시 재현할 수 있게 한다(반올림 전 비율 사용,
+// 표시는 소수 1자리 %라 마지막 자리에서 1쯤 차이 날 수 있음을 명시).
+function worksheetLines(item) {
+  const m = item.m;
+  const p1 = r => (r * 100).toFixed(1) + '%';
+  const max = Math.max(...m.rates), min = Math.min(...m.rates);
+  const maxIdx = m.rates.indexOf(max), minIdx = m.rates.indexOf(min);
+  return [
+    `AI별 언급률 = ${MODELS.map((model, i) => `${model.name} ${m.mentions[i]}/${item.row.cells[i].trials} = ${p1(m.rates[i])}`).join(' · ')}`,
+    max + min === 0
+      ? `합의도 = 0 (여섯 AI 모두 언급 0회)`
+      : `합의도 = 100 × (1 − (최고 ${p1(max)}(${MODELS[maxIdx].name}) − 최저 ${p1(min)}(${MODELS[minIdx].name})) ÷ (${p1(max)} + ${p1(min)})) = ${m.consensus}`,
+    `지지 AI = 언급률 10% 이상인 AI 수 = ${m.support}/6`,
+    `편향도: 언급 비중 ${m.shares.map(s => p1(s)).join(' · ')}의 제곱합(허핀달) ${m.hhi.toFixed(3)} → 100 × (${m.hhi.toFixed(3)} − 1/6) ÷ (5/6) = ${m.bias}`,
+    `무너짐 지수: 평균 언급률 ${p1(m.mean)}에서 가장 많이 민 ${MODELS[m.topIdx].name}를 빼면 ${p1(m.restMean)} → 감소율 ${m.fragility}`,
+    `버팀 점수 = 0.4×합의도 ${m.consensus} + 0.3×(지지 ${m.support}/6×100) + 0.2×(100−편향도 ${m.bias}) + 0.1×(100−무너짐 ${m.fragility}) = ${m.robustScore}`,
+  ];
+}
+const worksheetHTML = x => `<h2>계산 과정 그대로 보기</h2>
+<p class="hint">아래는 이 브랜드의 원본 mentions/trials를 지표 공식에 그대로 대입한 것입니다. 표시 비율은 소수 1자리 반올림, 계산은 반올림 전 원본으로 합니다.</p>
+<ol class="worksheet-lines">${worksheetLines(x).map(l => `<li>${esc(l)}</li>`).join('')}</ol>`;
 
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
@@ -2770,6 +2793,7 @@ ${aiRows}
 <li>독립 목소리: 가족 합의도 ${m.familyConsensus} · 가족 지지 ${m.familySupport}/4 · 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳 (여섯 화면, 네 가족)</li>
 ${partnerLinks.length ? `<li>같이 언급되는 브랜드: ${partnerLinks.join(' · ')}</li>` : ''}
 </ul>
+${worksheetHTML(x)}
 ${alts.length ? `<h2>같은 카테고리에서 더 버티는 대안</h2>
 <ul>${alts.map(y => `<li><a href="../${encodeURIComponent(y.row.slug)}/">${esc(y.row.name)}</a> — 합의도 ${y.m.consensus} · 지지 ${y.m.support}/6 · 버팀 ${y.m.robustScore} (공식 ${y.row.rank}위)</li>`).join('\n')}</ul>` : `<p class="hint">같은 카테고리 상위 ${items.length}개 중 버팀 점수와 지지가 모두 이 브랜드보다 높은 대안은 없습니다. 그래도 가격·실사용 후기는 AI 합의와 별개로 확인하세요.</p>`}
 ${neighbors.length ? `<h2>이웃 순위 브랜드</h2>
