@@ -145,6 +145,15 @@ for (const cat of DATA.categories) {
   // 카테고리 페이지 AI별 1위 픽 표: AI별 언급률 최대 브랜드를 재계산해 대조한다.
   const pickRows = [...html.matchAll(/<tr data-pick-model="([^"]*)" data-pick-brand="([^"]*)">/g)];
   eq(`${cat.key} 1위 픽 표 행 수`, pickRows.length, N);
+  // 카테고리 페이지 재현 경로: 실제 key가 대입된 API 엔드포인트 5종 대조
+  for (const ep of ['matrix', 'rankings', 'graph', 'citations', 'questions']) {
+    checks++;
+    if (!html.includes(`GET /categories/${cat.key}/${ep}`))
+      mismatches.push(`${cat.key}: 재현 경로에 ${ep} 엔드포인트 없음`);
+  }
+  checks++;
+  if (!html.includes('href="../../data/manifest.json"'))
+    mismatches.push(`${cat.key}: 매니페스트 링크 없음`);
   pickRows.forEach((f, i) => {
     const items = ALL.filter(x => x.cat.key === cat.key);
     const best = Math.max(...items.map(x => x.m.rates[i]));

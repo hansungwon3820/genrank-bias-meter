@@ -2828,6 +2828,10 @@ ${cat.citations?.domains?.length ? `<h2 style="margin-top:26px">이 카테고리
 <dl>${catFaq.map(f => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`).join('\n')}</dl>
 <p class="hint">지표 읽는 법은 <a href="../../#faq">자주 묻는 질문</a>과 <a href="../../#shake">흔들림 검증</a>, <a href="../../#kingmaker">킹메이커 지수</a>, <a href="../../#silence">합의도 0의 함정</a>에서 실측 수치로 설명합니다.</p>
 </section>
+<section aria-label="${esc(cat.name)} 데이터 재현 경로">
+<h2>이 페이지 숫자는 어디서 왔나</h2>
+<p>전부 GenRank.com API v2 응답입니다. 이 카테고리(<code>${esc(cat.key)}</code>)에서는 <code>GET /categories/${esc(cat.key)}/matrix</code>(브랜드×AI mentions/trials — 합의도·편향도·지지·버팀의 원본), <code>GET /categories/${esc(cat.key)}/rankings</code>(공식 순위·지난주 순위·점수), <code>GET /categories/${esc(cat.key)}/graph</code>(동시언급), <code>GET /categories/${esc(cat.key)}/citations</code>(인용 출처), <code>GET /categories/${esc(cat.key)}/questions</code>(실제 질문 ${cat.questions}개)를 수집했습니다. 측정 구간은 ${W.from_week} ~ ${W.to_week}, 방법론 v${DATA.methodology}입니다. 원본 순위는 <a href="${esc(cat.url)}" target="_blank" rel="noopener">GenRank.com ${esc(cat.name)} 페이지</a>에서, 수집 파일 해시는 <a href="../../data/manifest.json">data/manifest.json</a>에서 대조할 수 있습니다. API 키는 브라우저에 넣지 않는 것이 API 문서 지침이라 수집 결과를 정적 데이터로 보여줍니다.</p>
+</section>
 <section aria-label="관련 카테고리">
 ${related.length ? `<h2>${esc(cat.rootName)}의 다른 카테고리</h2>
 <div class="cat-group"><ul>${related.map(c => `<li><a href="../${esc(c.key)}/">${esc(c.name)}</a> <span class="cat-avg">평균 합의도 ${catAvg.get(c.key)}</span></li>`).join('')}</ul></div>` : ''}

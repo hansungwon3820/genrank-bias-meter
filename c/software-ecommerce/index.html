@@ -112,6 +112,10 @@
 <dt>이커머스 및 쇼핑 합의도는 어떤 데이터로 재나요?</dt><dd>GenRank.com API의 카테고리 매트릭스에서 가져온 AI별 mentions/trials로 계산합니다. 측정 구간은 2026-11-29부터 2026-12-20까지 최근 4주, 질문 34개에 여섯 AI가 답한 결과이며 브랜드 797개 중 상위 20개를 검사합니다.</dd></dl>
 <p class="hint">지표 읽는 법은 <a href="../../#faq">자주 묻는 질문</a>과 <a href="../../#shake">흔들림 검증</a>, <a href="../../#kingmaker">킹메이커 지수</a>, <a href="../../#silence">합의도 0의 함정</a>에서 실측 수치로 설명합니다.</p>
 </section>
+<section aria-label="이커머스 및 쇼핑 데이터 재현 경로">
+<h2>이 페이지 숫자는 어디서 왔나</h2>
+<p>전부 GenRank.com API v2 응답입니다. 이 카테고리(<code>software-ecommerce</code>)에서는 <code>GET /categories/software-ecommerce/matrix</code>(브랜드×AI mentions/trials — 합의도·편향도·지지·버팀의 원본), <code>GET /categories/software-ecommerce/rankings</code>(공식 순위·지난주 순위·점수), <code>GET /categories/software-ecommerce/graph</code>(동시언급), <code>GET /categories/software-ecommerce/citations</code>(인용 출처), <code>GET /categories/software-ecommerce/questions</code>(실제 질문 34개)를 수집했습니다. 측정 구간은 2026-11-29 ~ 2026-12-20, 방법론 v7.2입니다. 원본 순위는 <a href="https://www.genrank.com/ko-kr/c/software-ecommerce" target="_blank" rel="noopener">GenRank.com 이커머스 및 쇼핑 페이지</a>에서, 수집 파일 해시는 <a href="../../data/manifest.json">data/manifest.json</a>에서 대조할 수 있습니다. API 키는 브라우저에 넣지 않는 것이 API 문서 지침이라 수집 결과를 정적 데이터로 보여줍니다.</p>
+</section>
 <section aria-label="관련 카테고리">
 <h2>소프트웨어 및 디지털 제품의 다른 카테고리</h2>
 <div class="cat-group"><ul><li><a href="../software-productivity/">생산성 및 비즈니스</a> <span class="cat-avg">평균 합의도 63</span></li><li><a href="../software-ai/">AI 및 자동화</a> <span class="cat-avg">평균 합의도 70</span></li><li><a href="../software-creative/">크리에이티브 및 디자인</a> <span class="cat-avg">평균 합의도 64</span></li><li><a href="../software-marketing/">마케팅 및 영업 소프트웨어</a> <span class="cat-avg">평균 합의도 58</span></li><li><a href="../software-lifestyle/">라이프스타일 및 유틸리티</a> <span class="cat-avg">평균 합의도 66</span></li><li><a href="../software-entertainment/">엔터테인먼트 및 미디어 앱</a> <span class="cat-avg">평균 합의도 78</span></li><li><a href="../software-security/">보안 및 개인정보</a> <span class="cat-avg">평균 합의도 48</span></li></ul></div>

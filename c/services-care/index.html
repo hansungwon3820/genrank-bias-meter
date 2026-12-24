@@ -112,6 +112,10 @@
 <dt>돌봄 서비스 합의도는 어떤 데이터로 재나요?</dt><dd>GenRank.com API의 카테고리 매트릭스에서 가져온 AI별 mentions/trials로 계산합니다. 측정 구간은 2026-11-29부터 2026-12-20까지 최근 4주, 질문 50개에 여섯 AI가 답한 결과이며 브랜드 1540개 중 상위 20개를 검사합니다.</dd></dl>
 <p class="hint">지표 읽는 법은 <a href="../../#faq">자주 묻는 질문</a>과 <a href="../../#shake">흔들림 검증</a>, <a href="../../#kingmaker">킹메이커 지수</a>, <a href="../../#silence">합의도 0의 함정</a>에서 실측 수치로 설명합니다.</p>
 </section>
+<section aria-label="돌봄 서비스 데이터 재현 경로">
+<h2>이 페이지 숫자는 어디서 왔나</h2>
+<p>전부 GenRank.com API v2 응답입니다. 이 카테고리(<code>services-care</code>)에서는 <code>GET /categories/services-care/matrix</code>(브랜드×AI mentions/trials — 합의도·편향도·지지·버팀의 원본), <code>GET /categories/services-care/rankings</code>(공식 순위·지난주 순위·점수), <code>GET /categories/services-care/graph</code>(동시언급), <code>GET /categories/services-care/citations</code>(인용 출처), <code>GET /categories/services-care/questions</code>(실제 질문 50개)를 수집했습니다. 측정 구간은 2026-11-29 ~ 2026-12-20, 방법론 v7.2입니다. 원본 순위는 <a href="https://www.genrank.com/ko-kr/c/services-care" target="_blank" rel="noopener">GenRank.com 돌봄 서비스 페이지</a>에서, 수집 파일 해시는 <a href="../../data/manifest.json">data/manifest.json</a>에서 대조할 수 있습니다. API 키는 브라우저에 넣지 않는 것이 API 문서 지침이라 수집 결과를 정적 데이터로 보여줍니다.</p>
+</section>
 <section aria-label="관련 카테고리">
 <h2>서비스의 다른 카테고리</h2>
 <div class="cat-group"><ul><li><a href="../services-health/">의료 서비스</a> <span class="cat-avg">평균 합의도 38</span></li><li><a href="../services-home/">홈 서비스</a> <span class="cat-avg">평균 합의도 30</span></li><li><a href="../services-education/">교육 서비스</a> <span class="cat-avg">평균 합의도 53</span></li><li><a href="../services-legal/">법률 서비스</a> <span class="cat-avg">평균 합의도 30</span></li><li><a href="../services-professional/">전문 서비스</a> <span class="cat-avg">평균 합의도 48</span></li><li><a href="../services-beauty/">뷰티 및 미용 서비스</a> <span class="cat-avg">평균 합의도 22</span></li><li><a href="../services-financial/">금융 서비스</a> <span class="cat-avg">평균 합의도 59</span></li></ul></div>
