@@ -173,7 +173,7 @@ function moverCard(x) {
   const d = x.move;
   const label = d > 0 ? `▲ ${d}계단` : d < 0 ? `▼ ${-d}계단` : '변동 없음';
   const cls = d > 0 ? 'b-green' : 'b-red';
-  return `<article class="solo"><div class="name"><a href="?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a></div>
+  return `<article class="solo"><div class="name"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.row.name)}</a></div>
 <div class="cat">${esc(x.cat.rootName)} · <a href="c/${esc(x.cat.key)}/">${esc(x.cat.name)}</a></div>
 <div class="verdict">지난주 ${x.row.prevRank}위 → 이번 주 <strong>${x.row.rank}위</strong> <span class="badge ${cls}">${label}</span><br>
 합의도 ${x.m.consensus} · 편향도 ${x.m.bias} · 지지 ${x.m.support}/6 · ${verdict(x.m)[0]}</div></article>`;
@@ -289,6 +289,76 @@ const modelCards = MODELS.map((model, i) => {
 }).join('\n');
 
 
+// 독주·킹메이커 지수: AI마다 (1) 혼자 미는 브랜드 수, (2) 단독 지지 수,
+// (3) 독주 강도(브랜드마다 나머지 다섯 평균을 넘는 만큼만 평균한 %p),
+// (4) 그 AI를 패널에서 빼고 평균 언급률로 다시 줄 세웠을 때 바뀌는
+// 카테고리 1위 수·5위권 이탈 수·평균 순위 이동을 잰다. 공식 점수 순위가
+// 아니라 평균 언급률 순위의 반사실이라, "세게 미는 AI"와 "순위판을 흔드는
+// AI"가 같은지 분리해서 볼 수 있다.
+const kingmaker = MODELS.map((model, i) => {
+  let top1Changed = 0, top5Out = 0, newTopLower = 0; const shifts = [];
+  for (const cat of DATA.categories) {
+    const items = ALL.filter(x => x.cat.key === cat.key);
+    const base = [...items].sort((a, b) => b.m.mean - a.m.mean || b.m.totalM - a.m.totalM || a.row.rank - b.row.rank);
+    const loo = [...items].sort((a, b) =>
+      avg(b.m.rates.filter((_, j) => j !== i)) - avg(a.m.rates.filter((_, j) => j !== i))
+      || (b.m.totalM - b.m.mentions[i]) - (a.m.totalM - a.m.mentions[i]) || a.row.rank - b.row.rank);
+    const baseRank = new Map(base.map((x, j) => [x, j + 1]));
+    const looRank = new Map(loo.map((x, j) => [x, j + 1]));
+    if (base[0] !== loo[0]) { top1Changed++; if (loo[0].m.rates[i] < base[0].m.rates[i]) newTopLower++; }
+    top5Out += base.slice(0, 5).filter(x => looRank.get(x) > 5).length;
+    for (const x of items) shifts.push(Math.abs(looRank.get(x) - baseRank.get(x)));
+  }
+  return { model,
+    soloPush: ALL.filter(x => x.m.topIdx === i && x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8).length,
+    soleSupport: ALL.filter(x => x.m.rates[i] >= 0.10 && x.m.rates.every((r, j) => j === i || r < 0.10)).length,
+    excess: avg(ALL.map(x => Math.max(0, x.m.rates[i] - avg(x.m.rates.filter((_, j) => j !== i))))) * 100,
+    top1Changed, top5Out, newTopLower, avgShift: avg(shifts) };
+}).sort((a, b) => b.excess - a.excess);
+const kingByTop1 = [...kingmaker].sort((a, b) => b.top1Changed - a.top1Changed)[0];
+const kingBySolo = [...kingmaker].sort((a, b) => b.soloPush - a.soloPush)[0];
+const kingBySole = [...kingmaker].sort((a, b) => b.soleSupport - a.soleSupport)[0];
+
+// 합의도 0의 함정: 합의도 공식은 최저 언급률이 0이면 무조건 0이다. 즉 0은
+// "완전 불일치"가 아니라 "한 곳의 침묵"일 수 있고, 질문이 적은 카테고리일수록
+// 침묵이 잦다. 최고·최저를 뺀 절사 합의도와 질문 수 구간별 분포로 이를 분리하고,
+// 절사 합의도가 지난주 순위 흔들림을 원래 합의도보다 잘 가르는지 검증한다.
+const trimOf = rates => {
+  const s = [...rates].sort((a, b) => a - b).slice(1, -1);
+  const mx = Math.max(...s), mn = Math.min(...s);
+  return (mx + mn) === 0 ? 0 : Math.round(100 * (1 - (mx - mn) / (mx + mn)));
+};
+for (const x of ALL) x.trimConsensus = trimOf(x.m.rates);
+for (const x of withPrev) x.trimConsensus = trimOf(x.m.rates);
+const consZero = ALL.filter(x => x.m.consensus === 0);
+const consZeroSilent = consZero.filter(x => Math.min(...x.m.rates) === 0).length;
+const consZeroSup4 = consZero.filter(x => x.m.support >= 4).length;
+const consZeroTrim80 = consZero.filter(x => x.trimConsensus >= 80).length;
+const avgTrim = avg(ALL.map(x => x.trimConsensus));
+const consZeroTrimAvg = avg(consZero.map(x => x.trimConsensus));
+const silenceExamples = consZero.filter(x => x.m.support >= 5)
+  .sort((a, b) => b.trimConsensus - a.trimConsensus || b.m.mean - a.m.mean).slice(0, 3);
+const trialBands = [[0, 16], [17, 32], [33, Infinity]].map(([lo, hi]) => {
+  const items = ALL.filter(x => x.m.cellTrials[0] >= lo && x.m.cellTrials[0] <= hi);
+  const cats = [...new Set(items.map(x => x.cat))];
+  return { items, cats: cats.length,
+    qLo: Math.min(...cats.map(c => c.questions)), qHi: Math.max(...cats.map(c => c.questions)),
+    tLo: Math.min(...items.map(x => x.m.cellTrials[0])), tHi: Math.max(...items.map(x => x.m.cellTrials[0])),
+    cons: avg(items.map(x => x.m.consensus)), trim: avg(items.map(x => x.trimConsensus)),
+    zero: items.filter(x => x.m.consensus === 0).length };
+});
+const minCellTrials = Math.min(...ALL.map(x => x.m.cellTrials[0]));
+const maxCellTrials = Math.max(...ALL.map(x => x.m.cellTrials[0]));
+const shakeQuartiles = get => {
+  const s = [...withPrev].sort((a, b) => get(a) - get(b));
+  return [0, 1, 2, 3].map(q => avg(s.slice(Math.floor(q * s.length / 4), Math.floor((q + 1) * s.length / 4))
+    .map(x => Math.abs(x.move))));
+};
+const consQuartiles = shakeQuartiles(x => x.m.consensus);
+const trimQuartiles = shakeQuartiles(x => x.trimConsensus);
+const consShakeCorr = corr(withPrev.map(x => x.m.consensus), withPrev.map(x => Math.abs(x.move)));
+const trimShakeCorr = corr(withPrev.map(x => x.trimConsensus), withPrev.map(x => Math.abs(x.move)));
+
 // 전체 조망: 카테고리별로 흩어진 1,440개를 한 화면에서 본다. 판정 분포,
 // 합의도 구간 분포, 72×20 합의도 히트맵(행=카테고리, 열=공식 순위).
 const verdictCounts = {};
@@ -300,7 +370,7 @@ const heatCats = DATA.categories.map(cat=>{
   return {cat, items, avgC: Math.round(avg(items.map(x=>x.m.consensus)))};
 }).sort((a,b)=>b.avgC-a.avgC);
 const heatColor = c => c>=80?'#2e7d4f':c>=60?'#7fb069':c>=40?'#e0b34c':c>=20?'#d97b4f':'#b3372a';
-const heatRows = heatCats.map(({cat,items,avgC})=>`<tr><th scope="row"><a href="c/${esc(cat.key)}/">${esc(cat.name)}</a> <span class="cat-avg">${avgC}</span></th>${items.map(x=>`<td style="background:${heatColor(x.m.consensus)}"><a href="?brand=${encodeURIComponent(x.row.name)}#checker" title="${esc(x.row.name)} (${esc(cat.name)} ${x.row.rank}위) 합의도 ${x.m.consensus} · 지지 ${x.m.support}/6 · 원본 ${x.m.totalM}/${x.m.trials}" aria-label="${esc(x.row.name)} 합의도 ${x.m.consensus} 검사하기">${x.m.consensus}</a></td>`).join('')}</tr>`).join('\n');
+const heatRows = heatCats.map(({cat,items,avgC})=>`<tr><th scope="row"><a href="c/${esc(cat.key)}/">${esc(cat.name)}</a> <span class="cat-avg">${avgC}</span></th>${items.map(x=>`<td style="background:${heatColor(x.m.consensus)}"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(cat.key)}#checker" title="${esc(x.row.name)} (${esc(cat.name)} ${x.row.rank}위) 합의도 ${x.m.consensus} · 지지 ${x.m.support}/6 · 원본 ${x.m.totalM}/${x.m.trials}" aria-label="${esc(x.row.name)} 합의도 ${x.m.consensus} 검사하기">${x.m.consensus}</a></td>`).join('')}</tr>`).join('\n');
 const overviewHTML = `<p>판정 분포: ${Object.entries(verdictCounts).sort((a,b)=>b[1]-a[1]).map(([v,n])=>`<strong>${esc(v)} ${n}개</strong> (${Math.round(n/ALL.length*100)}%)`).join(' · ')}. 합의도 중앙값은 ${[...ALL].sort((a,b)=>a.m.consensus-b.m.consensus)[Math.floor(ALL.length/2)].m.consensus}, 합의도 80 이상은 ${ALL.filter(x=>x.m.consensus>=80).length}개, 20 미만은 ${ALL.filter(x=>x.m.consensus<20).length}개입니다.</p>
 <div class="bars" role="img" aria-label="합의도 구간별 브랜드 수: ${consensusBands.map(b=>`${b.lo}~${b.hi} ${b.n}개`).join(', ')}">${consensusBands.map(b=>`<div class="bar-row"><span class="m">합의도 ${b.lo}~${b.hi}</span><span class="bar-track"><span class="bar-fill calm" style="width:${Math.round(b.n/bandMax*100)}%"></span></span><span class="v">${b.n}개</span></div>`).join('')}</div>
 <p class="hint">아래 히트맵은 72개 카테고리(행, 평균 합의도 높은 순) × 공식 순위 1~20위(열) 전체 ${ALL.length}개 브랜드입니다. 칸 숫자는 합의도, 색이 초록일수록 여섯 AI가 고르게, 빨갈수록 갈립니다. 칸을 누르면 그 브랜드 영수증으로 갑니다.</p>
@@ -347,12 +417,13 @@ const indexHTML = `<!doctype html>
 <meta property="og:image" content="${BASE}og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
+<link rel="preload" as="fetch" href="data/data.json" crossorigin>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'WebApplication',
   name: 'AI 추천 편향 계기판', url: BASE, applicationCategory: 'UtilitiesApplication',
   description: desc, inLanguage: 'ko',
   creator: { '@type': 'Person', name: '한승원' },
-  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
+  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -379,10 +450,10 @@ const indexHTML = `<!doctype html>
 </header>
 
 <nav class="wrap quicknav" aria-label="바로가기">
-  <a href="#checker">브랜드 검사</a><a href="#overview">전체 조망</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#families">독립 목소리</a><a href="#rank-illusion">1위 착시</a><a href="#context">맥락 의존성</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
+  <a href="#checker">브랜드 검사</a><a href="#overview">전체 조망</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#kingmaker">킹메이커</a><a href="#silence">합의도 0의 함정</a><a href="#families">독립 목소리</a><a href="#rank-illusion">1위 착시</a><a href="#context">맥락 의존성</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
 </nav>
 <main class="wrap">
-  <section class="checker" id="checker" aria-label="브랜드 검사">
+  <section class="checker" id="checker" tabindex="-1" aria-label="브랜드 검사">
     <h2>내가 본 그 브랜드, 검사하기</h2>
     <p class="hint" id="checkerHint">브랜드 이름을 넣으면 (/ 키로 바로 이동) 여섯 AI의 언급률과 판정을 영수증 카드로 찍어줍니다. 띄어쓰기·초성·한 글자 오타도 찾아보고, 영수증 주소와 텍스트를 복사해 공유할 수 있습니다.</p>
     <div class="searchrow">
@@ -532,7 +603,7 @@ ${fingerprints.map(f => `<article class="solo fingerprint"><div class="name">${e
 <div class="cat">${esc(f.model.provider)} · 평균 괴리 ${(f.div*100).toFixed(1)}%p</div>
 <div class="verdict">남들보다 더 미는 분야: <strong>${esc(f.hot.rn)}</strong> (${f.hot.dev>=0?'+':''}${(f.hot.dev*100).toFixed(1)}%p)<br>
 남들보다 덜 미는 분야: <strong>${esc(f.cold.rn)}</strong> (${(f.cold.dev*100).toFixed(1)}%p)<br>
-${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href="?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a>`).join(', ')}` : '혼자 미는 브랜드 없음'}</div></article>`).join('\n')}
+${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.row.name)}</a>`).join(', ')}` : '혼자 미는 브랜드 없음'}</div></article>`).join('\n')}
     </div>
   </section>
 
@@ -547,6 +618,18 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
       <tr><th>추천을 본 AI</th><th>10% 이상 언급한 브랜드</th><th>다른 AI 3곳 이상도 지지</th><th>교차 확인율</th></tr>
       ${[...conditional].sort((a,b)=>a.rate-b.rate).map(x=>`<tr><th>${esc(x.model.name)}</th><td>${x.n.toLocaleString()}개</td><td>${x.corroborated.toLocaleString()}개</td><td><strong>${Math.round(x.rate*100)}%</strong></td></tr>`).join('\n')}
     </table></div>
+  </section>
+
+  <section id="kingmaker" aria-label="AI별 독주·킹메이커 지수">
+    <div class="sec-head">
+      <h2>가장 세게 미는 AI와, 순위판을 가장 흔드는 AI는 다릅니다</h2>
+      <p>AI마다 <strong>독주 강도</strong>(브랜드마다 나머지 다섯 AI 평균을 넘는 만큼만 모아 ${ALL.length.toLocaleString()}개로 평균한 %p)와, 그 AI를 패널에서 빼고 평균 언급률로 다시 줄 세웠을 때 바뀌는 카테고리 1위를 쟀습니다. 혼자 미는 브랜드는 ${esc(kingBySolo.model.name)}가 ${kingBySolo.soloPush}개로 가장 많고, 다른 AI는 다 외면하는데 혼자 지지하는 브랜드는 ${esc(kingBySole.model.name)}가 ${kingBySole.soleSupport}개로 가장 많습니다. 그런데 빼면 1위가 가장 많이 바뀌는 AI는 ${esc(kingByTop1.model.name)}(${DATA.categories.length}개 카테고리 중 ${kingByTop1.top1Changed}곳)입니다. 빼는 AI가 외면하던 브랜드가 상대적으로 올라오기 때문으로, 실제로 ${kingByTop1.top1Changed}곳 모두 새 1위의 ${esc(kingByTop1.model.name)} 언급률이 옛 1위보다 낮았습니다(${kingByTop1.newTopLower}/${kingByTop1.top1Changed}곳).</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>AI</th><th>혼자 미는 브랜드</th><th>단독 지지 브랜드</th><th>독주 강도</th><th>빼면 바뀌는 카테고리 1위</th><th>5위권 이탈</th><th>평균 순위 이동</th></tr>
+        ${kingmaker.map(k=>`<tr><th>${esc(k.model.name)}</th><td>${k.soloPush}개</td><td>${k.soleSupport}개</td><td>${k.excess.toFixed(2)}%p</td><td>${k.top1Changed}곳</td><td>${k.top5Out}개</td><td>${k.avgShift.toFixed(2)}계단</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">재정렬은 공식 점수가 아니라 평균 언급률 기준 반사실입니다. 추천을 본 AI의 독주 강도가 높으면 그 추천이 그 AI 특유의 취향일 가능성을, 킹메이커 영향이 크면 그 AI를 빼는 것만으로 순위판이 달라진다는 점을 같이 보세요. 영수증의 AI 제외 시뮬레이터로 브랜드별로도 확인할 수 있습니다.</p>
+    </div>
   </section>
 
   <section id="families" aria-label="독립 목소리 검사">
@@ -576,8 +659,8 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
       <p>공식 순위는 언급 총량에 가깝습니다. 평균 언급률에 버팀 점수(합의도·지지·편향·무너짐)를 곱한 <strong>합의 보정 점수</strong>로 카테고리마다 다시 줄 세우면, 카테고리 ${DATA.categories.length}개 중 <strong>${rerankTop1Changed}개(${Math.round(rerankTop1Changed / DATA.categories.length * 100)}%)에서 1위가 바뀝니다</strong>. 전체 ${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는 공식 순위와 보정 순위가 5계단 이상 벌어지고, 평균 이동 폭은 ${rerankMeanGap.toFixed(1)}계단입니다. 순위표 맨 위 이름이 "여섯 AI가 가장 고르게 미는 이름"은 아니라는 뜻입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>구분</th><th>브랜드 (카테고리)</th><th>공식 순위</th><th>합의 보정 순위</th><th>합의도·지지</th></tr>
-        ${rerankDemoted.map(x=>`<tr><th>보정하면 밀림</th><td><a href="?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a> (${esc(x.cat.name)})</td><td>${x.row.rank}위</td><td>${x.adjRank}위</td><td>${x.m.consensus} · ${x.m.support}/6</td></tr>`).join('\n')}
-        ${rerankPromoted.map(x=>`<tr><th>보정하면 오름</th><td><a href="?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a> (${esc(x.cat.name)})</td><td>${x.row.rank}위</td><td>${x.adjRank}위</td><td>${x.m.consensus} · ${x.m.support}/6</td></tr>`).join('\n')}
+        ${rerankDemoted.map(x=>`<tr><th>보정하면 밀림</th><td><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.row.name)}</a> (${esc(x.cat.name)})</td><td>${x.row.rank}위</td><td>${x.adjRank}위</td><td>${x.m.consensus} · ${x.m.support}/6</td></tr>`).join('\n')}
+        ${rerankPromoted.map(x=>`<tr><th>보정하면 오름</th><td><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.row.name)}</a> (${esc(x.cat.name)})</td><td>${x.row.rank}위</td><td>${x.adjRank}위</td><td>${x.m.consensus} · ${x.m.support}/6</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">영수증에도 공식 순위와 합의 보정 순위를 나란히 찍습니다. 둘이 크게 벌어지면, 그 추천은 언급량으로 올라온 것인지 고른 합의로 올라온 것인지 구분해서 보세요. 보정 순위는 품질 순위가 아니라 합의까지 반영한 참고 순위입니다.</p>
     </div>
@@ -593,6 +676,19 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
         ${tieBands.map(b=>`<tr><th>${b.label}</th><td>${b.n}쌍</td><td>${Math.round(b.tied / b.n * 100)}%</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">"AI가 1위로 추천했다"는 말은 "동률 그룹 중 앞에 적혔다"로 읽는 게 정확합니다. 영수증에는 이 브랜드와 통계적으로 구분되지 않는 동률 그룹을 함께 찍으니, 1위만 보지 말고 동률 그룹 전체를 후보로 놓고 비교하세요. 순위는 GenRank 점수 기준이라 이 판정은 언급률 기준이며, 시행 간 독립을 가정해 실제 오차는 더 큽니다. 즉 동률 비율은 하한입니다.</p>
+    </div>
+  </section>
+
+  <section id="silence" aria-label="합의도 0의 함정과 표본 해상도">
+    <div class="sec-head">
+      <h2>합의도 0은 "완전 불일치"가 아니라 "한 곳의 침묵"일 수 있습니다</h2>
+      <p>합의도 공식은 최저 언급률이 0이면 무조건 0이 됩니다. 실제로 합의도 0인 브랜드는 전체 ${ALL.length.toLocaleString()}개 중 <strong>${consZero.length}개(${Math.round(consZero.length / ALL.length * 100)}%)</strong>이고, 그 전부가 여섯 AI 중 한 곳 이상이 한 번도 언급하지 않은 브랜드입니다(${consZeroSilent}/${consZero.length}개). 그중 ${consZeroSup4}개는 지지 AI가 4곳 이상이라, 나머지 AI들은 대체로 동의하는데 한 곳의 침묵이 점수를 0으로 만든 경우입니다. 예를 들어 ${silenceExamples.map(x=>`${esc(x.row.name)}(${esc(x.cat.name)}, AI별 언급 ${x.m.mentions.join('·')}회/${x.m.cellTrials[0]}회, 지지 ${x.m.support}/6)`).join(', ')}처럼 다섯 AI가 비슷하게 밀어도 합의도는 0입니다.</p>
+      <p>침묵은 질문이 적은 카테고리에서 잦습니다. AI당 답변이 ${minCellTrials}회인 카테고리에서는 한 번의 언급이 ${(100 / minCellTrials).toFixed(2)}%p를 움직이지만, ${maxCellTrials}회인 카테고리에서는 ${(100 / maxCellTrials).toFixed(2)}%p에 불과합니다. 측정 해상도가 다른 카테고리의 합의도를 같은 자로 비교하면 안 되는 이유입니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>카테고리 질문 수 (AI당 답변)</th><th>카테고리</th><th>브랜드</th><th>평균 합의도</th><th>합의도 0 비율</th><th>평균 절사 합의도</th></tr>
+        ${trialBands.map(b=>`<tr><th>질문 ${b.qLo}~${b.qHi}개 (${b.tLo}~${b.tHi}회)</th><td>${b.cats}개</td><td>${b.items.length}개</td><td>${b.cons.toFixed(1)}</td><td>${Math.round(b.zero / b.items.length * 100)}% (${b.zero}개)</td><td>${b.trim.toFixed(1)}</td></tr>`).join('\n')}
+      </table></div>
+      <p style="margin-top:14px">그래서 최고·최저 언급률을 뺀 네 AI로 다시 잰 <strong>절사 합의도</strong>를 함께 계산했습니다. 전체 평균은 합의도 ${avgConsensus} 대 절사 합의도 ${avgTrim.toFixed(1)}이고, 합의도 0인 브랜드의 절사 합의도 평균은 ${consZeroTrimAvg.toFixed(1)}, 그중 ${consZeroTrim80}개는 절사 합의도 80 이상입니다. 지난주 순위 흔들림(${withPrev.length.toLocaleString()}개)으로 검증하면, 절사 합의도 하위 25%의 평균 변동 ${trimQuartiles[0].toFixed(2)}계단 대 상위 25% ${trimQuartiles[3].toFixed(2)}계단으로 원래 합의도(${consQuartiles[0].toFixed(2)} 대 ${consQuartiles[3].toFixed(2)}계단)보다 조금 더 잘 갈랐고, 변동과의 상관도 ${trimShakeCorr.toFixed(3)} 대 ${consShakeCorr.toFixed(3)}이었습니다. 큰 카테고리는 분야 자체가 넓다는 차이도 있어 해상도만의 효과로 단정하지는 않지만, <strong>합의도 0만 보고 버리지 말고 지지 AI 수와 함께 읽어야</strong> 한다는 결론은 분명합니다.</p>
     </div>
   </section>
 
@@ -687,6 +783,8 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
       <dt>증거 등급</dt><dd>답변 횟수와 카테고리 질문 수로 나눈 높음·보통·낮음입니다. 질문이 6개 이하이거나 답변이 120회 미만이면 낮음으로 표시해, 표본이 적은 판정을 과장하지 않습니다.</dd>
       <dt>AI 제외 시뮬레이터</dt><dd>영수증에서 특정 AI를 끄면 남은 AI만으로 합의도·지지·평균 언급률을 즉시 다시 계산합니다. 한 AI를 믿지 않을 때 판정이 유지되는지 직접 확인할 수 있습니다.</dd>
       <dt>교차 확인율</dt><dd>특정 AI가 언급률 10% 이상으로 민 브랜드 중 다른 AI 3곳 이상도 지지한 비율입니다. 어느 AI에서 본 추천인지에 따라 의심 정도를 달리하기 위한 값입니다.</dd>
+      <dt>독주 강도·킹메이커 지수</dt><dd>독주 강도는 브랜드마다 특정 AI 언급률이 나머지 다섯 평균을 넘는 만큼만 모아 전체 브랜드로 평균한 %p입니다. 킹메이커 지수는 그 AI를 빼고 평균 언급률로 카테고리를 다시 줄 세웠을 때 바뀌는 1위 수·5위권 이탈 수·평균 순위 이동으로, 세게 미는 AI와 순위판을 흔드는 AI를 구분합니다.</dd>
+      <dt>절사 합의도</dt><dd>최고·최저 언급률을 뺀 네 AI로 다시 계산한 합의도입니다. 한 곳의 침묵(언급 0회)이 합의도를 무조건 0으로 만드는 효과를 분리해 보기 위한 값이며, 질문이 적은 카테고리일수록 원래 합의도와 차이가 큽니다.</dd>
       <dt>한 우물 지수</dt><dd>카테고리 상위 출처 인용 중 1위 도메인의 비중입니다. 50 이상이면 여섯 AI의 합의가 같은 출처에서 왔을 가능성을 함께 봐야 합니다.</dd>
       <dt>증거량</dt><dd>영수증에는 언급 횟수, 답변 횟수, 통합 언급률의 Wilson 95% 구간을 함께 표시합니다. 구간이 넓으면 표본이 적어 판정을 덜 단정해야 합니다.</dd>
       <dt>순위 흔들림</dt><dd>rankings API의 지난주 순위(previous_rank)와 이번 주 순위의 차이입니다. 한 AI만 미는 브랜드일수록 크게 움직이는 것을 실측으로 확인했습니다.</dd>
@@ -718,7 +816,7 @@ for (const cat of DATA.categories) {
   const rows = items.map(x => {
     const m = x.m, [vText, vCls] = verdict(m);
     const mv = x.row.prevRank == null ? '신규' : (x.row.prevRank - x.row.rank > 0 ? `▲${x.row.prevRank - x.row.rank}` : x.row.prevRank - x.row.rank < 0 ? `▼${x.row.rank - x.row.prevRank}` : '—');
-    return `<tr><td>${x.row.rank}</td><td>${mv}</td><td class="bname"><a href="../../?brand=${encodeURIComponent(x.row.name)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${m.robustScore}</td><td>${m.fragility}</td><td>${m.effectiveAIs.toFixed(1)}</td><td>${m.familySupport}/4</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
+    return `<tr><td>${x.row.rank}</td><td>${mv}</td><td class="bname"><a href="../../?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(cat.key)}">${esc(x.row.name)}</a></td><td><span class="badge ${vCls}">${vText}</span></td><td>${m.consensus}</td><td>${m.bias}</td><td>${m.support}/6</td><td>${m.robustScore}</td><td>${m.fragility}</td><td>${m.effectiveAIs.toFixed(1)}</td><td>${m.familySupport}/4</td><td>${pct(m.mean)}</td><td class="rates">${m.rates.map(pct).join(' · ')}</td></tr>`;
   }).join('\n');
   const related = DATA.categories.filter(c => c.rootName === cat.rootName && c.key !== cat.key);
   const html = `<!doctype html>

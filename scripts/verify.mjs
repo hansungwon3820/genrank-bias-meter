@@ -184,12 +184,52 @@ for (const cat of DATA.categories) {
   for (let i = 0; i + 1 < items.length; i++) { tiePairs++; if (tieZ(items[i], items[i + 1]) < 1.96) tieTied++; }
   if (tieZ(items[0], items[1]) < 1.96) tie12++;
 }
+// 독주·킹메이커 + 합의도 0/절사 합의도: 원시 cells에서 독립 재계산해 표 행까지 대조한다.
+const avgOf = a => a.reduce((p, c) => p + c, 0) / a.length;
+const trimOf = rates => {
+  const s = [...rates].sort((a, b) => a - b).slice(1, -1);
+  const mx = Math.max(...s), mn = Math.min(...s);
+  return mx + mn === 0 ? 0 : Math.round(100 * (1 - (mx - mn) / (mx + mn)));
+};
+for (const x of ALL) x.trimConsensus = trimOf(x.m.rates);
+const consZero = ALL.filter(x => x.m.consensus === 0);
+const consZeroSup4 = consZero.filter(x => x.m.support >= 4).length;
+const trialBandRows = [[0, 16], [17, 32], [33, Infinity]].map(([lo, hi]) => {
+  const items = ALL.filter(x => x.row.cells[0].trials >= lo && x.row.cells[0].trials <= hi);
+  const cats = [...new Set(items.map(x => x.cat))];
+  const zero = items.filter(x => x.m.consensus === 0).length;
+  return `<tr><th>질문 ${Math.min(...cats.map(c => c.questions))}~${Math.max(...cats.map(c => c.questions))}개 (${Math.min(...items.map(x => x.row.cells[0].trials))}~${Math.max(...items.map(x => x.row.cells[0].trials))}회)</th><td>${cats.length}개</td><td>${items.length}개</td><td>${avgOf(items.map(x => x.m.consensus)).toFixed(1)}</td><td>${Math.round(zero / items.length * 100)}% (${zero}개)</td><td>${avgOf(items.map(x => x.trimConsensus)).toFixed(1)}</td></tr>`;
+});
+const kingmakerRows = MODELS.map((model, i) => {
+  let top1Changed = 0, top5Out = 0; const shifts = [];
+  for (const cat of DATA.categories) {
+    const items = ALL.filter(x => x.cat.key === cat.key);
+    const base = [...items].sort((a, b) => b.m.mean - a.m.mean || b.m.totalM - a.m.totalM || a.row.rank - b.row.rank);
+    const loo = [...items].sort((a, b) =>
+      avgOf(b.m.rates.filter((_, j) => j !== i)) - avgOf(a.m.rates.filter((_, j) => j !== i))
+      || (b.m.totalM - b.m.mentions[i]) - (a.m.totalM - a.m.mentions[i]) || a.row.rank - b.row.rank);
+    const baseRank = new Map(base.map((x, j) => [x, j + 1]));
+    const looRank = new Map(loo.map((x, j) => [x, j + 1]));
+    if (base[0] !== loo[0]) top1Changed++;
+    top5Out += base.slice(0, 5).filter(x => looRank.get(x) > 5).length;
+    for (const x of items) shifts.push(Math.abs(looRank.get(x) - baseRank.get(x)));
+  }
+  const soloPush = ALL.filter(x => x.m.topIdx === i && x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8).length;
+  const soleSupport = ALL.filter(x => x.m.rates[i] >= 0.10 && x.m.rates.every((r, j) => j === i || r < 0.10)).length;
+  const excess = avgOf(ALL.map(x => Math.max(0, x.m.rates[i] - avgOf(x.m.rates.filter((_, j) => j !== i))))) * 100;
+  return `<tr><th>${model.name}</th><td>${soloPush}개</td><td>${soleSupport}개</td><td>${excess.toFixed(2)}%p</td><td>${top1Changed}곳</td><td>${top5Out}개</td><td>${avgOf(shifts).toFixed(2)}계단</td></tr>`;
+});
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
   ['통계적 동률 이웃 쌍', `이웃 순위 ${tiePairs.toLocaleString()}쌍 중 <strong>${tieTied.toLocaleString()}쌍(${Math.round(tieTied / tiePairs * 100)}%)`],
   ['1·2위 동률 카테고리 수', `카테고리 ${DATA.categories.length}개 중 ${tie12}개(${Math.round(tie12 / DATA.categories.length * 100)}%)가 동률`],
   ['측정 구간', `측정 구간 ${DATA.window.from_week} ~ ${DATA.window.to_week}`],
+  ['합의도 0 브랜드 수', `전체 ${ALL.length.toLocaleString()}개 중 <strong>${consZero.length}개(${Math.round(consZero.length / ALL.length * 100)}%)</strong>`],
+  ['합의도 0 중 지지 4곳 이상', `그중 ${consZeroSup4}개는 지지 AI가 4곳 이상`],
+  ['절사 합의도 전체 평균', `절사 합의도 ${avgOf(ALL.map(x => x.trimConsensus)).toFixed(1)}이고`],
+  ...trialBandRows.map((row, i) => [`표본 해상도 구간 표 ${i + 1}행`, row]),
+  ...kingmakerRows.map((row, i) => [`킹메이커 표 ${MODELS[i].name} 행`, row]),
 ]) {
   checks++;
   if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label}: 본문에 "${needle}" 없음 (빌드가 원본과 어긋남)`);

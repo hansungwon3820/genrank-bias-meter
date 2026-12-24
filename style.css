@@ -273,3 +273,77 @@ table.heatmap th[scope=row]{text-align:left;white-space:nowrap;position:sticky;l
 table.heatmap td{padding:4px 2px}
 table.heatmap td a{color:#fff;text-decoration:none;font-weight:700;display:block;padding:3px 6px;border-radius:4px}
 table.heatmap td a:hover,table.heatmap td a:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+
+/* ===== UX·접근성·성능 다듬기 (2026-12-24) =====
+   index.html/build.mjs를 건드리지 않고 CSS만으로 고치는 항목들. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* 막대 값 열: "188/377 · 50%"가 44px 열에서 두 줄로 접히던 것을 한 줄로.
+   모델 이름 열이 대신 줄어들고 말줄임된다. 분야 막대(.field-row)는 기존 폭 유지. */
+.bar-row:not(.field-row){grid-template-columns:minmax(64px,118px) 1fr auto}
+.bar-row .v{white-space:nowrap}
+.receipt-name{overflow-wrap:anywhere}
+
+/* 히트맵: 밝은 칸(노랑·연초록·주황) 위 흰 글자는 대비 2~3:1로 못 읽는다 → 어두운 글자.
+   인라인 배경색을 속성 선택자로 구분한다(빌드 산출물 수정 없이). */
+table.heatmap td[style*="#e0b34c"] a,
+table.heatmap td[style*="#7fb069"] a,
+table.heatmap td[style*="#d97b4f"] a{color:#1c1a15}
+/* 상관표 밝은 인라인 배경 위 다크모드 밝은 글자 방지 */
+table.corr td[style*="#dcead9"],table.corr td[style*="#f3e8c8"],table.corr td[style*="#f2d7d2"]{color:#1c1a15}
+/* 게이지 SVG 고정 색을 테마 변수로 (다크모드에서 검은 바늘·점이 사라지던 것) */
+.gauge svg path,.meter svg path{stroke:var(--track)}
+.gauge svg circle,.meter svg circle{fill:var(--ink)}
+.gauge svg line[stroke="#1c1a15"],.meter svg line[stroke="#1c1a15"]{stroke:var(--ink)}
+
+/* 히트맵 스크롤 영역: 72행 전체가 페이지를 차지하지 않게 높이 제한 +
+   순위 헤더 행·카테고리 열 고정. 세로 스크롤은 끝에서 페이지로 이어진다. */
+.table-scroll:has(>table.heatmap){max-height:75vh;overflow:auto;overscroll-behavior-x:contain;scroll-padding-top:44px}
+table.heatmap tr:first-child th{position:sticky;top:0;z-index:2;background:var(--soft)}
+table.heatmap tr:first-child th:first-child{left:0;z-index:3}
+table.heatmap th[scope=row]{background:var(--soft);box-shadow:1px 0 0 var(--line)}
+table.heatmap td a{padding:8px 4px;min-width:38px;text-align:center}
+.table-scroll{overscroll-behavior-x:contain}
+
+/* 터치 타깃: 빠른 이동·텍스트 버튼·카테고리 색인 링크를 40px 안팎으로 */
+.quicknav a{display:inline-flex;align-items:center;min-height:42px}
+.alt-btn{display:inline-block;padding:5px 2px}
+.cat-group li a{display:inline-block;padding:5px 0}
+.sim-label{min-height:32px}
+
+@media(max-width:640px){
+  .bar-row:not(.field-row){grid-template-columns:minmax(56px,96px) 1fr auto}
+  .bar-row .v{font-size:11px}
+  .searchrow select{font-size:16px} /* iOS 포커스 확대 방지 */
+  .quicknav{scroll-padding-inline:14px}
+  .table-scroll:has(>table.heatmap){max-height:70vh}
+}
+@media(prefers-reduced-motion:reduce){.solo:hover{transform:none}}
+
+/* 인쇄: 영수증이 떠 있을 때만 영수증만 찍고, 아니면 전체 분석을 찍는다.
+   (기존 규칙은 영수증이 없을 때 빈 검사칸만, 카테고리 페이지는 백지를 찍었다.) */
+@media print{
+  :root{--red:#b3372a;--amber:#8a5608;--green:#2e7d4f;--shadow-hard:#fff}
+  .bar-fill,.badge,table.heatmap td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .solo:hover{transform:none}
+  .table-scroll{overflow:visible;box-shadow:none}
+  .table-scroll:has(>table.heatmap){max-height:none}
+  table.heatmap{min-width:0;width:100%;font-size:9px}
+  table.heatmap td a{padding:2px;min-width:0}
+  table.heatmap th[scope=row],table.heatmap tr:first-child th{position:static;box-shadow:none}
+  .receipt{break-inside:auto}
+  .meters,.counterfactual,.decision-check{break-inside:avoid}
+  /* 결과 없음: 전체 인쇄 복원 */
+  body:not(:has(#brandResult:not([hidden]) .receipt)):not(:has(#cmpResult:not([hidden]) .receipt)) .top,
+  body:not(:has(#brandResult:not([hidden]) .receipt)):not(:has(#cmpResult:not([hidden]) .receipt)) section,
+  body:not(:has(#brandResult:not([hidden]) .receipt)):not(:has(#cmpResult:not([hidden]) .receipt)) .foot{display:block!important}
+  /* 결과 있음: 해당 결과만 */
+  body:has(#brandResult:not([hidden]) .receipt) section:not(.checker),
+  body:has(#cmpResult:not([hidden]) .receipt):not(:has(#brandResult:not([hidden]) .receipt)) section:not(.compare){display:none!important}
+  body:has(#brandResult:not([hidden]) .receipt) section.checker,
+  body:has(#cmpResult:not([hidden]) .receipt):not(:has(#brandResult:not([hidden]) .receipt)) section.compare{display:block!important}
+  body:has(.receipt) .checker h2,body:has(.receipt) .checker .hint,
+  body:has(.receipt) #recentRow,body:has(.receipt) #dataStatus,
+  body:has(.receipt) .compare h2,body:has(.receipt) .compare .hint,
+  #brandResult>*:not(.receipt),#cmpResult>*:not(.receipt){display:none!important}
+}

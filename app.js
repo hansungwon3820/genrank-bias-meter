@@ -6,6 +6,20 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = r => Math.round(r * 100) + '%';
+const scrollBehavior = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+const safeDecode = s => { try { return decodeURIComponent(s); } catch { return ''; } };
+// 결과 영역 전체를 aria-live로 읽으면 영수증이 통째로 쏟아진다. 요약 한 줄만 알린다.
+function announce(msg) {
+  let el = $('#srStatus');
+  if (!el) {
+    el = document.createElement('p');
+    el.id = 'srStatus'; el.className = 'sr-only';
+    el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+  }
+  el.textContent = '';
+  requestAnimationFrame(() => { el.textContent = msg; });
+}
 
 let DATA = null, MODELS = [], ALL = [];
 
@@ -72,9 +86,10 @@ function verdictSentence(item) {
 }
 
 function gaugeSVG(value, color) {
-  const angle = Math.PI * (1 - Math.min(100, value) / 100);
+  // 숫자·이름이 옆 텍스트로 이미 있으므로 게이지는 장식으로 둔다(숫자만 읽히는 것 방지).
+  const angle = Math.PI * (1 - Math.min(100, Math.max(0, value)) / 100);
   const x = 60 + 44 * Math.cos(angle), y = 56 - 44 * Math.sin(angle);
-  return `<svg width="120" height="64" viewBox="0 0 120 64" role="img" aria-label="${value}">
+  return `<svg width="120" height="64" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
     <path d="M12 56 A48 48 0 0 1 108 56" fill="none" stroke="#e3d9c3" stroke-width="9"/>
     <line x1="60" y1="56" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="3"/>
     <circle cx="60" cy="56" r="5" fill="#1c1a15"/></svg>`;
@@ -96,7 +111,8 @@ function cardHTML(item, mode) {
   return `<article class="solo">
     <div class="name">${esc(item.row.name)}</div>
     <div class="cat">${esc(item.cat.rootName)} · <a href="c/${esc(item.cat.key)}/">${esc(item.cat.name)}</a> ${item.row.rank}위 ·
-      <a href="${esc(item.cat.url)}" target="_blank" rel="noopener">GenRank.com에서 보기</a></div>
+      <a href="${esc(item.cat.url)}" target="_blank" rel="noopener">GenRank.com에서 보기</a> ·
+      <button type="button" class="alt-btn" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">영수증 검사</button></div>
     <div class="verdict"><span class="badge ${vCls}">${vText}</span>
       <span class="badge">합의도 ${m.consensus}</span><span class="badge">편향도 ${m.bias}</span>
       <span class="badge">지지 ${m.support}/6</span></div>
@@ -126,6 +142,8 @@ function editDistance(a, b) {
 }
 function brandScore(name, q) {
   const raw = name.toLowerCase(), norm = normalizeName(name), query = normalizeName(q);
+  // "---"·"()"처럼 정규화하면 빈 문자열이 되는 검색은 startsWith('')로 전부 일치하면 안 된다.
+  if (!query) return 0;
   if (raw === q.trim().toLowerCase() || norm === query) return 100;
   if (norm.startsWith(query)) return 90;
   if (norm.includes(query)) return 80;
@@ -134,14 +152,31 @@ function brandScore(name, q) {
   if (distance <= Math.max(1, Math.floor(query.length / 3))) return 60 - distance * 5;
   return 0;
 }
-function findBrand(q) {
-  if (!q.trim()) return [];
-  return ALL.map(x => ({ x, score: brandScore(x.row.name, q) }))
+function findBrand(q, catKey) {
+  if (!q?.trim() || !normalizeName(q)) return [];
+  const hits = ALL.map(x => ({ x, score: brandScore(x.row.name, q) }))
     .filter(({ score }) => score >= 70)
     .sort((a, b) => b.score - a.score || b.x.m.totalM - a.x.m.totalM)
     .map(({ x }) => x);
+  // 같은 이름이 여러 카테고리에 있으면(71개 이름·160개 행) 클릭한 카테고리를 우선한다.
+  if (catKey) {
+    const i = hits.findIndex(x => x.cat.key === catKey && normalizeName(x.row.name) === normalizeName(q));
+    if (i > 0) hits.unshift(hits.splice(i, 1)[0]);
+  }
+  return hits;
 }
+// 버튼·공유 주소가 가리키는 바로 그 (이름, 카테고리) 행. 없으면 이름 검색으로 폴백.
+function findExact(name, catKey) {
+  if (catKey) {
+    const hit = ALL.find(x => x.cat.key === catKey && x.row.name === name);
+    if (hit) return hit;
+  }
+  return findBrand(name, catKey)[0];
+}
+const receiptURL = (item, seen = -1) =>
+  `${location.origin}${location.pathname}?brand=${encodeURIComponent(item.row.name)}&cat=${encodeURIComponent(item.cat.key)}${seen >= 0 ? '&seen=' + seen : ''}`;
 function suggestBrands(q) {
+  if (!q?.trim() || !normalizeName(q)) return [];
   const seen = new Set();
   return ALL.map(x => ({ x, score: brandScore(x.row.name, q) }))
     .filter(({ x, score }) => score > 0 && !seen.has(x.row.name) && seen.add(x.row.name))
@@ -159,18 +194,27 @@ function receiptText(item) {
     `합의 보정 순위 ${item.adjRank}위 (공식 ${item.row.rank}위와 ${Math.abs(item.adjGap)}계단 차이)`,
     MODELS.map((model, i) => `${model.name} ${pct(m.rates[i])}`).join(' / '),
     `측정 ${w.from_week}~${w.to_week} · 출처: GenRank.com`,
-    `${location.origin}${location.pathname}?brand=${encodeURIComponent(item.row.name)}`,
+    receiptURL(item),
   ].join('\n');
 }
 
 async function copyText(text, btn) {
-  try { await navigator.clipboard.writeText(text); }
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
   catch {
     const ta = document.createElement('textarea');
-    ta.value = text; document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); } catch {} ta.remove();
+    ta.value = text; ta.readOnly = true;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch {} ta.remove();
+    btn?.focus?.();
   }
-  if (btn) { const old = btn.textContent; btn.textContent = '복사됨 ✓'; setTimeout(() => btn.textContent = old, 1600); }
+  if (btn) {
+    const old = btn.textContent;
+    btn.textContent = ok ? '복사됨 ✓' : '복사 실패 — 주소창에서 복사해 주세요';
+    setTimeout(() => btn.textContent = old, 1600);
+  }
+  return ok;
 }
 
 function rankMoveHTML(item) {
@@ -186,14 +230,32 @@ function rankMoveHTML(item) {
 const WATCH_KEY = 'bias-meter-watchlist';
 function storageGet(key, fallback) { try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); } catch { return fallback; } }
 function storageSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
-function watchlist() { const list = storageGet(WATCH_KEY, []); return Array.isArray(list) ? list : []; }
-function isSaved(name) { return watchlist().includes(name); }
-function toggleSave(name) {
+// 보관 항목은 {name, cat}. 옛 형식(문자열 이름만)도 읽되, 카테고리 미상으로 취급한다.
+function watchlist() {
+  const list = storageGet(WATCH_KEY, []);
+  if (!Array.isArray(list)) return [];
+  return list.map(x => typeof x === 'string' ? { name: x, cat: null }
+    : (x && typeof x.name === 'string' ? { name: x.name, cat: typeof x.cat === 'string' ? x.cat : null } : null))
+    .filter(Boolean).slice(0, 100)
+    // 옛 형식은 예전 동작(언급 최다 카테고리)으로 해석해, 다른 카테고리 영수증까지 "보관 중"이 되지 않게 한다.
+    .map(x => x.cat || !ALL.length ? x : { ...x, cat: findBrand(x.name)[0]?.cat.key || null });
+}
+const sameWatch = (entry, name, catKey) => entry.name === name && (!entry.cat || !catKey || entry.cat === catKey);
+function isSaved(name, catKey) { return watchlist().some(x => sameWatch(x, name, catKey)); }
+function toggleSave(name, catKey) {
   const list = watchlist();
-  const next = list.includes(name) ? list.filter(x => x !== name) : [...list, name];
+  const exists = list.some(x => sameWatch(x, name, catKey));
+  if (!exists && list.length >= 100) { announce('보관함이 가득 찼습니다. 먼저 몇 개를 빼 주세요.'); return false; }
+  const next = exists ? list.filter(x => !sameWatch(x, name, catKey)) : [...list, { name, cat: catKey || null }];
   storageSet(WATCH_KEY, next);
   renderWatchlist();
-  return next.includes(name);
+  // 영수증 쪽 저장 버튼 문구도 함께 맞춘다(보관함에서 뺐는데 "있음"으로 남는 것 방지).
+  document.querySelectorAll('[data-share="save"]').forEach(b => {
+    if (b.closest('#watchList')) return;
+    if (b.dataset.brand === name && (!b.dataset.cat || !catKey || b.dataset.cat === catKey))
+      b.textContent = !exists ? '보관함에 있음 ✓' : '검사 보관함에 저장';
+  });
+  return !exists;
 }
 function renderWatchlist() {
   const box = $('#watchList'); if (!box || !DATA) return;
@@ -202,16 +264,17 @@ function renderWatchlist() {
     box.innerHTML = '<p class="empty">아직 저장한 브랜드가 없습니다. 브랜드를 검사하고 "검사 보관함에 저장"을 누르면, 다음 주 측정이 나올 때 여기서 합의도와 순위 변동을 다시 확인할 수 있습니다.</p>';
     return;
   }
-  box.innerHTML = list.map(name => {
-    const item = findBrand(name)[0];
-    if (!item) return `<article class="solo"><div class="name">${esc(name)}</div><div class="cat">이번 측정 상위 브랜드에서 못 찾음</div></article>`;
+  box.innerHTML = list.map(entry => {
+    const item = findExact(entry.name, entry.cat);
+    if (!item) return `<article class="solo"><div class="name">${esc(entry.name)}</div><div class="cat">이번 측정 상위 브랜드에서 못 찾음</div>
+      <div class="receipt-actions"><button type="button" class="share-btn" data-share="save" data-brand="${esc(entry.name)}" data-cat="${esc(entry.cat || '')}">보관함에서 빼기</button></div></article>`;
     const m = item.m;
     return `<article class="solo"><div class="name">${esc(item.row.name)}</div>
       <div class="cat">${esc(item.cat.name)} ${item.row.rank}위${item.row.prevRank != null ? ` (지난주 ${item.row.prevRank}위)` : ' (신규 진입)'}</div>
       <div class="verdict"><span class="badge ${verdict(m)[1]}">${verdict(m)[0]}</span> 합의도 ${m.consensus} · 편향도 ${m.bias}</div>
       <div class="receipt-actions">
-        <button type="button" class="share-btn" data-share="recheck" data-brand="${esc(item.row.name)}">다시 검사</button>
-        <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}">보관함에서 빼기</button>
+        <button type="button" class="share-btn" data-share="recheck" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">다시 검사</button>
+        <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">보관함에서 빼기</button>
       </div></article>`;
   }).join('');
 }
@@ -274,7 +337,7 @@ function receiptHTML(item, seenIdx = -1) {
     </div>
     <div class="counterfactual simulator">
       <strong>AI 제외 시뮬레이터</strong> — 믿지 않는 AI를 꺼보세요. 남은 AI만으로 판정을 다시 계산합니다.
-      <div class="sim-controls">${MODELS.map((model, i) => `<label class="sim-label"><input type="checkbox" class="sim-toggle" data-brand="${esc(item.row.name)}" data-idx="${i}" checked> ${esc(model.name)}</label>`).join('')}</div>
+      <div class="sim-controls">${MODELS.map((model, i) => `<label class="sim-label"><input type="checkbox" class="sim-toggle" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" data-idx="${i}" checked> ${esc(model.name)}</label>`).join('')}</div>
       <p class="sim-result" role="status">여섯 AI 전부 포함: 합의도 ${m.consensus} · 지지 ${m.support}/6 · 평균 언급률 ${pct(m.mean)}</p>
       <span class="evidence">증거 등급 <strong>${evidenceGrade(item)[0]}</strong> — ${evidenceGrade(item)[1]} (답변 ${m.trials.toLocaleString()}회 · 카테고리 질문 ${item.cat.questions}개)</span>
     </div>
@@ -287,7 +350,7 @@ function receiptHTML(item, seenIdx = -1) {
       패널 가중치를 반영한 언급률은 ${pct(m.weightedMean)}입니다.
     </div>
     ${(() => { const others = ALL.filter(x => x.row.name === item.row.name && x.cat.key !== item.cat.key);
-      return others.length ? `<div class="alts"><strong>다른 카테고리에서도 검사됨</strong><ul>${others.map(o => `<li>${esc(o.cat.name)} ${o.row.rank}위 · 합의도 ${o.m.consensus} · ${verdict(o.m)[0]}</li>`).join('')}</ul></div>` : ''; })()}
+      return others.length ? `<div class="alts"><strong>다른 카테고리에서도 검사됨</strong><ul>${others.map(o => `<li><button type="button" class="alt-btn" data-brand="${esc(o.row.name)}" data-cat="${esc(o.cat.key)}">${esc(o.cat.name)} ${o.row.rank}위</button> · 합의도 ${o.m.consensus} · ${verdict(o.m)[0]}</li>`).join('')}</ul></div>` : ''; })()}
     ${item.cat.questionTexts?.length ? `<div class="alts"><strong>어떤 질문에 답하다 나온 추천인가</strong> (${esc(item.cat.name)} 질문 ${item.cat.questions}개 중)
       <ul>${item.cat.questionTexts.slice(0,4).map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
     ${(() => { const pctile = (arr, v) => Math.round(100 * arr.filter(x => x <= v).length / arr.length);
@@ -306,7 +369,8 @@ function receiptHTML(item, seenIdx = -1) {
       const shadow = top.answers / item.row.answers;
       return `<p class="rank-move">동반자 그늘 지수 <strong>${Math.round(shadow * 100)}</strong>: 이 브랜드가 나온 답변 ${item.row.answers}개 중 ${top.answers}개에 ${esc(top.name)}도 같이 나왔습니다.${shadow >= 0.9 ? ' 거의 항상 더 큰 이름 옆에 끼어 등장합니다. 단독으로 미는 추천인지, 목록의 빈칸을 채우는 이름인지 구분하세요.' : ''}</p>`; })()}
     ${item.row.partners?.length ? `<div class="alts"><strong>같이 언급되는 브랜드</strong> (같은 답변에 함께 나온 횟수, graph API)
-      <ul>${item.row.partners.map(p => `<li><button type="button" class="alt-btn" data-brand="${esc(p.name)}">${esc(p.name)}</button> ${p.answers}개 답변에서 동시 언급</li>`).join('')}</ul></div>` : ''}
+      <ul>${item.row.partners.map(p => { const pi = ALL.find(x => x.row.name === p.name && x.cat.key === item.cat.key) || ALL.find(x => x.row.name === p.name);
+        return `<li><button type="button" class="alt-btn" data-brand="${esc(p.name)}" data-cat="${esc(pi?.cat.key || '')}">${esc(p.name)}</button> ${p.answers}개 답변에서 동시 언급</li>`; }).join('')}</ul></div>` : ''}
     ${(() => { const sc = sourceConcentration(item.cat); return sc ? `<div class="alts"><strong>근거 출처 한 우물 지수 ${Math.round(sc.share * 100)}</strong> (citations API, ${esc(item.cat.citations.weekStart)} 주)
       <p class="source-note">상위 출처 ${item.cat.citations.domains.length}곳의 인용 중 ${esc(sc.top.domain)}가 ${pct(sc.share)}를 차지합니다.${sc.share >= 0.5 ? ' 여섯 AI가 합의해 보여도 같은 출처를 보고 있을 가능성을 같이 의심하세요.' : ' 한 출처로 과하게 몰리지는 않았습니다.'}</p>
       <ul>${item.cat.citations.domains.slice(0,3).map(d => `<li>${esc(d.domain)} — 인용 ${d.responses}회 · AI ${d.models}곳</li>`).join('')}</ul></div>` : ''; })()}
@@ -318,7 +382,7 @@ function receiptHTML(item, seenIdx = -1) {
         전체 ${ALL.length.toLocaleString()}개 중 ${esc(MODELS[seenIdx].name)}가 10% 이상 언급한 브랜드 ${cs.n.toLocaleString()}개에서는 ${pct(cs.rate)}가 다른 AI 3곳 이상의 지지도 받았습니다.
         이 비율이 낮을수록 그 AI 한 곳의 추천을 그대로 믿기 어렵습니다.</div>`; })() : ''}
     ${alts.length ? `<div class="alts"><strong>여섯 AI가 더 합의한 대안</strong> (${esc(item.cat.name)} 안)
-      <ul>${alts.map(a => `<li><button type="button" class="alt-btn" data-brand="${esc(a.row.name)}">${esc(a.row.name)}</button>
+      <ul>${alts.map(a => `<li><button type="button" class="alt-btn" data-brand="${esc(a.row.name)}" data-cat="${esc(a.cat.key)}">${esc(a.row.name)}</button>
         버팀 ${a.m.robustScore} · 합의도 ${a.m.consensus} · 지지 ${a.m.support}/6 · 무너짐 ${a.m.fragility} · ${a.row.rank}위</li>`).join('')}</ul></div>` : ''}
     <div class="decision-check">
       <strong>사기 전 10초 체크</strong>
@@ -329,12 +393,12 @@ function receiptHTML(item, seenIdx = -1) {
       </ol>
     </div>
     <div class="receipt-actions">
-      <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}">${isSaved(item.row.name) ? '보관함에 있음 ✓' : '검사 보관함에 저장'}</button>
-      ${alts.length ? `<button type="button" class="share-btn" data-share="vs-alt" data-brand="${esc(item.row.name)}" data-alt="${esc(alts[0].row.name)}">대안 1위와 비교</button>` : ''}
-      <button type="button" class="share-btn" data-share="native" data-brand="${esc(item.row.name)}">공유하기</button>
-      <button type="button" class="share-btn" data-share="link" data-brand="${esc(item.row.name)}">영수증 주소 복사</button>
-      <button type="button" class="share-btn" data-share="text" data-brand="${esc(item.row.name)}">영수증 텍스트 복사</button>
-      <button type="button" class="share-btn" data-share="csv" data-brand="${esc(item.row.name)}">CSV 저장</button>
+      <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">${isSaved(item.row.name, item.cat.key) ? '보관함에 있음 ✓' : '검사 보관함에 저장'}</button>
+      ${alts.length ? `<button type="button" class="share-btn" data-share="vs-alt" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" data-alt="${esc(alts[0].row.name)}" data-alt-cat="${esc(alts[0].cat.key)}">대안 1위와 비교</button>` : ''}
+      <button type="button" class="share-btn" data-share="native" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">공유하기</button>
+      <button type="button" class="share-btn" data-share="link" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">영수증 주소 복사</button>
+      <button type="button" class="share-btn" data-share="text" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">영수증 텍스트 복사</button>
+      <button type="button" class="share-btn" data-share="csv" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">CSV 저장</button>
       <button type="button" class="share-btn" data-share="print">인쇄</button>
     </div>
     <p class="receipt-foot">출처: GenRank.com · 합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI들이 같은 말을 하는지만 잽니다.</p>
@@ -342,81 +406,132 @@ function receiptHTML(item, seenIdx = -1) {
 }
 
 const RECENT_KEY = 'bias-meter-recent';
+function recentList() {
+  const stored = storageGet(RECENT_KEY, []);
+  if (!Array.isArray(stored)) return [];
+  return stored.map(x => typeof x === 'string' ? { name: x, cat: null }
+    : (x && typeof x.name === 'string' ? { name: x.name, cat: typeof x.cat === 'string' ? x.cat : null } : null))
+    .filter(Boolean).slice(0, 5);
+}
 function renderRecent() {
   const box = $('#recentRow'); if (!box) return;
-  const stored = storageGet(RECENT_KEY, []); const list = Array.isArray(stored) ? stored : [];
-  box.innerHTML = list.length ? '최근 검사: ' + list.map(n =>
-    `<button type="button" class="alt-btn" data-brand="${esc(n)}">${esc(n)}</button>`).join(' · ') : '';
+  const list = recentList();
+  box.innerHTML = list.length ? '최근 검사: ' + list.map(x =>
+    `<button type="button" class="alt-btn" data-brand="${esc(x.name)}" data-cat="${esc(x.cat || '')}">${esc(x.name)}</button>`).join(' · ') : '';
 }
-function checkBrand(query, seenIdx) {
-  const q = (query ?? $('#brandInput').value).trim();
-  const seen = seenIdx ?? Number($('#seenModel')?.value ?? -1);
-  const box = $('#brandResult');
-  if (!q) { box.hidden = true; return; }
-  const hits = findBrand(q).slice(0, 6);
+const validSeen = v => Number.isInteger(v) && v >= 0 && v < MODELS.length ? v : -1;
+function checkBrand(query, seenIdx, catKey, { silent = false } = {}) {
+  const q = (query ?? $('#brandInput')?.value ?? '').trim();
+  const seen = validSeen(seenIdx ?? Number($('#seenModel')?.value ?? -1));
+  const box = $('#brandResult'); if (!box) return;
   box.hidden = false;
+  if (!DATA) { // 데이터(839KB) 도착 전에 눌러도 죽지 않게
+    box.innerHTML = '<p class="empty">브랜드 검사 데이터를 아직 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.</p>';
+    announce('데이터를 불러오는 중입니다. 잠시 뒤 다시 검사해 주세요.');
+    return;
+  }
+  if (!q) {
+    box.innerHTML = '<p class="empty">검사할 브랜드 이름을 입력해 주세요. 예: 푸들, 맘스터치, 레고</p>';
+    announce('검사할 브랜드 이름을 입력해 주세요.');
+    $('#brandInput')?.focus();
+    return;
+  }
+  if (!normalizeName(q)) {
+    box.innerHTML = '<p class="empty">기호만으로는 찾을 수 없습니다. 브랜드 이름의 글자나 초성을 넣어 주세요.</p>';
+    announce('기호만으로는 찾을 수 없습니다. 브랜드 이름을 넣어 주세요.');
+    return;
+  }
+  const hits = findBrand(q, catKey);
   if (!hits.length) {
     const suggestions = suggestBrands(q);
     box.innerHTML = `<p class="empty">수집한 ${DATA.categories.length}개 카테고리 상위 브랜드에서는 정확히 못 찾았습니다.${suggestions.length ? ' 혹시 이 브랜드인가요?' : ' 이름 표기나 초성으로 다시 넣어보세요.'}</p>` +
-      (suggestions.length ? `<p class="suggestions">${suggestions.map(x => `<button type="button" class="alt-btn" data-brand="${esc(x.row.name)}">${esc(x.row.name)}</button>`).join(' · ')}</p>` : '');
+      (suggestions.length ? `<p class="suggestions">${suggestions.map(x => `<button type="button" class="alt-btn" data-brand="${esc(x.row.name)}" data-cat="${esc(x.cat.key)}">${esc(x.row.name)}</button>`).join(' · ')}</p>` : '');
+    announce(`'${q}'를 찾지 못했습니다.${suggestions.length ? ' 비슷한 이름 후보를 보여줍니다.' : ''}`);
     return;
   }
-  try { history.replaceState(null, '', '?brand=' + encodeURIComponent(hits[0].row.name) + (seen >= 0 ? '&seen=' + seen : '')); } catch {}
-  const prev = storageGet(RECENT_KEY, []);
-  storageSet(RECENT_KEY, [hits[0].row.name, ...(Array.isArray(prev) ? prev : []).filter(x => x !== hits[0].row.name)].slice(0, 5));
+  const hit = hits[0];
+  try { history.replaceState(null, '', receiptURL(hit, seen).slice(location.origin.length) + location.hash); } catch {}
+  storageSet(RECENT_KEY, [{ name: hit.row.name, cat: hit.cat.key },
+    ...recentList().filter(x => !(x.name === hit.row.name && x.cat === hit.cat.key))].slice(0, 5));
   renderRecent();
-  box.innerHTML = receiptHTML(hits[0], seen) +
-    (hits.length > 1 ? `<p class="hint" style="margin-top:16px">같은 이름이 다른 카테고리에도 있습니다.</p>
-      <div class="solo-list">${hits.slice(1).map(x => cardHTML(x, x.m.topShare >= 0.5 ? 'solo' : 'consensus')).join('')}</div>` : '');
-  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const dupOthers = ALL.filter(x => x.row.name === hit.row.name && x.cat.key !== hit.cat.key);
+  const otherMatches = hits.filter(x => x.row.name !== hit.row.name).slice(0, 5);
+  const fuzzyNote = normalizeName(q) !== normalizeName(hit.row.name)
+    ? `<p class="hint">'${esc(q)}'와 가장 가까운 <strong>${esc(hit.row.name)}</strong> 결과입니다.</p>` : '';
+  box.innerHTML = fuzzyNote + receiptHTML(hit, seen) +
+    (dupOthers.length ? `<p class="hint" style="margin-top:16px">같은 이름 '${esc(hit.row.name)}'이 다른 카테고리에도 있습니다. 누르면 그 카테고리 영수증으로 바꿉니다.</p>
+      <div class="solo-list">${dupOthers.map(x => cardHTML(x, x.m.topShare >= 0.5 ? 'solo' : 'consensus')).join('')}</div>` : '') +
+    (otherMatches.length ? `<p class="hint" style="margin-top:16px">비슷한 이름도 있습니다: ${otherMatches.map(x =>
+      `<button type="button" class="alt-btn" data-brand="${esc(x.row.name)}" data-cat="${esc(x.cat.key)}">${esc(x.row.name)}</button>`).join(' · ')}</p>` : '');
+  if (!silent) announce(`${hit.row.name} (${hit.cat.name} ${hit.row.rank}위) 검사 완료. ${verdict(hit.m)[0]}, 합의도 ${hit.m.consensus}, 편향도 ${hit.m.bias}, 지지 AI ${hit.m.support}/6.`);
+  box.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
 }
 
-function compareBrands() {
-  const a = findBrand($('#cmpA').value)[0], b = findBrand($('#cmpB').value)[0];
-  const box = $('#cmpResult');
+function compareBrands(catA, catB, { silent = false } = {}) {
+  const box = $('#cmpResult'); if (!box) return;
   box.hidden = false;
-  if (!a || !b) {
-    box.innerHTML = `<p class="empty">${!a ? 'A' : 'B'} 브랜드를 수집한 카테고리에서 못 찾았습니다. 표기를 확인해 주세요.</p>`;
+  if (!DATA) {
+    box.innerHTML = '<p class="empty">브랜드 검사 데이터를 아직 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.</p>';
+    announce('데이터를 불러오는 중입니다. 잠시 뒤 다시 비교해 주세요.');
     return;
   }
-  try { history.replaceState(null, '', `?a=${encodeURIComponent(a.row.name)}&b=${encodeURIComponent(b.row.name)}`); } catch {}
+  const qa = $('#cmpA').value.trim(), qb = $('#cmpB').value.trim();
+  if (!qa || !qb) {
+    box.innerHTML = `<p class="empty">비교할 브랜드 ${!qa && !qb ? '두 개를 모두' : (!qa ? 'A를' : 'B를')} 입력해 주세요.</p>`;
+    announce('비교할 브랜드 두 개를 모두 입력해 주세요.');
+    (!qa ? $('#cmpA') : $('#cmpB')).focus();
+    return;
+  }
+  const a = findBrand(qa, catA)[0], b = findBrand(qb, catB)[0];
+  if (!a || !b) {
+    box.innerHTML = `<p class="empty">${!a ? 'A' : 'B'} 브랜드 '${esc(!a ? qa : qb)}'를 수집한 카테고리에서 못 찾았습니다. 표기나 초성을 확인해 주세요.</p>`;
+    announce(`${!a ? 'A' : 'B'} 브랜드를 찾지 못했습니다.`);
+    return;
+  }
+  if (a.row.name === b.row.name && a.cat.key === b.cat.key) {
+    box.innerHTML = `<p class="empty">같은 브랜드(${esc(a.row.name)} · ${esc(a.cat.name)})끼리는 비교할 수 없습니다. 다른 후보를 넣어 주세요.</p>`;
+    announce('같은 브랜드끼리는 비교할 수 없습니다.');
+    return;
+  }
+  try { history.replaceState(null, '', `?a=${encodeURIComponent(a.row.name)}&acat=${encodeURIComponent(a.cat.key)}&b=${encodeURIComponent(b.row.name)}&bcat=${encodeURIComponent(b.cat.key)}` + location.hash); } catch {}
   const line = (label, va, vb, unit = '') => {
     const win = va === vb ? '' : (va > vb ? 'a' : 'b');
-    return `<tr><th>${label}</th><td class="${win === 'a' ? 'win' : ''}">${va}${unit}</td><td class="${win === 'b' ? 'win' : ''}">${vb}${unit}</td></tr>`;
+    return `<tr><th scope="row">${label}</th><td class="${win === 'a' ? 'win' : ''}">${va}${unit}</td><td class="${win === 'b' ? 'win' : ''}">${vb}${unit}</td></tr>`;
   };
   const score = x => x.m.robustScore;
   const winner = score(a) === score(b) ? null : (score(a) > score(b) ? a : b);
   box.innerHTML = `<article class="receipt">
     <div class="receipt-head"><span>두 브랜드 비교 영수증</span><span>${DATA.window.from_week} ~ ${DATA.window.to_week}</span></div>
     <div class="table-scroll"><table class="corr cmp-table">
-      <tr><th></th><th>${esc(a.row.name)}<br><small>${esc(a.cat.name)} ${a.row.rank}위 · ${verdict(a.m)[0]}</small></th>
-      <th>${esc(b.row.name)}<br><small>${esc(b.cat.name)} ${b.row.rank}위 · ${verdict(b.m)[0]}</small></th></tr>
+      <tr><th></th><th scope="col">${esc(a.row.name)}<br><small>${esc(a.cat.name)} ${a.row.rank}위 · ${verdict(a.m)[0]}</small></th>
+      <th scope="col">${esc(b.row.name)}<br><small>${esc(b.cat.name)} ${b.row.rank}위 · ${verdict(b.m)[0]}</small></th></tr>
       ${line('합의도', a.m.consensus, b.m.consensus)}
       ${line('지지 AI', a.m.support, b.m.support, '/6')}
       ${line('평균 언급률', Math.round(a.m.mean * 100), Math.round(b.m.mean * 100), '%')}
-      <tr><th>편향도 (낮을수록 고름)</th><td class="${a.m.bias < b.m.bias ? 'win' : ''}">${a.m.bias}</td><td class="${b.m.bias < a.m.bias ? 'win' : ''}">${b.m.bias}</td></tr>
+      <tr><th scope="row">편향도 (낮을수록 고름)</th><td class="${a.m.bias < b.m.bias ? 'win' : ''}">${a.m.bias}</td><td class="${b.m.bias < a.m.bias ? 'win' : ''}">${b.m.bias}</td></tr>
       ${line('버팀 점수', a.m.robustScore, b.m.robustScore)}
-      <tr><th>무너짐 지수 (낮을수록 버팀)</th><td class="${a.m.fragility < b.m.fragility ? 'win' : ''}">${a.m.fragility}</td><td class="${b.m.fragility < a.m.fragility ? 'win' : ''}">${b.m.fragility}</td></tr>
+      <tr><th scope="row">무너짐 지수 (낮을수록 버팀)</th><td class="${a.m.fragility < b.m.fragility ? 'win' : ''}">${a.m.fragility}</td><td class="${b.m.fragility < a.m.fragility ? 'win' : ''}">${b.m.fragility}</td></tr>
       ${line('가장 많이 민 AI를 뺀 지지', a.m.restSupport, b.m.restSupport, '/5')}
-      ${MODELS.map((model, i) => `<tr><th>${esc(model.name)} 언급률</th><td>${pct(a.m.rates[i])}</td><td>${pct(b.m.rates[i])}</td></tr>`).join('')}
+      ${MODELS.map((model, i) => `<tr><th scope="row">${esc(model.name)} 언급률</th><td>${pct(a.m.rates[i])}</td><td>${pct(b.m.rates[i])}</td></tr>`).join('')}
     </table></div>
     <p class="receipt-verdict">${winner
       ? `<strong>${esc(winner.row.name)}</strong> 쪽이 여섯 AI 사이에서 더 고르게 지지받습니다. 그래도 품질 보증은 아닙니다.`
       : '두 브랜드의 지지 양상이 비슷합니다.'}</p>
     <div class="receipt-actions">
       <button type="button" class="share-btn" data-share="cmp-link">비교 주소 복사</button>
-      <button type="button" class="share-btn" data-share="cmp-text" data-a="${esc(a.row.name)}" data-b="${esc(b.row.name)}">비교 텍스트 복사</button>
+      <button type="button" class="share-btn" data-share="cmp-text" data-a="${esc(a.row.name)}" data-a-cat="${esc(a.cat.key)}" data-b="${esc(b.row.name)}" data-b-cat="${esc(b.cat.key)}">비교 텍스트 복사</button>
     </div>
     <p class="receipt-foot">출처: GenRank.com · <a href="${esc(a.cat.url)}" target="_blank" rel="noopener">${esc(a.cat.name)} 원본</a> · <a href="${esc(b.cat.url)}" target="_blank" rel="noopener">${esc(b.cat.name)} 원본</a></p>
   </article>`;
-  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (!silent) announce(`${a.row.name}와 ${b.row.name} 비교 완료. ${winner ? winner.row.name + ' 쪽이 더 고르게 지지받습니다.' : '지지 양상이 비슷합니다.'}`);
+  box.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
 }
 
 document.addEventListener('change', e => {
   const toggle = e.target.closest('.sim-toggle');
   if (!toggle || !DATA) return;
   const box = toggle.closest('.simulator');
-  const item = findBrand(toggle.dataset.brand)[0];
+  const item = findExact(toggle.dataset.brand, toggle.dataset.cat);
   if (!box || !item) return;
   const excluded = [...box.querySelectorAll('.sim-toggle')].filter(t => !t.checked).map(t => Number(t.dataset.idx));
   const result = simulateExclusion(item, excluded);
@@ -427,39 +542,47 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('click', e => {
   const alt = e.target.closest('.alt-btn');
-  if (alt) { $('#brandInput').value = alt.dataset.brand; checkBrand(alt.dataset.brand); return; }
+  if (alt?.dataset.brand) { $('#brandInput').value = alt.dataset.brand; checkBrand(alt.dataset.brand, undefined, alt.dataset.cat || undefined); return; }
   const btn = e.target.closest('.share-btn');
   if (!btn || !DATA) return;
   const kind = btn.dataset.share;
-  if (kind === 'save') { const saved = toggleSave(btn.dataset.brand); btn.textContent = saved ? '보관함에 있음 ✓' : '검사 보관함에 저장'; }
-  if (kind === 'recheck') { $('#brandInput').value = btn.dataset.brand; checkBrand(btn.dataset.brand); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (kind === 'save') {
+    const saved = toggleSave(btn.dataset.brand, btn.dataset.cat || undefined);
+    if (!btn.closest('#watchList')) btn.textContent = saved ? '보관함에 있음 ✓' : '검사 보관함에 저장';
+    announce(saved ? `${btn.dataset.brand}를 검사 보관함에 저장했습니다.` : `${btn.dataset.brand}를 검사 보관함에서 뺐습니다.`);
+  }
+  if (kind === 'recheck') { $('#brandInput').value = btn.dataset.brand; checkBrand(btn.dataset.brand, undefined, btn.dataset.cat || undefined); $('#checker')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }); }
   if (kind === 'vs-alt') {
-    $('#cmpA').value = btn.dataset.brand; $('#cmpB').value = btn.dataset.alt; compareBrands();
-    $('#cmpResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#cmpA').value = btn.dataset.brand; $('#cmpB').value = btn.dataset.alt;
+    compareBrands(btn.dataset.cat || undefined, btn.dataset.altCat || undefined);
+    $('#cmpResult').scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   }
   if (kind === 'native') {
-    const item = findBrand(btn.dataset.brand)[0];
-    const url = `${location.origin}${location.pathname}?brand=${encodeURIComponent(btn.dataset.brand)}`;
-    if (navigator.share && item) navigator.share({ title: '구매 전 검증 영수증', text: receiptText(item), url }).catch(() => {});
+    const item = findExact(btn.dataset.brand, btn.dataset.cat);
+    const url = item ? receiptURL(item) : location.href;
+    if (navigator.share && item) navigator.share({ title: '구매 전 검증 영수증', text: receiptText(item), url })
+      .catch(err => { if (err?.name !== 'AbortError') copyText(url, btn); });
     else copyText(url, btn);
   }
-  if (kind === 'link') copyText(`${location.origin}${location.pathname}?brand=${encodeURIComponent(btn.dataset.brand)}`, btn);
-  if (kind === 'text') { const item = findBrand(btn.dataset.brand)[0]; if (item) copyText(receiptText(item), btn); }
+  if (kind === 'link') { const item = findExact(btn.dataset.brand, btn.dataset.cat); if (item) copyText(receiptURL(item), btn); }
+  if (kind === 'text') { const item = findExact(btn.dataset.brand, btn.dataset.cat); if (item) copyText(receiptText(item), btn); }
   if (kind === 'print') window.print();
   if (kind === 'csv') {
-    const item = findBrand(btn.dataset.brand)[0];
+    const item = findExact(btn.dataset.brand, btn.dataset.cat);
     if (item) {
       const rows = [['brand','category','rank','adjRank','consensus','bias','support','robustScore','fragility','familySupport','familyConsensus','effectiveAIs','model','mentionRate'],
         ...MODELS.map((model, i) => [item.row.name, item.cat.name, item.row.rank, item.adjRank, item.m.consensus, item.m.bias, item.m.support, item.m.robustScore, item.m.fragility, item.m.familySupport, item.m.familyConsensus, item.m.effectiveAIs.toFixed(2), model.name, item.m.rates[i].toFixed(4)])];
       const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      a.download = `genrank-receipt-${item.row.name}.csv`; a.click(); URL.revokeObjectURL(a.href);
+      a.download = `genrank-receipt-${item.row.name.replace(/[\\/:*?"<>|]/g, '-')}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
   }
   if (kind === 'cmp-link') copyText(location.href, btn);
   if (kind === 'cmp-text') {
-    const a = findBrand(btn.dataset.a)[0], b = findBrand(btn.dataset.b)[0];
+    const a = findExact(btn.dataset.a, btn.dataset.aCat), b = findExact(btn.dataset.b, btn.dataset.bCat);
     if (a && b) copyText(`[두 브랜드 비교] ${a.row.name} vs ${b.row.name}\n합의도 ${a.m.consensus} vs ${b.m.consensus} · 지지 AI ${a.m.support}/6 vs ${b.m.support}/6 · 편향도 ${a.m.bias} vs ${b.m.bias}\n측정 ${DATA.window.from_week}~${DATA.window.to_week} · 출처: GenRank.com\n${location.href}`, btn);
   }
 });
@@ -489,9 +612,9 @@ function render() {
     '<p class="empty">조건에 맞는 브랜드가 없습니다.</p>';
 
   const series = MODELS.map((_, i) => ALL.map(x => x.m.rates[i]));
-  let table = '<tr><th></th>' + MODELS.map(m => `<th>${esc(m.name)}</th>`).join('') + '</tr>';
+  let table = '<tr><th></th>' + MODELS.map(m => `<th scope="col">${esc(m.name)}</th>`).join('') + '</tr>';
   MODELS.forEach((m, i) => {
-    table += `<tr><th>${esc(m.name)}</th>` + MODELS.map((_, j) => {
+    table += `<tr><th scope="row">${esc(m.name)}</th>` + MODELS.map((_, j) => {
       if (i === j) return '<td>—</td>';
       const c = corr(series[i], series[j]);
       const bg = c >= 0.7 ? '#dcead9' : c >= 0.45 ? '#f3e8c8' : '#f2d7d2';
@@ -512,22 +635,26 @@ function render() {
   }).join('');
 
   const sel = $('#catSelect');
-  const fromHash = decodeURIComponent(location.hash.replace('#/c/', ''));
+  const categoryFromHash = () => location.hash.startsWith('#/c/') ? safeDecode(location.hash.slice(4)) : '';
+  const fromHash = categoryFromHash();
   if (DATA.categories.some(c => c.key === fromHash)) sel.value = fromHash;
   renderCategory();
-  sel.addEventListener('change', () => { location.hash = '/c/' + encodeURIComponent(sel.value); renderCategory(); });
-  window.addEventListener('hashchange', () => {
-    const key = decodeURIComponent(location.hash.replace('#/c/', ''));
-    if (DATA.categories.some(c => c.key === key) && sel.value !== key) { sel.value = key; renderCategory(); }
-  });
-  $('#sortSelect').addEventListener('change', renderCategory);
-  $('#supportFilter')?.addEventListener('change', renderCategory);
-  $('#fragilityFilter')?.addEventListener('change', renderCategory);
+  if (!render.controlsBound) { // 재시도로 render가 다시 돌아도 리스너·datalist가 겹치지 않게
+    render.controlsBound = true;
+    sel.addEventListener('change', () => { location.hash = '/c/' + encodeURIComponent(sel.value); renderCategory(true); });
+    window.addEventListener('hashchange', () => {
+      const key = categoryFromHash(); // 깨진 % 인코딩 해시에서도 URIError로 죽지 않는다
+      if (DATA.categories.some(c => c.key === key) && sel.value !== key) { sel.value = key; renderCategory(true); }
+    });
+    $('#sortSelect').addEventListener('change', () => renderCategory(true));
+    $('#supportFilter')?.addEventListener('change', () => renderCategory(true));
+    $('#fragilityFilter')?.addEventListener('change', () => renderCategory(true));
+  }
 
   renderWatchlist();
-  const dl = document.createElement('datalist'); dl.id = 'brandNames';
+  let dl = $('#brandNames');
+  if (!dl) { dl = document.createElement('datalist'); dl.id = 'brandNames'; document.body.appendChild(dl); }
   dl.innerHTML = [...new Set(ALL.map(x => x.row.name))].map(n => `<option value="${esc(n)}">`).join('');
-  document.body.appendChild(dl);
   ['#brandInput', '#cmpA', '#cmpB'].forEach(sel => $(sel).setAttribute('list', 'brandNames'));
   renderRecent();
   const seenSel = $('#seenModel');
@@ -538,16 +665,18 @@ function render() {
   const params = new URLSearchParams(location.search);
   if (params.get('brand')) {
     $('#brandInput').value = params.get('brand');
-    const seen = Number(params.get('seen') ?? -1);
-    if ($('#seenModel') && seen >= 0 && seen < MODELS.length) $('#seenModel').value = String(seen);
-    checkBrand(params.get('brand'), seen >= 0 && seen < MODELS.length ? seen : -1);
+    const seenRaw = params.get('seen');
+    const seen = validSeen(seenRaw === null || seenRaw.trim() === '' ? -1 : Number(seenRaw));
+    if ($('#seenModel') && seen >= 0) $('#seenModel').value = String(seen);
+    checkBrand(params.get('brand'), seen, params.get('cat') || undefined, { silent: true });
   }
   if (params.get('a') && params.get('b')) {
-    $('#cmpA').value = params.get('a'); $('#cmpB').value = params.get('b'); compareBrands();
+    $('#cmpA').value = params.get('a'); $('#cmpB').value = params.get('b');
+    compareBrands(params.get('acat') || undefined, params.get('bcat') || undefined, { silent: true });
   }
 }
 
-function renderCategory() {
+function renderCategory(announceChange = false) {
   const key = $('#catSelect').value;
   const cat = DATA.categories.find(c => c.key === key);
   if (!cat) return;
@@ -558,10 +687,10 @@ function renderCategory() {
   if (sort === 'robust') items = [...items].sort((a, b) => b.m.robustScore - a.m.robustScore);
   if (sort === 'fragility') items = [...items].sort((a, b) => b.m.fragility - a.m.fragility);
   const allItems = items;
-  const minSupport = Number($('#supportFilter')?.value ?? 0);
-  const maxFragility = Number($('#fragilityFilter')?.value ?? 100);
+  const minSupport = Number.isFinite(Number($('#supportFilter')?.value)) ? Number($('#supportFilter')?.value ?? 0) : 0;
+  const maxFragility = Number.isFinite(Number($('#fragilityFilter')?.value)) ? Number($('#fragilityFilter')?.value ?? 100) : 100;
   items = items.filter(x => x.m.support >= minSupport && x.m.fragility <= maxFragility);
-  const catConsensus = Math.round(allItems.reduce((a, x) => a + x.m.consensus, 0) / allItems.length);
+  const catConsensus = allItems.length ? Math.round(allItems.reduce((a, x) => a + x.m.consensus, 0) / allItems.length) : 0;
   $('#catMeta').innerHTML =
     `${esc(cat.name)} · 질문 ${cat.questions}개 · 브랜드 ${cat.brands}개 중 상위 ${allItems.length}개 · 조건에 맞는 후보 ${items.length}개 · 이 카테고리 평균 합의도 ${catConsensus} · ` +
     `<a href="c/${esc(cat.key)}/">이 카테고리 개별 페이지</a> · ` +
@@ -570,7 +699,8 @@ function renderCategory() {
     const m = x.m, [vText, vCls] = verdict(m);
     return `<article class="brand-row">
       <div class="head"><span class="name">${x.row.rank}위 ${esc(x.row.name)}</span>
-      <span class="badge ${vCls}">${vText}</span></div>
+      <span><span class="badge ${vCls}">${vText}</span>
+      <button type="button" class="alt-btn" data-brand="${esc(x.row.name)}" data-cat="${esc(x.cat.key)}">영수증 검사</button></span></div>
       ${barsHTML(m)}
       <div class="meters">
         <div class="meter">${gaugeSVG(m.consensus, '#2e7d4f')}<div class="val">${m.consensus}</div><div class="lab">합의도</div></div>
@@ -581,23 +711,85 @@ function renderCategory() {
         <div class="meter"><div class="val" style="margin-top:34px">${m.fragility}</div><div class="lab">무너짐 지수</div></div>
       </div></article>`;
   }).join('') : '<p class="empty">조건에 맞는 후보가 없습니다. 지지 AI 최소값을 낮추거나 무너짐 지수 최대값을 높여보세요.</p>';
+  if (announceChange) announce(`${cat.name} 카테고리, 조건에 맞는 후보 ${items.length}개, 평균 합의도 ${catConsensus}.`);
 }
 
-$('#brandBtn').addEventListener('click', () => checkBrand());
-$('#brandInput').addEventListener('keydown', e => { if (e.key === 'Enter') checkBrand(); });
-$('#cmpBtn').addEventListener('click', compareBrands);
-[$('#cmpA'), $('#cmpB')].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') compareBrands(); }));
+$('#brandBtn')?.addEventListener('click', () => checkBrand());
+$('#brandInput')?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) checkBrand(); });
+$('#cmpBtn')?.addEventListener('click', () => compareBrands());
+[$('#cmpA'), $('#cmpB')].forEach(el => el?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) compareBrands(); }));
+// 검색칸을 비우면(x·Esc) 옛 영수증이 입력과 어긋나게 남지 않도록 지운다.
+$('#brandInput')?.addEventListener('search', e => {
+  if (!e.target.value) { $('#brandResult').hidden = true; try { history.replaceState(null, '', location.pathname + location.hash); } catch {} }
+});
+[$('#cmpA'), $('#cmpB')].forEach(el => el?.addEventListener('search', () => {
+  if (!$('#cmpA').value || !$('#cmpB').value) $('#cmpResult').hidden = true;
+}));
+// 결과 전체가 aria-live로 쏟아지지 않게 끄고, announce() 요약만 읽힌다.
+['#brandResult', '#cmpResult'].forEach(sel => $(sel)?.setAttribute('aria-live', 'off'));
 
+// 히트맵 1,440개 칸이 전부 Tab 정지점이면 키보드로는 페이지를 못 지난다.
+// 칸 하나만 Tab으로 닿고, 방향키·Home·End로 칸 사이를 움직인다(roving tabindex).
+function setupHeatmapKeyboard() {
+  const table = document.querySelector('table.heatmap');
+  if (!table) return;
+  table.querySelectorAll('tr:first-child th').forEach(th => th.setAttribute('scope', 'col'));
+  const region = table.closest('.table-scroll');
+  if (region) region.setAttribute('aria-label', '전체 브랜드 합의도 히트맵 (좌우 스크롤 가능, 칸 이동은 방향키)');
+  // 칸 링크는 이름만 실어 와서 같은 이름의 다른 카테고리 영수증이 열릴 수 있다.
+  // 행 머리글의 카테고리 키를 링크에 붙여 클릭한 칸 그대로 검사하게 한다.
+  table.querySelectorAll('tr').forEach(row => {
+    const key = row.querySelector('th[scope="row"] a')?.getAttribute('href')?.match(/^c\/([^/]+)\//)?.[1];
+    if (!key) return;
+    row.querySelectorAll('td a').forEach(a => {
+      try { const u = new URL(a.href); u.searchParams.set('cat', key); a.href = u.pathname + u.search + u.hash; } catch {}
+    });
+  });
+  const links = [...table.querySelectorAll('td a')];
+  if (!links.length) return;
+  links.forEach((a, i) => a.tabIndex = i === 0 ? 0 : -1);
+  table.addEventListener('keydown', e => {
+    const cur = links.indexOf(document.activeElement);
+    if (cur < 0) return;
+    const cols = document.activeElement.closest('tr')?.querySelectorAll('td').length || 20;
+    const move = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+    let next = null;
+    if (move !== undefined) {
+      // 행 끝에서 다음 행으로 넘어가지 않게 좌우 이동은 같은 행 안에서만
+      if (Math.abs(move) === 1 && Math.floor((cur + move) / cols) !== Math.floor(cur / cols)) return;
+      next = cur + move;
+    } else if (e.key === 'Home') next = cur - (cur % cols);
+    else if (e.key === 'End') next = cur - (cur % cols) + cols - 1;
+    if (next === null || next < 0 || next >= links.length) return;
+    e.preventDefault();
+    links[cur].tabIndex = -1; links[next].tabIndex = 0; links[next].focus();
+  });
+  table.addEventListener('focusin', e => {
+    const i = links.indexOf(e.target);
+    if (i >= 0) links.forEach((a, j) => a.tabIndex = j === i ? 0 : -1);
+  });
+}
+setupHeatmapKeyboard();
+
+let loadingData = false;
 function loadData() {
+  if (loadingData) return;
+  loadingData = true;
   const status = $('#dataStatus');
+  if (status && !DATA) status.textContent = '브랜드 검사 데이터를 불러오는 중입니다…';
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
+  const timer = setTimeout(() => controller.abort(), 20000);
   fetch('data/data.json', { signal: controller.signal })
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(d => {
       clearTimeout(timer);
-      if (!Array.isArray(d.models) || d.models.length !== 6 || !Array.isArray(d.categories) || !d.categories.length)
-        throw new Error('unexpected data shape');
+      const shapeOk = Array.isArray(d.models) && d.models.length === 6
+        && Array.isArray(d.categories) && d.categories.length
+        && d.window?.from_week && d.window?.to_week
+        && d.categories.every(cat => Array.isArray(cat.rows) && cat.rows.every(row =>
+          typeof row.name === 'string' && Array.isArray(row.cells) && row.cells.length === 6
+          && row.cells.every(c => Number.isFinite(c.mentions) && Number.isFinite(c.trials))));
+      if (!shapeOk) throw new Error('unexpected data shape');
       DATA = d; MODELS = d.models;
       ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
       for (const cat of d.categories) {
@@ -605,18 +797,22 @@ function loadData() {
         items.forEach((x, i) => { x.adjRank = i + 1; x.adjGap = x.adjRank - x.row.rank; });
       }
       if (status) status.textContent = '';
-      render();
+      try { render(); }
+      catch { if (status) status.textContent = '데이터는 불러왔지만 화면 일부를 그리지 못했습니다. 새로고침해 주세요.'; }
     })
     .catch(() => {
       clearTimeout(timer);
       if (status) status.innerHTML = '브랜드 검사 데이터를 불러오지 못했습니다. 아래 정적 분석은 그대로 볼 수 있습니다. <button type="button" class="alt-btn" id="retryLoad">다시 불러오기</button>';
       $('#retryLoad')?.addEventListener('click', loadData);
-    });
+    })
+    .finally(() => { loadingData = false; });
 }
 loadData();
-// "/" 키로 검사 입력으로 바로 이동 (입력 중일 때는 제외)
+// "/" 키로 검사 입력으로 바로 이동 (입력 중·조합 중·단축키 조합일 때는 제외)
 document.addEventListener('keydown', e => {
-  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) {
+  const active = document.activeElement;
+  if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing
+      && !/INPUT|SELECT|TEXTAREA/.test(active?.tagName || '') && !active?.isContentEditable) {
     e.preventDefault(); $('#brandInput')?.focus();
   }
 });
