@@ -505,6 +505,23 @@ const catCiteV = DATA.categories.map(cat => {
     cons: avgOf(ALL.filter(x => x.cat.key === cat.key).map(x => x.m.consensus)) };
 });
 const citeCorrV = corrOf(catCiteV.map(x => x.rate), catCiteV.map(x => x.cons));
+// 파트너 상호성: partners 원시 목록에서 상호/일방 지목과 방향을 재계산한다.
+const pEdgesV = []; let pOutsideV = 0;
+for (const cat of DATA.categories) {
+  const bySlug = new Map(cat.rows.map(r => [r.slug, r]));
+  for (const row of cat.rows) for (const p of row.partners || []) {
+    const other = bySlug.get(p.slug);
+    if (!other) { pOutsideV++; continue; }
+    pEdgesV.push({ from: row, to: other,
+      reciprocal: (other.partners || []).some(q => q.slug === row.slug),
+      share: row.answers ? p.answers / row.answers : 0 });
+  }
+}
+const recipV = pEdgesV.filter(e => e.reciprocal);
+const onewayV = pEdgesV.filter(e => !e.reciprocal);
+const onewayUpV = onewayV.filter(e => e.to.rank < e.from.rank);
+
+
 // 합의 프리미엄: 카테고리 평균 제거 후 상관·부분상관을 원시값에서 재계산한다.
 const demeanedV = pick => DATA.categories.flatMap(cat => {
   const items = ALL.filter(x => x.cat.key === cat.key);
@@ -641,6 +658,10 @@ for (const [label, needle] of [
   ['합의 프리미엄 부분상관', `부분상관은 ${partialV.toFixed(2)}로 사실상 0`],
   ['합의 프리미엄 상관 쌍', `평균 언급률의 상관은 ${rSM.toFixed(2)}, 합의도와의 상관은 ${rSC.toFixed(2)}입니다`],
   ...consBandRowsV.map((row, i) => [`합의도 구간 순위 표 ${i + 1}행`, row]),
+  ['파트너 상호 지목', `상호 지목은 ${recipV.length.toLocaleString()}건(${Math.round(recipV.length / pEdgesV.length * 100)}%)`],
+  ['파트너 일방 상향', `${Math.round(onewayUpV.length / onewayV.length * 100)}%(${onewayUpV.length.toLocaleString()}건)는 하위권 브랜드가 상위권 브랜드를 지목`],
+  ['파트너 순위 차이', `평균 순위 차이는 ${avgOf(onewayV.map(e => e.from.rank - e.to.rank)).toFixed(1)}계단입니다`],
+  ['파트너 외부 지목', `나머지 ${pOutsideV.toLocaleString()}건은 상위 20개 밖`],
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;

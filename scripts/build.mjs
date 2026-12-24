@@ -1218,6 +1218,31 @@ const consBandRank = [[0, 19], [20, 39], [40, 59], [60, 79], [80, 100]].map(([lo
   return { lo, hi, n: g.length, rank: avg(g.map(x => x.row.rank)), mean: avg(g.map(x => x.m.mean)) };
 });
 
+
+// 파트너 상호성: 동시언급 목록(partners 상위 3개)이 서로를 지목하는 쌍과
+// 한쪽만 지목하는 쌍을 가른다. 일방 지목이 주로 하위권→상위권 방향이면,
+// "같이 언급된다"는 말이 동등한 동반이 아니라 큰 이름에 기대는 등장이라는
+// 뜻이 된다. 상위 20개 밖 파트너는 순위 비교에서 제외하고 따로 센다.
+const partnerEdges = [];
+let partnerOutside = 0;
+for (const cat of DATA.categories) {
+  const bySlug = new Map(cat.rows.map(r => [r.slug, r]));
+  for (const row of cat.rows) for (const p of row.partners || []) {
+    const other = bySlug.get(p.slug);
+    if (!other) { partnerOutside++; continue; }
+    partnerEdges.push({ cat, from: row, to: other,
+      reciprocal: (other.partners || []).some(q => q.slug === row.slug),
+      share: row.answers ? p.answers / row.answers : 0 });
+  }
+}
+const recipEdges = partnerEdges.filter(e => e.reciprocal);
+const onewayEdges = partnerEdges.filter(e => !e.reciprocal);
+const onewayUp = onewayEdges.filter(e => e.to.rank < e.from.rank);
+const onewayGap = avg(onewayEdges.map(e => e.from.rank - e.to.rank));
+const recipShare = avg(recipEdges.map(e => e.share));
+const onewayShare = avg(onewayEdges.map(e => e.share));
+const partnerTotalEdges = partnerEdges.length + partnerOutside;
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1236,7 +1261,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#sensitivity', '기준 민감도 검증'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -1862,6 +1887,20 @@ ${chapterDivider('chapter-context')}
         ${hubTop.map(x => `<tr><th><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.row.name)}</a></th><td><a href="c/${esc(x.cat.key)}/">${esc(x.cat.name)}</a></td><td>${x.row.rank}위</td><td>${x.hubIndegree}회</td><td>${x.m.consensus}</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">순위가 낮아도 허브인 브랜드도 있습니다. 11위 아래인데 다섯 번 이상 지목된 브랜드가 ${hubLowRank.length}개${hubLowRank.length ? `(${hubLowRank.slice(0, 3).map(x => `${esc(x.row.name)} ${x.row.rank}위·${x.hubIndegree}회`).join(', ')})` : ''}라, AI 답변에서는 순위표보다 자주 얼굴을 비추는 이름이 따로 있습니다. 동반자 목록은 브랜드마다 상위 3개만 수집돼 지목 횟수는 하한이며, 자주 등장한다는 사실이 합의나 품질을 뜻하지는 않습니다.</p>
+    </div>
+  </section>
+
+
+  <section id="reciprocity" aria-label="동시언급 파트너 상호성">
+    <div class="sec-head">
+      <h2>같이 언급된다고, 동등한 동반은 아닙니다</h2>
+      <p>브랜드마다 동시언급 파트너 상위 3개가 수집돼 있어 전체 지목은 ${partnerTotalEdges.toLocaleString('ko-KR')}건입니다. 이 중 상대도 상위 20개 안에 있는 ${partnerEdges.length.toLocaleString('ko-KR')}건을 보면, 서로의 목록에 오른 <strong>상호 지목은 ${recipEdges.length.toLocaleString('ko-KR')}건(${Math.round(recipEdges.length / partnerEdges.length * 100)}%)</strong>이고 한쪽만 지목한 일방 지목이 ${onewayEdges.length.toLocaleString('ko-KR')}건입니다. 일방 지목의 <strong>${Math.round(onewayUp.length / onewayEdges.length * 100)}%(${onewayUp.length.toLocaleString('ko-KR')}건)는 하위권 브랜드가 상위권 브랜드를 지목</strong>한 것으로, 평균 순위 차이는 ${onewayGap.toFixed(1)}계단입니다. 나머지 ${partnerOutside.toLocaleString('ko-KR')}건은 상위 20개 밖 브랜드를 지목해 순위 비교에서 제외했습니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>지목 방향</th><th>건수</th><th>상대와 함께 나온 답변 비율(평균)</th></tr>
+        <tr><th>상호 지목</th><td>${recipEdges.length.toLocaleString('ko-KR')}건</td><td>${(recipShare * 100).toFixed(1)}%</td></tr>
+        <tr><th>일방 지목</th><td>${onewayEdges.length.toLocaleString('ko-KR')}건</td><td>${(onewayShare * 100).toFixed(1)}%</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">함께 나오는 비율 자체는 상호·일방이 비슷하지만, 방향이 다릅니다. 일방 지목은 작은 이름이 큰 이름 옆에 붙어 등장하는 구조라, 영수증의 "같이 언급되는 브랜드"에 큰 이름이 있다고 그 브랜드와 동급으로 추천받는 것은 아닙니다. 파트너 목록은 상위 3개만 수집돼, 목록 밖 지목은 상호성 판정에서 일방으로 셀 수 있는 하한 분석입니다.</p>
     </div>
   </section>
 
