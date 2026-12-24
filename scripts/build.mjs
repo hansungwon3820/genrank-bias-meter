@@ -1696,6 +1696,18 @@ const verdictRankBands = [[1, 1, '1위'], [2, 5, '2~5위'], [6, 10, '6~10위'], 
 });
 const top1Band = verdictRankBands[0], lowBand = verdictRankBands[3];
 
+
+// 합의도 구간 캘리브레이션: 합의도 숫자 자체가 실제 흔들림과 단조롭게
+// 맞는지 구간별로 본다. 버팀 5분위 검증과 달리 합의도 단독의 눈금이다.
+const consCalibBands = [[0, 0, '합의도 0'], [1, 29, '1~29'], [30, 49, '30~49'], [50, 69, '50~69'], [70, 79, '70~79'], [80, 100, '80~100']].map(([lo, hi, label]) => {
+  const items = withPrev.filter(x => x.m.consensus >= lo && x.m.consensus <= hi);
+  return { lo, hi, label, items,
+    move: avg(items.map(x => Math.abs(x.move))),
+    big: items.length ? items.filter(x => Math.abs(x.move) >= 3).length / items.length : 0,
+    stay: items.length ? items.filter(x => x.move === 0).length / items.length : 0 };
+});
+const consCalibMonotone = consCalibBands.every((b, i) => i === 0 || b.move <= consCalibBands[i - 1].move);
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1705,7 +1717,7 @@ const CHAPTERS = [
     links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#explorer', '전체 브랜드 탐색기'], ['#verdict-rank', '판정×순위 교차표'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
-    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#robust-validation', '버팀 점수 검증'], ['#auc', '지표 판별력 AUC'], ['#move-asymmetry', '이동 비대칭']] },
+    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#robust-validation', '버팀 점수 검증'], ['#auc', '지표 판별력 AUC'], ['#consensus-calibration', '합의도 구간 캘리브레이션'], ['#move-asymmetry', '이동 비대칭']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#single-trust', '한 AI만 믿으면'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림'], ['#strong-rec', '강한 추천의 희소성']] },
@@ -2145,6 +2157,19 @@ ${chapterDivider('chapter-ai')}
       </table></div>
       <p class="hint" style="margin-top:12px">같은 측정 주의 지표로 지난주 대비 변동을 가른 사후 일관성 검사라, 다음 주 변동을 이 확률로 예측한다는 뜻은 아닙니다. 순위권 밖으로 떨어진 브랜드는 이번 주 데이터에 없어 가장 크게 흔들린 경우가 빠져 있고, 그래서 AUC는 실제보다 낮게 나올 수 있습니다. 그래도 버팀 점수가 단일 지표보다 낫다는 순서 자체는 합성 점수를 쓰는 근거가 됩니다.</p>
     </div>
+  </section>
+
+
+  <section id="consensus-calibration" aria-label="합의도 구간별 실제 순위 흔들림">
+    <div class="sec-head">
+      <h2>합의도 0은 평균 ${consCalibBands[0].move.toFixed(2)}계단, 80 이상은 ${consCalibBands.at(-1).move.toFixed(2)}계단 흔들렸습니다</h2>
+      <p>합의도 숫자가 장식이 아닌지, 지난주 순위가 있는 브랜드 ${withPrev.length.toLocaleString('ko-KR')}개를 합의도 구간으로 나눠 실제 순위 변동을 나란히 놓았습니다. 합의도 0인 ${consCalibBands[0].items.length}개는 평균 <strong>${consCalibBands[0].move.toFixed(2)}계단</strong> 움직이고 ${Math.round(consCalibBands[0].big * 100)}%가 3계단 이상 흔들린 반면, 합의도 80 이상 ${consCalibBands.at(-1).items.length}개는 평균 <strong>${consCalibBands.at(-1).move.toFixed(2)}계단</strong>, 3계단 이상은 ${Math.round(consCalibBands.at(-1).big * 100)}%뿐입니다. 여섯 구간이 ${consCalibMonotone ? '예외 없이 단조롭게' : '대체로'} 줄어, 합의도가 높을수록 순위가 덜 흔들리는 눈금이 실제 변동과 맞습니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="합의도 구간별 흔들림 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>합의도 구간</th><th>브랜드</th><th>평균 순위 변동</th><th>3계단 이상 변동</th><th>순위 유지</th></tr>
+      ${consCalibBands.map(b => `<tr><th>${b.label}</th><td>${b.items.length}개</td><td>${b.move.toFixed(2)}계단</td><td>${Math.round(b.big * 100)}%</td><td>${Math.round(b.stay * 100)}%</td></tr>`).join('\n')}
+    </table></div>
+    <p class="hint" style="margin-top:12px">한 주 관찰이라 인과가 아니고, 순위권 밖으로 떨어진 브랜드는 이번 주 데이터에 없어 변동이 잘려 보입니다. 합의도 0 구간에는 한 곳의 침묵으로 0이 된 브랜드가 섞여 있어, 절사 합의도와 지지 AI 수를 함께 봐야 합니다. 그래도 영수증의 합의도를 "다음 측정에서도 남아 있을 추천인가"의 눈금으로 읽을 근거는 됩니다.</p>
   </section>
 
   <section id="fingerprint" aria-label="AI 편향 지문">

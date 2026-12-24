@@ -1387,6 +1387,21 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3k) 화면값 대조: 합의도 구간 캘리브레이션 (라운드135) ───────────────
+{
+  const prev = ALL.filter(x => x.row.prevRank != null);
+  for (const [lo, hi, label] of [[0, 0, '합의도 0'], [1, 29, '1~29'], [30, 49, '30~49'], [50, 69, '50~69'], [70, 79, '70~79'], [80, 100, '80~100']]) {
+    const items = prev.filter(x => x.m.consensus >= lo && x.m.consensus <= hi);
+    const move = items.reduce((a, x) => a + Math.abs(x.row.prevRank - x.row.rank), 0) / items.length;
+    const big = Math.round(items.filter(x => Math.abs(x.row.prevRank - x.row.rank) >= 3).length / items.length * 100);
+    const stay = Math.round(items.filter(x => x.row.prevRank === x.row.rank).length / items.length * 100);
+    const row = `<tr><th scope="row">${label}</th><td>${items.length}개</td><td>${move.toFixed(2)}계단</td><td>${big}%</td><td>${stay}%</td></tr>`;
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`합의도 캘리브레이션 ${label} 행이 재계산과 다름`);
+  }
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];
