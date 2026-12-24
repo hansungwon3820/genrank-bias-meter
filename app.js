@@ -50,7 +50,7 @@ function metrics(row) {
   const effectiveAIs = hhi > 0 ? 1 / hhi : 0;
   const weightedMean = rates.reduce((a, r, i) => a + r * (MODELS[i].weight || 0), 0);
   const adjScore = mean * robustScore / 100; // 합의 보정 점수 (build.mjs와 동일 정의)
-  return { rates, mentions, totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
+  return { rates, mentions, cellTrials: row.cells.map(c => c.trials), totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
     consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore,
     familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean, adjScore };
 }
@@ -87,7 +87,7 @@ function barsHTML(m, mode) {
     const cls = mode === 'solo' && i === m.topIdx ? 'hot' : (mode === 'consensus' ? 'calm' : '');
     return `<div class="bar-row"><span class="m">${esc(model.name)}</span>
       <span class="bar-track"><span class="bar-fill ${cls}" style="width:${Math.min(100, r * 100)}%"></span></span>
-      <span class="v">${pct(r)}</span></div>`;
+      <span class="v">${m.mentions[i]}/${m.cellTrials[i]} · ${pct(r)}</span></div>`;
   }).join('') + '</div>';
 }
 

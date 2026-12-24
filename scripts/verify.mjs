@@ -1,0 +1,240 @@
+// 재현성 검증: data/data.json의 원시값(cells의 mentions/trials)만으로 모든 지표를
+// 독립 재계산해, (1) data.json에 저장된 합계(total)와 (2) 정적 화면(index.html,
+// c/{key}/index.html)에 찍힌 숫자와 나란히 대조한다. app.js·build.mjs의 metrics를
+// import하지 않고 README의 공식대로 여기서 다시 구현하므로, 두 구현이 어긋나면 잡힌다.
+// 실행: npm run verify   (또는 node scripts/verify.mjs)
+// 불일치가 하나라도 있으면 목록을 출력하고 종료 코드 1로 끝난다.
+import { readFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DATA = JSON.parse(readFileSync(join(root, 'data/data.json'), 'utf8'));
+const MODELS = DATA.models;
+const N = MODELS.length;
+
+let checks = 0;
+const mismatches = [];
+// eq(label, 저장/화면값, 원본에서 재계산한 값)
+function eq(label, shown, recomputed) {
+  checks++;
+  if (String(shown) !== String(recomputed))
+    mismatches.push(`${label}: 저장/화면=${shown} vs 재계산=${recomputed}`);
+}
+function near(label, shown, recomputed, eps = 1e-9) {
+  checks++;
+  if (!(Math.abs(shown - recomputed) <= eps))
+    mismatches.push(`${label}: 저장/화면=${shown} vs 재계산=${recomputed}`);
+}
+const pct = r => Math.round(r * 100) + '%'; // 화면 표기 규칙 (app.js·build.mjs와 동일)
+
+// ── 독립 재계산 (원시 cells + models의 provider/weight만 사용) ──────────────
+function recompute(row) {
+  const rates = row.cells.map(c => (c.trials > 0 ? c.mentions / c.trials : 0));
+  const mentions = row.cells.map(c => c.mentions);
+  const totalM = mentions.reduce((a, b) => a + b, 0);
+  const trials = row.cells.reduce((a, c) => a + c.trials, 0);
+  const max = Math.max(...rates), min = Math.min(...rates);
+  const consensus = max + min === 0 ? 0 : Math.round(100 * (1 - (max - min) / (max + min)));
+  const shares = mentions.map(m => (totalM > 0 ? m / totalM : 0));
+  const hhi = shares.reduce((a, p) => a + p * p, 0);
+  const bias = Math.round(100 * Math.max(0, (hhi - 1 / N) / (1 - 1 / N)));
+  const support = rates.filter(r => r >= 0.10).length;
+  const topIdx = shares.indexOf(Math.max(...shares));
+  const mean = rates.reduce((a, b) => a + b, 0) / N;
+  const rest = rates.filter((_, i) => i !== topIdx);
+  const restMean = rest.reduce((a, b) => a + b, 0) / rest.length;
+  const restSupport = rest.filter(r => r >= 0.10).length;
+  const rMax = Math.max(...rest), rMin = Math.min(...rest);
+  const restConsensus = rMax + rMin === 0 ? 0 : Math.round(100 * (1 - (rMax - rMin) / (rMax + rMin)));
+  const fragility = mean > 0 ? Math.round(100 * Math.max(0, (mean - restMean) / mean)) : 0;
+  const pooledRate = trials > 0 ? totalM / trials : 0;
+  const z = 1.96, t = Math.max(trials, 1);
+  const denom = 1 + (z * z) / t;
+  const centre = (pooledRate + (z * z) / (2 * t)) / denom;
+  const half = trials > 0 ? (z * Math.sqrt((pooledRate * (1 - pooledRate) + (z * z) / (4 * trials)) / trials)) / denom : 0;
+  const robustScore = Math.round(0.4 * consensus + 0.3 * ((support / N) * 100) + 0.2 * (100 - bias) + 0.1 * (100 - fragility));
+  const familyNames = [...new Set(MODELS.map(m => m.provider))];
+  const familyRates = familyNames.map(f => {
+    const idx = MODELS.map((m, i) => (m.provider === f ? i : -1)).filter(i => i >= 0);
+    return idx.reduce((a, i) => a + rates[i], 0) / idx.length;
+  });
+  const fMax = Math.max(...familyRates), fMin = Math.min(...familyRates);
+  const familyConsensus = fMax + fMin === 0 ? 0 : Math.round(100 * (1 - (fMax - fMin) / (fMax + fMin)));
+  const familySupport = familyRates.filter(r => r >= 0.10).length;
+  const effectiveAIs = hhi > 0 ? 1 / hhi : 0;
+  const weightedMean = rates.reduce((a, r, i) => a + r * (MODELS[i].weight || 0), 0);
+  const adjScore = (mean * robustScore) / 100;
+  const verdict =
+    shares[topIdx] >= 0.5 && support <= 2 ? '한 AI만 밉니다'
+    : consensus >= 80 && support === N ? '여섯 AI 합의'
+    : support >= 5 ? '대체로 합의'
+    : bias >= 35 ? '한쪽으로 쏠림' : '의견 갈림';
+  return { rates, mentions, shares, hhi, totalM, trials, max, min, consensus, bias, support,
+    topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility,
+    pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
+    robustScore, familyNames, familyRates, familyConsensus, familySupport,
+    effectiveAIs, weightedMean, adjScore, verdict };
+}
+
+// ── 1) 저장값 대조: 원시 cells 합계 vs row.total, 순서·범위 무결성 ─────────
+near('패널 가중치 합', MODELS.reduce((a, m) => a + m.weight, 0), 1, 1e-9);
+const ALL = [];
+for (const cat of DATA.categories) {
+  // cells[i]가 models[i]의 값이라는 전제: 카테고리 surfaces 순서가 패널 순서와 같아야 한다.
+  eq(`${cat.key} surfaces 순서`, cat.surfaces.join(','), MODELS.map(m => m.id).join(','));
+  const ranks = cat.rows.map(r => r.rank).sort((a, b) => a - b);
+  eq(`${cat.key} 순위 1..${cat.rows.length}`, ranks.join(','), cat.rows.map((_, i) => i + 1).join(','));
+  for (const row of cat.rows) {
+    const m = recompute(row);
+    ALL.push({ cat, row, m });
+    const id = `${cat.key}/${row.name}`;
+    eq(`${id} cells 수`, row.cells.length, N);
+    eq(`${id} total.mentions = Σmentions`, row.total.mentions, m.totalM);
+    eq(`${id} total.trials = Σtrials`, row.total.trials, m.trials);
+    row.cells.forEach((c, i) => {
+      checks++;
+      if (!Number.isInteger(c.mentions) || !Number.isInteger(c.trials) || c.mentions < 0 || c.trials < 0 || c.mentions > c.trials)
+        mismatches.push(`${id} cells[${i}](${MODELS[i].name}): mentions/trials 범위 이상 ${c.mentions}/${c.trials}`);
+    });
+    // 동반자 그늘 지수의 원시값: 파트너 동시언급 ≤ 브랜드 등장 답변 수
+    for (const p of row.partners || []) {
+      checks++;
+      if (row.answers == null || p.answers > row.answers)
+        mismatches.push(`${id} partners/${p.name}: 동시언급 ${p.answers} > 답변 ${row.answers}`);
+    }
+  }
+}
+// 합의 보정 순위(adjRank): 카테고리 안에서 adjScore 내림차순 (동점이면 평균 언급률)
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key)
+    .sort((a, b) => b.m.adjScore - a.m.adjScore || b.m.mean - a.m.mean);
+  items.forEach((x, i) => { x.adjRank = i + 1; });
+}
+
+// ── 2) 화면값 대조: 카테고리 정적 페이지 표 (전 브랜드) ────────────────────
+const unesc = s => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&gt;/g, '>')
+  .replace(/&lt;/g, '<').replace(/&amp;/g, '&');
+const catRowRe = /<tr><td>(\d+)<\/td><td>(.*?)<\/td><td class="bname"><a href="\.\.\/\.\.\/\?brand=[^"]*">(.*?)<\/a><\/td><td><span class="badge [^"]*">(.*?)<\/span><\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>(\d+)\/6<\/td><td>(\d+)<\/td><td>(\d+)<\/td><td>([\d.]+)<\/td><td>(\d+)\/4<\/td><td>(\d+)%<\/td><td class="rates">([^<]+)<\/td><\/tr>/g;
+let catPageRows = 0;
+for (const cat of DATA.categories) {
+  const file = join(root, 'c', cat.key, 'index.html');
+  if (!existsSync(file)) { mismatches.push(`${cat.key}: 정적 페이지 없음 (npm run build 필요)`); continue; }
+  const html = readFileSync(file, 'utf8');
+  const found = [...html.matchAll(catRowRe)];
+  eq(`${cat.key} 화면 표 행 수`, found.length, cat.rows.length);
+  for (const f of found) {
+    catPageRows++;
+    const [, rank, , name, verdict, consensus, bias, support, robust, fragility, eff, famSup, meanPct, rates] = f;
+    const item = ALL.find(x => x.cat.key === cat.key && x.row.rank === Number(rank));
+    if (!item) { mismatches.push(`${cat.key} 화면 ${rank}위: 원본에 없는 순위`); continue; }
+    const id = `화면 c/${cat.key} ${rank}위 ${item.row.name}`;
+    eq(`${id} 이름`, unesc(name), item.row.name);
+    eq(`${id} 판정`, unesc(verdict), item.m.verdict);
+    eq(`${id} 합의도`, consensus, item.m.consensus);
+    eq(`${id} 편향도`, bias, item.m.bias);
+    eq(`${id} 지지`, support, item.m.support);
+    eq(`${id} 버팀 점수`, robust, item.m.robustScore);
+    eq(`${id} 무너짐 지수`, fragility, item.m.fragility);
+    eq(`${id} 실효 AI 수`, eff, item.m.effectiveAIs.toFixed(1));
+    eq(`${id} 가족 지지`, famSup, item.m.familySupport);
+    eq(`${id} 평균 언급률`, meanPct + '%', pct(item.m.mean));
+    eq(`${id} AI별 언급률`, rates, item.m.rates.map(pct).join(' · '));
+  }
+}
+
+// ── 3) 화면값 대조: 루트 index.html 카드 + 머리말 집계 ─────────────────────
+const indexHTML = readFileSync(join(root, 'index.html'), 'utf8');
+const cardRe = /<article class="solo"><div class="name">(.*?)<\/div>\n<div class="cat">[^<]*· <a href="c\/([^"]+)\/">[^<]*<\/a> (\d+)위 ·[\s\S]*?<span class="badge [^"]*">(.*?)<\/span> <span class="badge">합의도 (\d+)<\/span> <span class="badge">편향도 (\d+)<\/span> <span class="badge">지지 (\d+)\/6<\/span><\/div>\n<div class="bars" role="img" aria-label="AI별 언급률: ([^"]*)">/g;
+let cards = 0;
+for (const f of indexHTML.matchAll(cardRe)) {
+  cards++;
+  const [, name, key, rank, verdict, consensus, bias, support, aria] = f;
+  const item = ALL.find(x => x.cat.key === key && x.row.rank === Number(rank));
+  if (!item) { mismatches.push(`화면 index 카드 ${key} ${rank}위: 원본에 없는 순위`); continue; }
+  const id = `화면 index 카드 ${key}/${item.row.name}`;
+  eq(`${id} 이름`, unesc(name), item.row.name);
+  eq(`${id} 판정`, unesc(verdict), item.m.verdict);
+  eq(`${id} 합의도`, consensus, item.m.consensus);
+  eq(`${id} 편향도`, bias, item.m.bias);
+  eq(`${id} 지지`, support, item.m.support);
+  eq(`${id} AI별 언급률(aria)`, unesc(aria),
+    MODELS.map((model, i) => `${model.name} ${pct(item.m.rates[i])}`).join(', '));
+}
+const avgConsensus = Math.round(ALL.reduce((a, x) => a + x.m.consensus, 0) / ALL.length);
+const solo = ALL.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8);
+const consensusList = ALL.filter(x => x.m.consensus >= 80 && x.m.support === N && Math.min(...x.m.rates) >= 0.3);
+const gauges = [...indexHTML.matchAll(/<div class="gauge"><div class="num">([\d.]+)<\/div>/g)].map(g => g[1]);
+eq('화면 index 계기: 전체 평균 합의도', gauges[0], avgConsensus);
+eq('화면 index 계기: 한 AI만 미는 브랜드', gauges[1], solo.length);
+eq('화면 index 계기: 여섯 AI 합의 브랜드', gauges[2], consensusList.length);
+eq('화면 index 계기: 잰 카테고리', gauges[3], DATA.categories.length);
+// 본문 집계 문장 몇 개도 원시값에서 다시 세어 대조한다.
+const rerankTop1Changed = DATA.categories.filter(cat =>
+  ALL.find(x => x.cat.key === cat.key && x.adjRank === 1)?.row.rank !== 1).length;
+const rerankGap5 = ALL.filter(x => Math.abs(x.adjRank - x.row.rank) >= 5).length;
+const tieZ = (a, b) => {
+  const se = Math.sqrt(a.m.pooledRate * (1 - a.m.pooledRate) / a.m.trials
+    + b.m.pooledRate * (1 - b.m.pooledRate) / b.m.trials);
+  return se ? Math.abs(a.m.pooledRate - b.m.pooledRate) / se : 0;
+};
+let tiePairs = 0, tieTied = 0, tie12 = 0;
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+  for (let i = 0; i + 1 < items.length; i++) { tiePairs++; if (tieZ(items[i], items[i + 1]) < 1.96) tieTied++; }
+  if (tieZ(items[0], items[1]) < 1.96) tie12++;
+}
+for (const [label, needle] of [
+  ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
+  ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
+  ['통계적 동률 이웃 쌍', `이웃 순위 ${tiePairs.toLocaleString()}쌍 중 <strong>${tieTied.toLocaleString()}쌍(${Math.round(tieTied / tiePairs * 100)}%)`],
+  ['1·2위 동률 카테고리 수', `카테고리 ${DATA.categories.length}개 중 ${tie12}개(${Math.round(tie12 / DATA.categories.length * 100)}%)가 동률`],
+  ['측정 구간', `측정 구간 ${DATA.window.from_week} ~ ${DATA.window.to_week}`],
+]) {
+  checks++;
+  if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label}: 본문에 "${needle}" 없음 (빌드가 원본과 어긋남)`);
+}
+
+// ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
+const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
+const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];
+const robustSorted = [...ALL].sort((a, b) => a.m.robustScore - b.m.robustScore);
+const medianRobust = robustSorted[Math.floor(robustSorted.length / 2)].m.robustScore;
+const byMedian = [...ALL].filter(x => x.m.totalM >= 8)
+  .sort((a, b) => Math.abs(a.m.robustScore - medianRobust) - Math.abs(b.m.robustScore - medianRobust)
+    || b.m.totalM - a.m.totalM)[0];
+const f4 = x => x.toFixed(4);
+function showWork(title, { cat, row, m }) {
+  console.log(`\n[${title}] ${row.name} — ${cat.rootName} · ${cat.name} (${cat.key}) 공식 ${row.rank}위, 지난주 ${row.prevRank ?? '없음(신규)'}`);
+  console.log('  AI (제공자, 가중치)        mentions/trials = 언급률   언급 비중');
+  MODELS.forEach((model, i) => {
+    const c = row.cells[i];
+    console.log(`  ${model.name.padEnd(24)} (${model.provider}, ${model.weight})  ${String(c.mentions).padStart(3)}/${c.trials} = ${f4(m.rates[i])} (${pct(m.rates[i])})   ${f4(m.shares[i])}`);
+  });
+  console.log(`  합계 mentions=${m.totalM}, trials=${m.trials} (저장된 total ${row.total.mentions}/${row.total.trials}와 대조 완료)`);
+  console.log(`  합의도 = round(100×(1−(최고 ${f4(m.max)}−최저 ${f4(m.min)})÷(최고+최저 ${f4(m.max + m.min)}))) = ${m.consensus}`);
+  console.log(`  허핀달 HHI = Σ(언급 비중²) = ${f4(m.hhi)} → 편향도 = round(100×(HHI−1/6)÷(1−1/6)) = ${m.bias}, 실효 AI 수 = 1/HHI = ${m.effectiveAIs.toFixed(2)}곳`);
+  console.log(`  지지 AI = 언급률 10% 이상인 AI 수 = ${m.support}/6, 가장 많이 민 AI = ${MODELS[m.topIdx].name} (비중 ${pct(m.topShare)})`);
+  console.log(`  평균 언급률 = ${f4(m.mean)} (${pct(m.mean)}), 패널 가중 언급률 = Σ(언급률×가중치) = ${f4(m.weightedMean)} (${pct(m.weightedMean)})`);
+  console.log(`  무너짐 지수 = round(100×(평균 ${f4(m.mean)}−${MODELS[m.topIdx].name} 제외 평균 ${f4(m.restMean)})÷평균) = ${m.fragility} (제외 후 지지 ${m.restSupport}/5, 합의도 ${m.restConsensus})`);
+  console.log(`  버팀 점수 = round(0.4×합의도 ${m.consensus} + 0.3×(지지 ${m.support}/${N}×100) + 0.2×(100−편향도 ${m.bias}) + 0.1×(100−무너짐 ${m.fragility})) = ${m.robustScore}`);
+  console.log(`  가족 언급률 = ${m.familyNames.map((f, i) => `${f} ${f4(m.familyRates[i])}`).join(' · ')} → 가족 합의도 ${m.familyConsensus}, 가족 지지 ${m.familySupport}/4`);
+  console.log(`  통합 언급률 = ${m.totalM}/${m.trials} = ${f4(m.pooledRate)} (${pct(m.pooledRate)}), Wilson 95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)}`);
+  console.log(`  합의 보정 점수 = 평균 언급률×버팀/100 = ${f4(m.adjScore)} → 카테고리 내 보정 순위 ${ALL.find(x => x.cat.key === cat.key && x.row.name === row.name && x.row.rank === row.rank).adjRank}위 (공식 ${row.rank}위)`);
+  console.log(`  판정 = ${m.verdict}`);
+}
+console.log(`재현성 검증: 카테고리 ${DATA.categories.length}개 · 브랜드 ${ALL.length}개 · 측정 ${DATA.window.from_week}~${DATA.window.to_week} · 수집 ${DATA.collectedAt}`);
+console.log('원시값(data/data.json cells의 mentions/trials)만으로 지표를 독립 재계산해 저장값·화면값과 대조합니다.');
+showWork('대표 1 · 여섯 AI 합의 (평균 언급률 최고)', byMean);
+showWork('대표 2 · 한 AI만 미는 브랜드 (최다 AI 비중 최고)', bySolo);
+showWork('대표 3 · 중간값 브랜드 (버팀 점수 중앙값에 가장 가까움)', byMedian);
+
+console.log(`\n대조 결과: 총 ${checks.toLocaleString()}건 검사 ` +
+  `(저장 합계·순서·범위 + 카테고리 화면 표 ${catPageRows}행 + 루트 카드 ${cards}개 + 머리말·본문 집계), 불일치 ${mismatches.length}건`);
+if (mismatches.length) {
+  for (const s of mismatches.slice(0, 50)) console.log('  ✗ ' + s);
+  if (mismatches.length > 50) console.log(`  … 외 ${mismatches.length - 50}건`);
+  console.log('실패: 화면/저장값이 원본 재계산과 어긋납니다. npm run build 후 다시 실행해 보세요.');
+  process.exit(1);
+}
+console.log('통과: 모든 지표가 원본 mentions/trials에서 그대로 재현됩니다 (불일치 0건).');

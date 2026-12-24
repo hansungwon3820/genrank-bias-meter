@@ -1,17 +1,23 @@
-# 시연 영상 생성: data/data.json 실데이터로 1280x720 슬라이드 8장을 그려
-# ffmpeg로 60초 mp4(demo.mp4)를 만든다. 자막은 슬라이드 하단 바에 넣는다.
-# 실행: python3 scripts/make-demo.py
-import json, os, subprocess, textwrap
+# 시연 영상 생성 v2: data/data.json 실데이터로 1920x1080 슬라이드를 그려
+# ffmpeg(xfade 전환 + 느린 줌인 + 막대 성장 애니메이션)로 약 58초 mp4(demo.mp4)를 만든다.
+# 첫 장면 4초 훅, 마지막 장면 배포 URL CTA, 자막은 하단 바에 굽고 demo.srt도 함께 쓴다.
+# 실행: python3 scripts/make-demo.py   (업로드는 하지 않는다)
+import json, os, subprocess, shutil
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 DATA = json.load(open(os.path.join(ROOT, 'data/data.json')))
 MODELS = DATA['models']
-FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
-PAPER, INK, MUTED, RED, GREEN, AMBER, PANEL = '#f7f3ea', '#1c1a15', '#6b6455', '#b3372a', '#2e7d4f', '#c47b12', '#fffdf6'
-W, H = 1280, 720
+REG = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
+BOLD = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
+PAPER, INK, MUTED, RED, GREEN, AMBER, PANEL = '#f7f3ea', '#1c1a15', '#6b6455', '#b3372a', '#2e7d4f', '#8a5608', '#fffdf6'
+SOFT, TRACK, BODY = '#f1ead9', '#eee5d2', '#3d382d'
+W, H, FPS, XFADE = 1920, 1080, 30, 0.5
+URL = 'hansungwon3820.github.io/genrank-bias-meter'
 
-def font(size): return ImageFont.truetype(FONT, size)
+def font(size, bold=False):
+    return ImageFont.truetype(BOLD if bold else REG, size, index=1)  # KR face
+
 def metrics(row):
     rates = [c['mentions']/c['trials'] if c['trials'] else 0 for c in row['cells']]
     men = [c['mentions'] for c in row['cells']]; t = sum(men)
@@ -20,15 +26,16 @@ def metrics(row):
     shares = [m/t if t else 0 for m in men]
     hhi = sum(p*p for p in shares)
     bias = round(100*max(0, (hhi-1/6)/(5/6)))
-    sup=sum(1 for r in rates if r >= .1); mean=sum(rates)/6
-    topIdx=shares.index(max(shares)); rest=[r for i,r in enumerate(rates) if i!=topIdx]
-    frag=round(100*max(0,(mean-sum(rest)/5)/mean)) if mean else 0
-    robust=round(.4*cons+.3*(sup/6*100)+.2*(100-bias)+.1*(100-frag))
+    sup = sum(1 for r in rates if r >= .1); mean = sum(rates)/6
+    topIdx = shares.index(max(shares)); rest = [r for i, r in enumerate(rates) if i != topIdx]
+    frag = round(100*max(0, (mean-sum(rest)/5)/mean)) if mean else 0
+    robust = round(.4*cons+.3*(sup/6*100)+.2*(100-bias)+.1*(100-frag))
     return dict(rates=rates, cons=cons, bias=bias, sup=sup,
                 top=max(shares), topIdx=topIdx, totalM=t, adj=mean*robust/100)
+
 ALL = [(cat, row, metrics(row)) for cat in DATA['categories'] for row in cat['rows']]
-solo = sorted([x for x in ALL if x[2]['top'] >= .5 and x[2]['sup'] <= 2 and x[2]['totalM'] >= 8], key=lambda x: -x[2]['top'])
-cons_list = [x for x in ALL if x[2]['cons'] >= 80 and x[2]['sup'] == 6]
+solo = sorted([x for x in ALL if x[2]['top'] >= .5 and x[2]['sup'] <= 2 and x[2]['totalM'] >= 8],
+              key=lambda x: -x[2]['top'])
 avg_cons = round(sum(x[2]['cons'] for x in ALL)/len(ALL))
 with_prev = [(c, r, m, r['prevRank']-r['rank']) for c, r, m in ALL if r.get('prevRank') is not None]
 solo_prev = [x for x in with_prev if x[2]['top'] >= .5 and x[2]['sup'] <= 2 and x[2]['totalM'] >= 8]
@@ -41,8 +48,10 @@ for cat in DATA['categories']:
     for d in (cat.get('citations') or {}).get('domains', []):
         cur = domains.setdefault(d['domain'], [0, 0]); cur[0] += d['responses']; cur[1] += 1
 top_domains = sorted(domains.items(), key=lambda kv: -kv[1][0])[:4]
-example = solo[0]
-# 합의 보정 재순위 실측 (build.mjs와 동일 정의)
+# 예시는 언급량이 많고 실제로 순위가 흔들린 solo 브랜드 (없으면 최상위 solo)
+_moved=[x for x in solo if x[1].get('prevRank') is not None
+        and abs(x[1]['prevRank']-x[1]['rank'])>=2 and max(x[2]['rates'])>=.2]
+example = max(_moved, key=lambda x: x[2]['top']) if _moved else solo[0]
 adj_rank = {}
 for cat in DATA['categories']:
     items = sorted([x for x in ALL if x[0] is cat], key=lambda x: -x[2]['adj'])
@@ -50,87 +59,215 @@ for cat in DATA['categories']:
 top1_changed = sum(1 for cat in DATA['categories']
                    if min((x for x in ALL if x[0] is cat), key=lambda x: adj_rank[id(x[1])])[1]['rank'] != 1)
 gap5 = sum(1 for c, r, m in ALL if abs(adj_rank[id(r)] - r['rank']) >= 5)
+NCAT, NBRAND = len(DATA['categories']), len(ALL)
 
-def slide(title, lines, caption, accent=INK):
-    img = Image.new('RGB', (W, H), PAPER); d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, W, 10], fill=accent)
-    d.text((70, 55), 'AI 추천 편향 계기판 · 출처: GenRank.com', font=font(24), fill=MUTED)
-    y = 115
-    for part in textwrap.wrap(title, width=26):
-        d.text((70, y), part, font=font(54), fill=INK); y += 68
-    y += 18
-    for line in lines:
-        for part in textwrap.wrap(line, width=52):
-            d.text((70, y), part, font=font(31), fill='#3d382d'); y += 44
-        y += 8
-    d.rectangle([0, H-92, W, H], fill=INK)
-    d.text((70, H-68), caption, font=font(30), fill=PAPER)
+# ---------- 그리기 공통 ----------
+def base(idx, total, accent, caption, dark=False):
+    img = Image.new('RGB', (W, H), INK if dark else PAPER)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W, 14], fill=accent)
+    # 상단 진행 바 (장면 위치)
+    d.rectangle([0, 14, W*(idx+1)/total, 22], fill=accent)
+    if not dark:
+        d.text((110, 64), 'AI 추천 편향 계기판 · 출처: GenRank.com', font=font(34), fill=MUTED)
+        d.text((W-110, 64), f'{idx+1} / {total}', font=font(34), fill=MUTED, anchor='ra')
+    # 자막 바
+    d.rectangle([0, H-128, W, H], fill=INK if not dark else '#000000')
+    d.rectangle([0, H-128, 14, H], fill=accent)
+    d.text((110, H-64), caption, font=font(42, True), fill=PAPER, anchor='lm')
+    return img, d
+
+def check(d, text, f, x=110):
+    w = d.textlength(text, font=f)
+    if x + w > W - 60:
+        print(f'  ! 가로 넘침 가능: {text!r} {int(x+w)}px')
+
+def slide(idx, total, title_lines, body, caption, accent=INK, stat=None):
+    """title_lines: [(text, color)], body: [str], stat: (big, label, color) 오른쪽 큰 숫자"""
+    img, d = base(idx, total, accent, caption)
+    y = 170
+    for text, color in title_lines:
+        f = font(76, True); check(d, text, f)
+        d.text((110, y), text, font=f, fill=color); y += 100
+    y += 34
+    for line in body:
+        if not line:
+            y += 26; continue
+        f = font(44); check(d, line, f)
+        d.text((110, y), line, font=f, fill=BODY); y += 66
+    if stat:
+        big, label, color = stat
+        d.rounded_rectangle([W-620, 300, W-110, 640], radius=24, fill=PANEL, outline='#ddd3bd', width=3)
+        d.rectangle([W-620, 300, W-110, 316], fill=color)
+        d.text(((W-620+W-110)/2, 470), big, font=font(150, True), fill=color, anchor='mm')
+        d.text(((W-620+W-110)/2, 585), label, font=font(38), fill=MUTED, anchor='mm')
     return img
 
-def bars_slide(cat, row, m, caption):
-    img = Image.new('RGB', (W, H), PAPER); d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, W, 10], fill=RED)
-    d.text((70, 50), '구매 전 검증 영수증', font=font(26), fill=MUTED)
-    d.text((70, 92), row['name'], font=font(58), fill=INK)
-    d.text((70, 168), f"{cat['name']} {row['rank']}위 · 합의도 {m['cons']} · 편향도 {m['bias']} · 지지 {m['sup']}/6", font=font(30), fill=MUTED)
-    y = 240
+def hook(idx, total):
+    img, d = base(idx, total, RED, 'AI 추천 편향 계기판 — 구매 전 검증 영수증', dark=True)
+    d.text((110, 150), '사기 전에 10초 검사', font=font(40, True), fill='#e8c87a')
+    d.text((110, 250), 'AI가 1위로 추천한 브랜드,', font=font(96, True), fill=PAPER)
+    d.text((110, 380), '진짜 1위일까요?', font=font(120, True), fill='#e07a6b')
+    d.text((110, 580), f'여섯 AI가 같은 브랜드를 미는지, 한 AI만 미는지를 잽니다.',
+           font=font(46), fill='#d8d0bc')
+    chips = [f'카테고리 {NCAT}개', f'브랜드 {NBRAND:,}개', f'전체 평균 합의도 {avg_cons}']
+    x = 110
+    for c in chips:
+        f = font(40, True); w = d.textlength(c, font=f) + 56
+        d.rounded_rectangle([x, 680, x+w, 764], radius=42, outline='#e8c87a', width=3)
+        d.text((x+w/2, 722), c, font=f, fill=PAPER, anchor='mm'); x += w + 28
+    return img
+
+def bars_frame(idx, total, t):
+    """t: 0..1 막대 성장 진행도 (ease-out)"""
+    cat, row, m = example
+    caption = f"한 AI만 밉니다 — 언급의 {round(m['top']*100)}%가 {MODELS[m['topIdx']]['name']}에서"
+    img, d = base(idx, total, RED, caption)
+    d.text((110, 150), row['name'], font=font(84, True), fill=INK)
+    d.text((110, 262), f"{cat['name']} {row['rank']}위 · 합의도 {m['cons']} · 편향도 {m['bias']} · 지지 {m['sup']}/6",
+           font=font(42), fill=MUTED)
+    ease = 1 - (1-t)**3
+    y = 380
     for i, model in enumerate(MODELS):
-        d.text((70, y), model['name'], font=font(27), fill=INK)
-        d.rectangle([430, y+4, 1030, y+30], fill='#eee5d2')
-        d.rectangle([430, y+4, 430+600*m['rates'][i], y+30], fill=RED if i == m['topIdx'] else INK)
-        d.text((1050, y), f"{round(m['rates'][i]*100)}%", font=font(27), fill=INK)
-        y += 52
-    if row.get('prevRank') is not None:
-        d.text((70, y+8), f"순위 변동: 지난주 {row['prevRank']}위 → 이번 주 {row['rank']}위", font=font(29), fill=RED)
-    d.rectangle([0, H-92, W, H], fill=INK)
-    d.text((70, H-68), caption, font=font(30), fill=PAPER)
+        hot = i == m['topIdx']
+        d.text((110, y), model['name'], font=font(40, hot), fill=RED if hot else INK)
+        d.rounded_rectangle([640, y+6, 1560, y+46], radius=20, fill=TRACK)
+        bw = 920 * m['rates'][i] * ease
+        if bw > 44:
+            d.rounded_rectangle([640, y+6, 640+bw, y+46], radius=min(20, bw/2), fill=RED if hot else INK)
+        d.text((1600, y), f"{round(m['rates'][i]*100*ease)}%", font=font(40, hot),
+               fill=RED if hot else INK)
+        y += 78
+    if row.get('prevRank') is not None and t >= 1:
+        d.rounded_rectangle([110, y+6, 1100, y+84], radius=16, fill='#f6e3df')
+        d.text((140, y+45), f"순위 변동: 지난주 {row['prevRank']}위 → 이번 주 {row['rank']}위",
+               font=font(40, True), fill=RED, anchor='lm')
     return img
 
-scenes = [
-    slide('AI가 추천한 브랜드, 사기 전에 10초 검사',
-          [f"여섯 AI가 같은 브랜드를 미는지, 한 AI만 미는지를 GenRank.com API 데이터로 잽니다.",
-           f"카테고리 {len(DATA['categories'])}개 · 브랜드 {len(ALL):,}개 · 전체 평균 합의도 {avg_cons}"],
-          'AI 추천 편향 계기판 — 구매 전 검증 영수증'),
-    bars_slide(example[0], example[1], example[2],
-               f"한 AI만 밉니다 — 언급의 {round(example[2]['top']*100)}%가 {MODELS[example[2]['topIdx']]['name']}에서"),
-    slide('한 AI만 미는 브랜드는 다음 주에 흔들립니다',
-          [f"순위 API 지난주 순위와 결합한 실측: 한 AI만 미는 브랜드 평균 {solo_abs:.1f}계단 변동,",
-           f"여섯 AI 합의 브랜드 평균 {cons_abs:.2f}계단 변동. 약 {round(solo_abs/max(cons_abs,.01))}배 차이입니다."],
-          'matrix API × rankings API 결합 분석', RED),
-    slide('이번 주 가장 흔들린 브랜드',
-          [f"{r['name']} ({c['name']}) {r['prevRank']}위 → {r['rank']}위" for c, r, m, mv in movers],
-          '급등·급락을 매주 표시합니다', AMBER),
-    slide('여섯 AI 합의, 사실은 네 가족일 수 있습니다',
-          ['Google과 Naver가 각각 두 화면을 차지해, 같은 가족을 접은 가족 지지와',
-           '실효 AI 수(실제로 몇 곳만큼의 목소리인가)를 영수증에 따로 찍습니다.',
-           '믿지 않는 AI를 끄는 제외 시뮬레이터로 판정이 버티는지도 봅니다.'],
-          '독립 목소리 검사 · AI 제외 시뮬레이터', GREEN),
-    slide('합의로 다시 줄 세우면 1위가 바뀝니다',
-          [f"평균 언급률에 버팀 점수를 곱한 합의 보정 순위로 다시 세우면",
-           f"카테고리 72개 중 {top1_changed}개(25%)에서 1위가 바뀌고,",
-           f"브랜드 {gap5}개는 공식 순위와 5계단 이상 벌어집니다."],
-          '순위표 맨 위가 가장 고르게 미는 이름은 아닙니다', RED),
-    slide('AI 답변의 근거는 어디서 오나',
-          [f"{dom} — 인용 {v[0]:,}회 · {v[1]}개 카테고리" for dom, v in top_domains],
-          '인용 출처까지 확인하는 영수증', AMBER),
-    slide('1위와 2위, 대부분은 통계적 동률',
-          ['이웃 순위 1,368쌍 중 93%는 언급률 차이가 측정 오차 안이라',
-           '구분되지 않습니다. 영수증에 동률 그룹을 함께 찍어',
-           '순위 한 칸 차이를 실력 차이로 읽지 않게 합니다.'],
-          '두 브랜드 비교 · 검사 보관함도 함께', GREEN),
-    slide('지금 검사해 보세요',
-          ['hansungwon3820.github.io/genrank-bias-meter',
-           '카테고리 72개 개별 페이지 · 매주 갱신 · 출처: GenRank.com'],
-          'AI 추천 편향 계기판'),
+def cta(idx, total):
+    img, d = base(idx, total, GREEN, 'AI 추천 편향 계기판 — 지금 검사해 보세요', dark=True)
+    d.text((W/2, 240), '지금 검사해 보세요', font=font(104, True), fill=PAPER, anchor='mm')
+    d.text((W/2, 380), '브랜드 이름만 넣으면 구매 전 검증 영수증이 나옵니다',
+           font=font(46), fill='#d8d0bc', anchor='mm')
+    f = font(58, True); w = d.textlength(URL, font=f) + 110
+    d.rounded_rectangle([(W-w)/2, 500, (W+w)/2, 640], radius=70, fill='#e8c87a')
+    d.text((W/2, 572), URL, font=f, fill=INK, anchor='mm')
+    d.text((W/2, 740), f'카테고리 {NCAT}개 개별 페이지 · 매주 갱신 · 출처: GenRank.com',
+           font=font(42), fill='#d8d0bc', anchor='mm')
+    return img
+
+# ---------- 장면 구성 (길이 초) ----------
+ratio = round(solo_abs/max(cons_abs, .01))
+SCENES = [
+    ('hook', 4.0, 'AI 추천 편향 계기판 — 구매 전 검증 영수증'),
+    ('bars', 8.5, f"한 AI만 밉니다 — 언급의 {round(example[2]['top']*100)}%가 {MODELS[example[2]['topIdx']]['name']}에서"),
+    ('slide', 7.5, 'matrix API × rankings API 결합 분석'),
+    ('slide', 7.0, '급등·급락을 매주 표시합니다'),
+    ('slide', 7.5, '독립 목소리 검사 · AI 제외 시뮬레이터'),
+    ('slide', 7.5, '순위표 맨 위가 가장 고르게 미는 이름은 아닙니다'),
+    ('slide', 6.5, '인용 출처까지 확인하는 영수증'),
+    ('slide', 7.5, '두 브랜드 비교 · 검사 보관함도 함께'),
+    ('cta', 6.5, 'AI 추천 편향 계기판 — 지금 검사해 보세요'),
 ]
-os.makedirs('/tmp/demo-scenes', exist_ok=True)
-for i, img in enumerate(scenes):
-    img.save(f'/tmp/demo-scenes/{i}.png')
-with open('/tmp/demo-scenes/list.txt', 'w') as f:
-    for i in range(len(scenes)):
-        f.write(f"file '/tmp/demo-scenes/{i}.png'\nduration 6.67\n")
-    f.write(f"file '/tmp/demo-scenes/{len(scenes)-1}.png'\n")
-subprocess.run(['ffmpeg', '-y', '-f', 'concat', '-safe', '0', '-i', '/tmp/demo-scenes/list.txt',
-                '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-t', '60',
-                os.path.join(ROOT, 'demo.mp4')], check=True, capture_output=True)
-print('demo.mp4 done', os.path.getsize(os.path.join(ROOT, 'demo.mp4')))
+TOTAL = len(SCENES)
+
+def render(i):
+    kind = SCENES[i][0]
+    if kind == 'hook': return hook(i, TOTAL)
+    if kind == 'cta': return cta(i, TOTAL)
+    if i == 2:
+        return slide(i, TOTAL,
+                     [('한 AI만 미는 브랜드는', INK), ('다음 주에 흔들립니다', RED)],
+                     [f'순위 API 지난주 순위와 결합한 실측입니다.', '',
+                      f'한 AI만 미는 브랜드: 평균 {solo_abs:.1f}계단 변동',
+                      f'여섯 AI 합의 브랜드: 평균 {cons_abs:.2f}계단 변동'],
+                     SCENES[i][2], RED, stat=(f'약 {ratio}배', '순위 흔들림 차이', RED))
+    if i == 3:
+        return slide(i, TOTAL, [('이번 주 가장 흔들린 브랜드', INK)],
+                     [f"{r['name']} ({c['name']})  {r['prevRank']}위 → {r['rank']}위"
+                      for c, r, m, mv in movers] + ['', '한 주 만에 순위가 크게 움직인 이름들입니다.'],
+                     SCENES[i][2], AMBER)
+    if i == 4:
+        return slide(i, TOTAL,
+                     [('여섯 AI 합의, 사실은', INK), ('네 가족일 수 있습니다', GREEN)],
+                     ['Google과 Naver가 각각 두 화면을 차지합니다.',
+                      '같은 가족을 접은 가족 지지와 실효 AI 수를',
+                      '영수증에 따로 찍고, 믿지 않는 AI를 끄는',
+                      '제외 시뮬레이터로 판정이 버티는지도 봅니다.'],
+                     SCENES[i][2], GREEN, stat=('6 → 4', 'AI 화면 → 가족 수', GREEN))
+    if i == 5:
+        return slide(i, TOTAL,
+                     [('합의로 다시 줄 세우면', INK), ('1위가 바뀝니다', RED)],
+                     ['평균 언급률에 버팀 점수를 곱한 합의 보정 순위로',
+                      '다시 세우면, 공식 1위가 밀려나는 카테고리가',
+                      f'{top1_changed}곳입니다. 브랜드 {gap5}개는 공식 순위와',
+                      '5계단 이상 벌어집니다.'],
+                     SCENES[i][2], RED,
+                     stat=(f'{top1_changed}/{NCAT}', f'1위 교체 ({round(top1_changed/NCAT*100)}%)', RED))
+    if i == 6:
+        return slide(i, TOTAL, [('AI 답변의 근거는 어디서 오나', INK)],
+                     [f'{dom} — 인용 {v[0]:,}회 · {v[1]}개 카테고리' for dom, v in top_domains]
+                     + ['', '출처가 한곳에 몰린 브랜드도 표시합니다.'],
+                     SCENES[i][2], AMBER)
+    if i == 7:
+        return slide(i, TOTAL,
+                     [('1위와 2위, 대부분은', INK), ('통계적 동률', GREEN)],
+                     ['이웃 순위 1,368쌍 중 1,272쌍은 언급률 차이가',
+                      '측정 오차 안이라 구분되지 않습니다.',
+                      '영수증에 동률 그룹을 함께 찍어 순위 한 칸을',
+                      '실력 차이로 읽지 않게 합니다.'],
+                     SCENES[i][2], GREEN, stat=('93%', '이웃 순위 동률 비율', GREEN))
+    raise ValueError(i)
+
+# ---------- 렌더 + ffmpeg ----------
+TMP = '/tmp/demo-scenes-v2'
+shutil.rmtree(TMP, ignore_errors=True); os.makedirs(TMP)
+inputs, filters = [], []
+for i, (kind, dur, _cap) in enumerate(SCENES):
+    if kind == 'bars':
+        n = 45  # 1.5초 성장 후 정지 프레임 유지
+        for k in range(n):
+            bars_frame(i, TOTAL, k/(n-1)).save(f'{TMP}/bars-{k:03d}.png')
+        inputs += ['-framerate', str(FPS), '-i', f'{TMP}/bars-%03d.png']
+        filters.append(f'[{i}:v]tpad=stop_mode=clone:stop_duration={dur},trim=duration={dur},'
+                       f'setpts=PTS-STARTPTS,fps={FPS},format=yuv420p[v{i}]')
+    else:
+        render(i).save(f'{TMP}/scene-{i}.png')
+        inputs += ['-loop', '1', '-t', str(dur), '-i', f'{TMP}/scene-{i}.png']
+        frames = int(dur*FPS)
+        # 살짝 확대해 둔 뒤 느린 줌인 (정지 슬라이드 느낌 제거)
+        filters.append(f'[{i}:v]scale=2112:1188,zoompan=z=\'min(1+0.0006*on,1.06)\':'
+                       f'x=\'iw/2-(iw/zoom/2)\':y=\'ih/2-(ih/zoom/2)\':d={frames}:s={W}x{H}:fps={FPS},'
+                       f'trim=duration={dur},setpts=PTS-STARTPTS,format=yuv420p[v{i}]')
+
+# xfade 체인
+offset, prev = 0.0, 'v0'
+starts = [0.0]
+for i in range(1, TOTAL):
+    offset += SCENES[i-1][1] - XFADE
+    starts.append(offset)
+    out = 'vout' if i == TOTAL-1 else f'x{i}'
+    filters.append(f'[{prev}][v{i}]xfade=transition=fade:duration={XFADE}:offset={offset:.2f}[{out}]')
+    prev = out
+total_dur = starts[-1] + SCENES[-1][1]
+
+out_mp4 = os.path.join(ROOT, 'demo.mp4')
+cmd = (['ffmpeg', '-y'] + inputs +
+       ['-f', 'lavfi', '-t', f'{total_dur:.2f}', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+        '-filter_complex', ';'.join(filters),
+        '-map', '[vout]', '-map', f'{TOTAL}:a',
+        '-c:v', 'libx264', '-preset', 'superfast', '-crf', '23', '-r', str(FPS),
+        '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', '-t', f'{total_dur:.2f}', out_mp4])
+print('ffmpeg 실행 중… 목표 길이', round(total_dur, 1), '초')
+r = subprocess.run(cmd, capture_output=True, text=True)
+if r.returncode:
+    print(r.stderr[-3000:]); raise SystemExit('ffmpeg 실패')
+
+def srt_time(s):
+    ms = int(round(s*1000)); h, ms = divmod(ms, 3600000); m, ms = divmod(ms, 60000); sec, ms = divmod(ms, 1000)
+    return f'{h:02d}:{m:02d}:{sec:02d},{ms:03d}'
+
+with open(os.path.join(ROOT, 'demo.srt'), 'w', encoding='utf-8') as f:
+    for i, (_k, dur, cap) in enumerate(SCENES):
+        f.write(f'{i+1}\n{srt_time(starts[i])} --> {srt_time(starts[i]+dur-XFADE)}\n{cap}\n\n')
+print('demo.mp4 done', os.path.getsize(out_mp4), 'bytes · demo.srt 함께 생성')

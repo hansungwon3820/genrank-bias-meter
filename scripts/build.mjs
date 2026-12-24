@@ -56,7 +56,7 @@ function metrics(row) {
   // 합의 보정 점수: 평균 언급률에 버팀 점수를 곱한다. 많이 언급돼도 한 AI 독주면 깎이고,
   // 고르게 언급될수록 공식 순위와 가까워진다. 카테고리 안에서 다시 줄 세우는 데 쓴다.
   const adjScore = mean * robustScore / 100;
-  return { rates, mentions, totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
+  return { rates, mentions, cellTrials: row.cells.map(c=>c.trials), totalM, trials, pooledRate, ciLow: Math.max(0, centre - half), ciHigh: Math.min(1, centre + half),
     consensus, bias, support, topIdx, topShare: shares[topIdx], mean, restMean, restSupport, restConsensus, fragility, robustScore,
     familyNames, familyRates, familyConsensus, familySupport, effectiveAIs, weightedMean, adjScore };
 }
@@ -253,7 +253,7 @@ function barsHTML(m, mode) {
   return `<div class="bars" role="img" aria-label="${esc(summary)}">` + MODELS.map((model, i) => {
     const r = m.rates[i];
     const cls = mode === 'solo' && i === m.topIdx ? 'hot' : (mode === 'consensus' ? 'calm' : '');
-    return `<div class="bar-row"><span class="m">${esc(model.name)}</span><span class="bar-track"><span class="bar-fill ${cls}" style="width:${Math.min(100, r * 100)}%"></span></span><span class="v">${pct(r)}</span></div>`;
+    return `<div class="bar-row"><span class="m">${esc(model.name)}</span><span class="bar-track"><span class="bar-fill ${cls}" style="width:${Math.min(100, r * 100)}%"></span></span><span class="v">${m.mentions[i]}/${m.cellTrials[i]} · ${pct(r)}</span></div>`;
   }).join('') + '</div>';
 }
 function cardHTML(item, mode, prefix = '') {
@@ -287,6 +287,24 @@ const modelCards = MODELS.map((model, i) => {
   return `<article class="solo"><div class="name">${esc(model.name)}</div><div class="cat">${esc(model.provider)} · 패널 가중치 ${model.weight}</div>
 <div class="verdict">평균 언급률 <strong>${pct(avgRate)}</strong> · 혼자 미는 브랜드 <strong>${soloPush}개</strong><br>가장 닮은 AI: <strong>${esc(MODELS[closest].name)}</strong> (상관 ${corr(series[i], series[closest]).toFixed(2)})</div></article>`;
 }).join('\n');
+
+
+// 전체 조망: 카테고리별로 흩어진 1,440개를 한 화면에서 본다. 판정 분포,
+// 합의도 구간 분포, 72×20 합의도 히트맵(행=카테고리, 열=공식 순위).
+const verdictCounts = {};
+for (const x of ALL) { const [v] = verdict(x.m); verdictCounts[v] = (verdictCounts[v] || 0) + 1; }
+const consensusBands = Array.from({length:10},(_,i)=>({lo:i*10,hi:i*10+9,n:ALL.filter(x=>x.m.consensus>=i*10&&x.m.consensus<=(i===9?100:i*10+9)).length}));
+const bandMax = Math.max(...consensusBands.map(b=>b.n));
+const heatCats = DATA.categories.map(cat=>{
+  const items = ALL.filter(x=>x.cat.key===cat.key).sort((a,b)=>a.row.rank-b.row.rank);
+  return {cat, items, avgC: Math.round(avg(items.map(x=>x.m.consensus)))};
+}).sort((a,b)=>b.avgC-a.avgC);
+const heatColor = c => c>=80?'#2e7d4f':c>=60?'#7fb069':c>=40?'#e0b34c':c>=20?'#d97b4f':'#b3372a';
+const heatRows = heatCats.map(({cat,items,avgC})=>`<tr><th scope="row"><a href="c/${esc(cat.key)}/">${esc(cat.name)}</a> <span class="cat-avg">${avgC}</span></th>${items.map(x=>`<td style="background:${heatColor(x.m.consensus)}"><a href="?brand=${encodeURIComponent(x.row.name)}#checker" title="${esc(x.row.name)} (${esc(cat.name)} ${x.row.rank}위) 합의도 ${x.m.consensus} · 지지 ${x.m.support}/6 · 원본 ${x.m.totalM}/${x.m.trials}" aria-label="${esc(x.row.name)} 합의도 ${x.m.consensus} 검사하기">${x.m.consensus}</a></td>`).join('')}</tr>`).join('\n');
+const overviewHTML = `<p>판정 분포: ${Object.entries(verdictCounts).sort((a,b)=>b[1]-a[1]).map(([v,n])=>`<strong>${esc(v)} ${n}개</strong> (${Math.round(n/ALL.length*100)}%)`).join(' · ')}. 합의도 중앙값은 ${[...ALL].sort((a,b)=>a.m.consensus-b.m.consensus)[Math.floor(ALL.length/2)].m.consensus}, 합의도 80 이상은 ${ALL.filter(x=>x.m.consensus>=80).length}개, 20 미만은 ${ALL.filter(x=>x.m.consensus<20).length}개입니다.</p>
+<div class="bars" role="img" aria-label="합의도 구간별 브랜드 수: ${consensusBands.map(b=>`${b.lo}~${b.hi} ${b.n}개`).join(', ')}">${consensusBands.map(b=>`<div class="bar-row"><span class="m">합의도 ${b.lo}~${b.hi}</span><span class="bar-track"><span class="bar-fill calm" style="width:${Math.round(b.n/bandMax*100)}%"></span></span><span class="v">${b.n}개</span></div>`).join('')}</div>
+<p class="hint">아래 히트맵은 72개 카테고리(행, 평균 합의도 높은 순) × 공식 순위 1~20위(열) 전체 ${ALL.length}개 브랜드입니다. 칸 숫자는 합의도, 색이 초록일수록 여섯 AI가 고르게, 빨갈수록 갈립니다. 칸을 누르면 그 브랜드 영수증으로 갑니다.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="전체 브랜드 합의도 히트맵 (좌우 스크롤 가능)"><table class="corr heatmap"><tr><th>카테고리 (평균)</th>${Array.from({length:20},(_,i)=>`<th>${i+1}위</th>`).join('')}</tr>${heatRows}</table></div>`;
 
 const gauges = [
   [avgConsensus, '전체 평균 합의도', '#c47b12'],
@@ -334,7 +352,7 @@ const indexHTML = `<!doctype html>
   name: 'AI 추천 편향 계기판', url: BASE, applicationCategory: 'UtilitiesApplication',
   description: desc, inLanguage: 'ko',
   creator: { '@type': 'Person', name: '한승원' },
-  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹'],
+  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -361,7 +379,7 @@ const indexHTML = `<!doctype html>
 </header>
 
 <nav class="wrap quicknav" aria-label="바로가기">
-  <a href="#checker">브랜드 검사</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#families">독립 목소리</a><a href="#rank-illusion">1위 착시</a><a href="#context">맥락 의존성</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
+  <a href="#checker">브랜드 검사</a><a href="#overview">전체 조망</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#families">독립 목소리</a><a href="#rank-illusion">1위 착시</a><a href="#context">맥락 의존성</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a>
 </nav>
 <main class="wrap">
   <section class="checker" id="checker" aria-label="브랜드 검사">
@@ -394,6 +412,15 @@ const indexHTML = `<!doctype html>
 ${gauges}
     </div>
     <p class="hint" style="margin-top:14px">여섯 AI의 전체 평균 합의도는 <strong>${avgConsensus}</strong>입니다. 생각보다 자주 갈립니다. 한 AI만 미는 브랜드는 ${solo.length}개(예: ${esc(topSoloNames)}), 여섯 AI가 합의한 브랜드는 ${consensusList.length}개(예: ${esc(topConsNames)})입니다.</p>
+  </section>
+
+
+  <section id="overview" aria-label="전체 브랜드 조망">
+    <div class="sec-head">
+      <h2>전체 ${ALL.length}개 브랜드, 한눈에</h2>
+      <p>카테고리마다 따로 보지 않아도 됩니다. 판정 분포부터 72×20 히트맵까지, 수집한 전부를 한 화면에 폈습니다.</p>
+    </div>
+${overviewHTML}
   </section>
 
   <section aria-label="한 AI만 미는 브랜드">
@@ -637,7 +664,7 @@ ${fieldConsensus.map(f=>`<div class="bar-row field-row"><span class="m">${esc(f.
     <div class="sec-head">
       <h2>한계와 재현 방법</h2>
       <p>이 계기판은 카테고리별 상위 ${ALL.length / DATA.categories.length}개 브랜드만 검사합니다. 순위권 밖 브랜드는 없다고 단정하지 않고 "못 찾음"으로 표시합니다. 언급률은 추천의 품질이나 구매 만족도가 아니며, 합의가 높아도 같은 출처를 본 결과일 수 있어 한 우물 지수를 함께 표시합니다. 흔들림 검증은 한 주 구간(${prevWeek} → ${weekStart})의 관찰이라 인과를 증명하지 않습니다.</p>
-      <p>재현 명령은 <code>node scripts/collect.mjs</code>, <code>node scripts/collect-rankings.mjs</code>, <code>node scripts/collect-graph.mjs</code>, <code>node scripts/collect-questions.mjs</code>, <code>node scripts/build.mjs</code>, <code>node scripts/test.mjs</code>입니다. API 키는 <code>.env</code>에서만 읽고 브라우저와 저장소에 넣지 않습니다. 수집 시각은 ${esc(DATA.collectedAt)}입니다.</p>
+      <p>재현 명령은 <code>node scripts/collect.mjs</code>, <code>node scripts/collect-rankings.mjs</code>, <code>node scripts/collect-graph.mjs</code>, <code>node scripts/collect-questions.mjs</code>, <code>node scripts/build.mjs</code>, <code>node scripts/test.mjs</code>, <code>node scripts/verify.mjs</code>(원본 mentions/trials에서 전 지표 독립 재계산·화면 대조)입니다. API 키는 <code>.env</code>에서만 읽고 브라우저와 저장소에 넣지 않습니다. 수집 시각은 ${esc(DATA.collectedAt)}입니다.</p>
     </div>
   </section>
 
