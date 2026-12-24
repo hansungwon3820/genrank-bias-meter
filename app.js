@@ -502,7 +502,7 @@ function watchlist() {
   const list = storageGet(WATCH_KEY, []);
   if (!Array.isArray(list)) return [];
   return list.map(x => typeof x === 'string' ? { name: x, cat: null }
-    : (x && typeof x.name === 'string' ? { name: x.name, cat: typeof x.cat === 'string' ? x.cat : null } : null))
+    : (x && typeof x.name === 'string' ? { name: x.name, cat: typeof x.cat === 'string' ? x.cat : null, snap: (x.snap && typeof x.snap === 'object') ? x.snap : null } : null))
     .filter(Boolean).slice(0, 100)
     // 옛 형식은 예전 동작(언급 최다 카테고리)으로 해석해, 다른 카테고리 영수증까지 "보관 중"이 되지 않게 한다.
     .map(x => x.cat || !ALL.length ? x : { ...x, cat: findBrand(x.name)[0]?.cat.key || null });
@@ -513,7 +513,9 @@ function toggleSave(name, catKey) {
   const list = watchlist();
   const exists = list.some(x => sameWatch(x, name, catKey));
   if (!exists && list.length >= 100) { announce('보관함이 가득 찼습니다. 먼저 몇 개를 빼 주세요.'); return false; }
-  const next = exists ? list.filter(x => !sameWatch(x, name, catKey)) : [...list, { name, cat: catKey || null }];
+  const item = !exists && DATA ? findExact(name, catKey) : null;
+  const snap = item ? { consensus: item.m.consensus, rank: item.row.rank, verdict: verdict(item.m)[0], window: DATA.window.to_week } : null;
+  const next = exists ? list.filter(x => !sameWatch(x, name, catKey)) : [...list, { name, cat: catKey || null, snap }];
   storageSet(WATCH_KEY, next);
   renderWatchlist();
   // 영수증 쪽 저장 버튼 문구도 함께 맞춘다(보관함에서 뺐는데 "있음"으로 남는 것 방지).
@@ -539,6 +541,7 @@ function renderWatchlist() {
     const tasks = decisionTasks(item), checked = decisionChecks(item).filter(k => tasks.some(t => t.key === k)).length;
     return `<article class="solo"><div class="name">${esc(item.row.name)}</div>
       <div class="cat">${esc(item.cat.name)} ${item.row.rank}위${item.row.prevRank != null ? ` (지난주 ${item.row.prevRank}위)` : ' (신규 진입)'}</div>
+      ${entry.snap && Number.isFinite(entry.snap.consensus) ? `<div class="verdict">저장 시점(${esc(entry.snap.window || '')}) 합의도 ${entry.snap.consensus} · ${entry.snap.rank}위 · ${esc(entry.snap.verdict || '')} → 지금 합의도 ${m.consensus} (${m.consensus - entry.snap.consensus >= 0 ? '+' : ''}${m.consensus - entry.snap.consensus}) · ${item.row.rank}위${entry.snap.verdict && entry.snap.verdict !== verdict(m)[0] ? ` · 판정 변경: ${esc(entry.snap.verdict)} → ${verdict(m)[0]}` : ''}</div>` : ''}
       <div class="verdict"><span class="badge ${guide.cls}">${guide.question} ${guide.label}</span>
       <span class="badge ${verdict(m)[1]}">${verdict(m)[0]}</span> 합의도 ${m.consensus} · 편향도 ${m.bias} · 체크 ${checked}/${tasks.length}</div>
       <div class="receipt-actions">

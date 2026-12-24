@@ -1,0 +1,47 @@
+name: 주간 재수집·재빌드
+on:
+  schedule:
+    - cron: '0 1 * * 1'  # 매주 월요일 10:00 KST
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: API 키 확인 (없으면 건너뜀)
+        id: key
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: |
+          if [ -z "$GENRANK_API_KEY" ]; then
+            echo "GENRANK_API_KEY 시크릿이 없어 재수집을 건너뜁니다."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 수집·빌드·검증 (전부 통과할 때만 커밋)
+        if: steps.key.outputs.ready == 'true'
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: |
+          npm run collect
+          npm run build
+          npm run verify
+          npm test
+      - name: 변경분 커밋
+        if: steps.key.outputs.ready == 'true'
+        run: |
+          if git diff --quiet; then
+            echo "변경 없음"
+            exit 0
+          fi
+          git config user.name "genrank-weekly"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "주간 재수집·재빌드 (자동)"
+          git push
