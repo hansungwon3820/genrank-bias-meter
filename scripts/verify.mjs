@@ -874,7 +874,29 @@ for (const cat of DATA.categories) {
   }
 }
 
+// 인용 유형 다양성: 유형별 비중에서 엔트로피를 독립 재계산한다.
+const citeEntropyRowsV = DATA.categories.map(cat => {
+  const domains = cat.citations?.domains || [];
+  const tot = domains.reduce((a, d) => a + d.responses, 0);
+  const byType = {};
+  for (const d of domains) byType[d.type] = (byType[d.type] || 0) + d.responses;
+  const entropy = tot ? Object.values(byType).reduce((a, v) => {
+    const p = v / tot; return a - p * Math.log(p);
+  }, 0) : 0;
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  return { cat, types: Object.keys(byType).length, norm: entropy / Math.log(9),
+    effTypes: Math.exp(entropy), cons: avgOf(items.map(x => x.m.consensus)) };
+});
+const citeEntropySortedV = [...citeEntropyRowsV].sort((a, b) => a.norm - b.norm);
+const citeEntropyMedianV = citeEntropySortedV[Math.floor(citeEntropySortedV.length / 2)];
+const citeEffMedianV = [...citeEntropyRowsV].map(r => r.effTypes).sort((a, b) => a - b)[Math.floor(citeEntropyRowsV.length / 2)];
+const citeEntropyCorrV = corrOf(citeEntropyRowsV.map(r => r.norm), citeEntropyRowsV.map(r => r.cons));
+
 for (const [label, needle] of [
+  ['인용 유형 다양성 중앙값·상관', `정규화 다양성의 중앙값은 <strong>${citeEntropyMedianV.norm.toFixed(2)}</strong>입니다. 실효 유형 수(exp(엔트로피))로 바꾸면 중앙값 <strong>${citeEffMedianV.toFixed(1)}가지</strong>`],
+  ['인용 유형 다양성 상관', `다양성과 카테고리 평균 합의도의 상관은 <strong>${citeEntropyCorrV.toFixed(2)}</strong>로 사실상 무관합니다`],
+  ...citeEntropySortedV.slice(0, 5).map(r => [`인용 유형 다양성 표 ${r.cat.name} 행`,
+    `<tr><th scope="row"><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${r.types}종</td><td>${r.norm.toFixed(2)}</td><td>${r.effTypes.toFixed(1)}가지</td><td>${r.cons.toFixed(1)}</td></tr>`]),
   ['합의 역전 쌍', `위 순위의 합의도가 아래 순위보다 낮은 쌍이 <strong>${consInvV.toLocaleString()}/${consAllV.toLocaleString()}쌍(${Math.round(consInvV / consAllV * 100)}%)</strong>이고, 합의도 동점 쌍 ${consTieV.toLocaleString()}쌍을 빼면 ${Math.round(consInvV / (consAllV - consTieV) * 100)}%입니다`],
   ...spearmanRowsV.map(r => [`스피어만 표 ${r.label} 행`,
     `<tr><th scope="row">${r.label}</th><td>${r.mean.toFixed(2)}</td><td>${r.median.toFixed(2)}</td><td>${r.negCats}/${DATA.categories.length}곳</td><td>${r.posCats}곳</td></tr>`]),

@@ -1642,6 +1642,27 @@ const citeConcLow = citeConcSorted.slice(0, Math.floor(citeConcSorted.length / 2
 const citeConcHigh = citeConcSorted.slice(Math.floor(citeConcSorted.length / 2));
 const citeConcTop = [...citeConcRows].sort((a, b) => b.hhi - a.hhi).slice(0, 5);
 
+// 인용 유형 다양성: 상위 도메인의 응답을 유형(포털·소셜·쇼핑 등 9종)
+// 비중으로 접어 섀넌 엔트로피를 재고, 유형 수 상한 ln(9)으로 나눠
+// 0~1로 정규화한다. exp(H)는 "실효 유형 수"로, 근거가 몇 가지
+// 종류의 출처에서 오는지를 한 숫자로 보여준다.
+const citeEntropyRows = DATA.categories.map(cat => {
+  const domains = cat.citations?.domains || [];
+  const tot = domains.reduce((a, d) => a + d.responses, 0);
+  const byType = new Map();
+  for (const d of domains) byType.set(d.type, (byType.get(d.type) || 0) + d.responses);
+  const entropy = tot ? [...byType.values()].reduce((a, v) => {
+    const p = v / tot; return a - p * Math.log(p);
+  }, 0) : 0;
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  return { cat, types: byType.size, entropy, norm: entropy / Math.log(9),
+    effTypes: Math.exp(entropy), cons: avg(items.map(x => x.m.consensus)) };
+});
+const citeEntropySorted = [...citeEntropyRows].sort((a, b) => a.norm - b.norm);
+const citeEntropyMedian = citeEntropySorted[Math.floor(citeEntropySorted.length / 2)];
+const citeEffMedian = [...citeEntropyRows].map(r => r.effTypes).sort((a, b) => a - b)[Math.floor(citeEntropyRows.length / 2)];
+const citeEntropyCorr = corr(citeEntropyRows.map(r => r.norm), citeEntropyRows.map(r => r.cons));
+
 // 한 AI만 믿으면: 각 AI가 카테고리마다 언급률 1위로 미는 브랜드가
 // 공식 순위 몇 위인지, 그 픽의 합의도·지지는 얼마인지 잰다.
 // 평소 쓰는 AI 하나만 보고 사는 사용자의 실제 위험을 숫자로 바꾼다.
@@ -1675,7 +1696,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#spearman', '순위-지표 상관'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#jackknife', '합의도 잭나이프'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#sensitivity', '기준 민감도 검증'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -2633,6 +2654,18 @@ ${chapterDivider('chapter-method')}
         ${citeConcTop.map(r => `<tr><th><a href="c/${esc(r.cat.key)}/">${esc(r.cat.name)}</a></th><td>${r.hhi.toFixed(3)}</td><td>${pct(r.topShare)}</td><td>${r.cons.toFixed(1)}</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">상위 5개 도메인만 수집된 데이터라 전체 인용 분포의 집중도가 아니고, 상관은 인과가 아닙니다. 카테고리 성격(정답이 하나로 굳은 분야)이 출처 집중과 합의를 동시에 만들 수도 있습니다.</p>
+    </div>
+  </section>
+
+  <section id="citation-entropy" aria-label="인용 출처 유형 다양성">
+    <div class="sec-head">
+      <h2>근거 출처의 종류는 실효 ${citeEffMedian.toFixed(1)}가지뿐입니다 (유형 다양성 중앙값 ${citeEntropyMedian.norm.toFixed(2)})</h2>
+      <p>카테고리마다 상위 인용 도메인의 응답을 출처 유형(포털·소셜·쇼핑·커뮤니티 등 9종) 비중으로 접어 섀넌 엔트로피를 재면, 9종에 고르게 퍼졌을 때를 1로 본 정규화 다양성의 중앙값은 <strong>${citeEntropyMedian.norm.toFixed(2)}</strong>입니다. 실효 유형 수(exp(엔트로피))로 바꾸면 중앙값 <strong>${citeEffMedian.toFixed(1)}가지</strong>라, 전형적인 카테고리의 근거는 두세 종류 출처에서 옵니다. 가장 좁은 <a href="c/${esc(citeEntropySorted[0].cat.key)}/">${esc(citeEntropySorted[0].cat.name)}</a>은 유형 ${citeEntropySorted[0].types}종·다양성 ${citeEntropySorted[0].norm.toFixed(2)}, 가장 넓은 <a href="c/${esc(citeEntropySorted.at(-1).cat.key)}/">${esc(citeEntropySorted.at(-1).cat.name)}</a>도 유형 ${citeEntropySorted.at(-1).types}종·${citeEntropySorted.at(-1).norm.toFixed(2)}에 그칩니다. 그런데 다양성과 카테고리 평균 합의도의 상관은 <strong>${citeEntropyCorr.toFixed(2)}</strong>로 사실상 무관합니다 — 근거 종류가 넓다고 여섯 AI가 더 합의하지도, 좁다고 덜 합의하지도 않습니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>근거 유형이 가장 좁은 카테고리</th><th>유형 수</th><th>정규화 다양성</th><th>실효 유형 수</th><th>평균 합의도</th></tr>
+        ${citeEntropySorted.slice(0, 5).map(r => `<tr><th><a href="c/${esc(r.cat.key)}/">${esc(r.cat.name)}</a></th><td>${r.types}종</td><td>${r.norm.toFixed(2)}</td><td>${r.effTypes.toFixed(1)}가지</td><td>${r.cons.toFixed(1)}</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">카테고리별 상위 인용 도메인(최대 5개)만 수집된 데이터라 전체 인용의 다양성이 아니고, 유형 분류는 GenRank API의 type 필드 그대로입니다. 다양성이 낮으면 합의의 근거가 한 종류 출처(예: 포털 블로그)에 기대고 있을 수 있으니, 영수증의 출처 분석과 한 우물 지수를 함께 보세요.</p>
     </div>
   </section>
 
