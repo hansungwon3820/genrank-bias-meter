@@ -8,7 +8,235 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = 'https://hansungwon3820.github.io/genrank-bias-meter/';
-const DATA = JSON.parse(readFileSync(join(root, 'data/data.json'), 'utf8'));
+
+// ── 데이터 사전 검증 ──────────────────────────────────────────────────────
+// 부분 수집·깨진 JSON·빈 카테고리가 조용히 게시되거나, 검증 도중 TypeError로
+// 죽어 원인을 알 수 없게 되는 것을 막는다. 어떤 형태의 입력이 와도 이 함수는
+// 예외를 던지지 않고 오류 목록만 돌려주며, 오류가 있으면 산출물(index.html,
+// c/, sitemap.xml, robots.txt)을 하나도 건드리기 전에 빌드를 멈춘다.
+// 검사 항목은 본문·지표 코드가 실제로 전제하는 것만 담는다: 예) cells[i]는
+// models[i]의 값(surfaces 순서), 행은 순위순 20개(items[0]이 1위), 카테고리
+// 안 trials 균일(침묵 예시가 cellTrials[0]을 분모로 씀), 파트너·인용 도메인은
+// 내림차순(첫 항목이 1위), 제공자 네 가족·최근 4주 구간(본문 문구와 일치),
+// key는 경로에 그대로 들어가므로 슬러그 형식만 허용(../ 탈출 차단).
+const CITATION_TYPES = new Set(['portal', 'social', 'shopping', 'community', 'directory', 'reference', 'media', 'public', 'other']);
+function validateData(data) {
+  const errs = [];
+  let suppressed = 0;
+  const add = msg => { if (errs.length < 200) errs.push(msg); else suppressed++; };
+  const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const isStr = v => typeof v === 'string' && v.length > 0 && v.trim() === v;
+  const isInt = v => Number.isSafeInteger(v);
+  const isPosInt = v => isInt(v) && v > 0;
+  const isNonNegInt = v => isInt(v) && v >= 0;
+  const dayMs = 864e5;
+  const parseDay = v => {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+    const t = Date.parse(v + 'T00:00:00Z');
+    return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === v ? t : null;
+  };
+  const parseStamp = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) && Number.isFinite(Date.parse(v))
+    ? Date.parse(v) : null);
+
+  if (!isObj(data)) return ['최상위 값이 객체가 아님'];
+  // 비밀키·스크립트 탈출 문자열이 데이터에 섞이면 게시 전에 멈춘다(값은 찍지 않음).
+  const serialized = JSON.stringify(data);
+  if (serialized.includes('grk_')) add('데이터에 API 키로 보이는 문자열(grk_) 포함');
+  if (serialized.toLowerCase().includes('</script')) add('데이터에 </script> 문자열 포함(JSON-LD 탈출 위험)');
+  if (data.source !== 'GenRank.com') add(`source가 GenRank.com이 아님 (${typeof data.source})`);
+  if (!((typeof data.methodology === 'number' && Number.isFinite(data.methodology) && data.methodology > 0) || isStr(data.methodology)))
+    add('methodology 없음/이상');
+
+  const fromMs = isObj(data.window) ? parseDay(data.window.from_week) : null;
+  const toMs = isObj(data.window) ? parseDay(data.window.to_week) : null;
+  if (fromMs === null || toMs === null) add('window.from_week/to_week 날짜 이상');
+  else if (toMs - fromMs !== 21 * dayMs) add(`window 구간이 최근 4주(21일 간격)가 아님 (${data.window.from_week}~${data.window.to_week})`);
+
+  const stampFields = ['collectedAt', 'rankingsCollectedAt', 'graphCollectedAt', 'questionsCollectedAt'];
+  const stamps = stampFields.map(f => parseStamp(data[f]));
+  stampFields.forEach((f, i) => {
+    if (stamps[i] === null) add(`${f} 수집 시각 없음/이상`);
+    else if (stamps[i] > Date.now() + dayMs) add(`${f} 수집 시각이 미래임`);
+    else if (fromMs !== null && stamps[i] < fromMs) add(`${f} 수집 시각이 측정 구간 시작보다 앞섬`);
+  });
+  if (toMs !== null && stamps.every(t => t !== null) && Math.max(...stamps) < toMs)
+    add('최종 수집 시각이 측정 구간 종료보다 앞섬(부분 수집 의심)');
+
+  // AI 패널: 여섯 곳·네 가족·가중치 합 1이 본문과 지표의 전제다.
+  const models = Array.isArray(data.models) ? data.models : [];
+  if (!Array.isArray(data.models) || models.length !== 6) add(`모델 수 != 6 (${Array.isArray(data.models) ? models.length : typeof data.models})`);
+  const modelIds = [];
+  const modelNames = new Set();
+  let weightSum = 0;
+  models.forEach((m, i) => {
+    if (!isObj(m)) { add(`models[${i}] 객체 아님`); return; }
+    if (!isStr(m.id) || /\s/.test(m.id)) add(`models[${i}].id 이상`);
+    else if (modelIds.includes(m.id)) add(`모델 id 중복 ${m.id}`);
+    else modelIds.push(m.id);
+    if (!isStr(m.name)) add(`models[${i}].name 이상`);
+    else if (modelNames.has(m.name)) add(`모델 이름 중복 ${m.name}`);
+    else modelNames.add(m.name);
+    if (!isStr(m.provider)) add(`models[${i}].provider 이상`);
+    if (typeof m.weight !== 'number' || !Number.isFinite(m.weight) || m.weight <= 0 || m.weight > 1)
+      add(`models[${i}].weight 이상 (${m.weight})`);
+    else weightSum += m.weight;
+  });
+  if (models.length === 6 && Math.abs(weightSum - 1) > 1e-6) add(`패널 가중치 합 != 1 (${weightSum})`);
+  if (models.length === 6 && new Set(models.map(m => isObj(m) ? m.provider : null)).size !== 4)
+    add('제공자 가족 수 != 4 (본문의 네 가족 전제와 다름)');
+
+  const categories = Array.isArray(data.categories) ? data.categories : null;
+  if (!categories) { add('categories 배열 아님'); return errs; }
+  if (categories.length < 70) add(`카테고리 수 < 70 (${categories.length}, 부분 수집 의심)`);
+  const keys = new Set(), catNames = new Set(), rootNames = new Map(), rootByName = new Map();
+  let totalRows = 0, rowsWithPrev = 0;
+
+  categories.forEach((cat, ci) => {
+    if (!isObj(cat)) { add(`categories[${ci}] 객체 아님`); return; }
+    const label = isStr(cat.key) ? cat.key : `categories[${ci}]`;
+    if (!isStr(cat.key) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cat.key)) add(`${label} key 슬러그 형식 아님`);
+    else if (keys.has(cat.key)) add(`카테고리 중복 ${cat.key}`);
+    else keys.add(cat.key);
+    if (!isStr(cat.name)) add(`${label} name 이상`);
+    else if (catNames.has(cat.name)) add(`카테고리 이름 중복 ${cat.name}`);
+    else catNames.add(cat.name);
+    if (!isStr(cat.root) || !isStr(cat.rootName)) add(`${label} root/rootName 이상`);
+    else {
+      if (rootNames.has(cat.root) && rootNames.get(cat.root) !== cat.rootName) add(`${label} root→rootName 매핑 불일치`);
+      if (rootByName.has(cat.rootName) && rootByName.get(cat.rootName) !== cat.root) add(`${label} rootName→root 매핑 불일치`);
+      rootNames.set(cat.root, cat.rootName); rootByName.set(cat.rootName, cat.root);
+    }
+    if (!isPosInt(cat.questions)) add(`${label} questions 이상 (${cat.questions})`);
+    if (!isPosInt(cat.brands) || cat.brands < 20) add(`${label} brands 이상 (${cat.brands})`);
+    try {
+      const u = new URL(cat.url);
+      if (u.protocol !== 'https:' || !['www.genrank.com', 'genrank.com'].includes(u.hostname)
+        || (isStr(cat.key) && !u.pathname.endsWith('/c/' + cat.key))) add(`${label} url 이상`);
+    } catch { add(`${label} url 파싱 불가`); }
+    if (modelIds.length === 6
+      && (!Array.isArray(cat.surfaces) || cat.surfaces.join(',') !== modelIds.join(',')))
+      add(`${label} surfaces 순서가 모델 순서와 다름(cells 매핑 전제 깨짐)`);
+    const weekMs = parseDay(cat.weekStart), prevMs = parseDay(cat.previousWeek);
+    if (weekMs === null || prevMs === null) add(`${label} weekStart/previousWeek 날짜 이상`);
+    else {
+      if (toMs !== null && weekMs !== toMs) add(`${label} weekStart가 window.to_week와 다름(부분 수집 의심)`);
+      if (weekMs - prevMs !== 7 * dayMs) add(`${label} previousWeek가 weekStart 7일 전이 아님`);
+    }
+    if (!Array.isArray(cat.questionTexts) || cat.questionTexts.length === 0
+      || !cat.questionTexts.every(isStr) || new Set(cat.questionTexts).size !== cat.questionTexts.length)
+      add(`${label} questionTexts 비었거나 이상/중복`);
+
+    const cit = isObj(cat.citations) ? cat.citations : null;
+    if (!cit) add(`${label} citations 없음`);
+    else {
+      if (parseDay(cit.weekStart) === null || (weekMs !== null && parseDay(cit.weekStart) !== weekMs))
+        add(`${label} citations.weekStart가 weekStart와 다름`);
+      if (!Array.isArray(cit.answers) || cit.answers.length !== 6) add(`${label} citations.answers 수 != 6`);
+      else cit.answers.forEach((a, i) => {
+        if (!isObj(a) || (modelIds.length === 6 && a.model !== modelIds[i])
+          || !isPosInt(a.asked) || !isNonNegInt(a.cited) || a.cited > a.asked)
+          add(`${label} citations.answers[${i}] 이상 (model/asked/cited)`);
+      });
+      if (!Array.isArray(cit.domains) || cit.domains.length === 0) add(`${label} citations.domains 비어 있음`);
+      else {
+        const seen = new Set();
+        cit.domains.forEach((d, i) => {
+          if (!isObj(d) || !isStr(d.domain) || /[\s/:]/.test(d.domain) || !CITATION_TYPES.has(d.type)
+            || !isPosInt(d.responses) || !isInt(d.models) || d.models < 1 || d.models > 6)
+            add(`${label} citations.domains[${i}] 이상`);
+          else {
+            if (seen.has(d.domain)) add(`${label} 인용 도메인 중복 ${d.domain}`);
+            seen.add(d.domain);
+            if (i > 0 && isObj(cit.domains[i - 1]) && isPosInt(cit.domains[i - 1].responses)
+              && d.responses > cit.domains[i - 1].responses)
+              add(`${label} citations.domains 내림차순 아님(1위 출처 전제 깨짐)`);
+          }
+        });
+      }
+    }
+
+    const rows = Array.isArray(cat.rows) ? cat.rows : null;
+    if (!rows || rows.length !== 20) { add(`${label} 행 수 != 20 (${rows ? rows.length : typeof cat.rows})`); return; }
+    const rowNames = new Set(), rowSlugs = new Set();
+    let catTrials = null;
+    rows.forEach((row, ri) => {
+      if (!isObj(row)) { add(`${label} rows[${ri}] 객체 아님`); return; }
+      const id = `${label}/${isStr(row.name) ? row.name : `rows[${ri}]`}`;
+      if (!isStr(row.name)) add(`${id} name 이상`);
+      else if (rowNames.has(row.name)) add(`${label} 브랜드 이름 중복 ${row.name}`);
+      else rowNames.add(row.name);
+      if (!isStr(row.slug)) add(`${id} slug 이상`);
+      else if (rowSlugs.has(row.slug)) add(`${label} 브랜드 slug 중복 ${row.slug}`);
+      else rowSlugs.add(row.slug);
+      if (row.rank !== ri + 1) add(`${id} rank가 행 순서와 다름 (${row.rank} != ${ri + 1}, 1위 전제 깨짐)`);
+      totalRows++;
+      if (isPosInt(row.prevRank)) rowsWithPrev++;
+      if (!('prevRank' in row) || !(row.prevRank === null || isPosInt(row.prevRank)))
+        add(`${id} prevRank 이상 (${row.prevRank})`);
+      if (typeof row.score !== 'number' || !Number.isFinite(row.score) || row.score < 0)
+        add(`${id} score 이상 (${row.score})`);
+      if (!isNonNegInt(row.answers)) add(`${id} answers 이상 (${row.answers})`);
+
+      const cells = Array.isArray(row.cells) ? row.cells : null;
+      if (!cells || cells.length !== 6) { add(`${id} cells 수 != 6`); return; }
+      let sumM = 0, sumT = 0, cellsOk = true;
+      cells.forEach((c, i) => {
+        if (!isObj(c) || !isNonNegInt(c.mentions) || !isPosInt(c.trials) || c.mentions > c.trials) {
+          add(`${id} cells[${i}] mentions/trials 이상 (${isObj(c) ? `${c.mentions}/${c.trials}` : typeof c})`);
+          cellsOk = false; return;
+        }
+        sumM += c.mentions; sumT += c.trials;
+        if (catTrials === null) catTrials = c.trials;
+        else if (c.trials !== catTrials) add(`${id} cells[${i}] trials가 카테고리 공통값과 다름 (${c.trials} != ${catTrials})`);
+      });
+      if (cellsOk) {
+        if (!isObj(row.total) || row.total.mentions !== sumM || row.total.trials !== sumT)
+          add(`${id} total 불일치 (저장 ${isObj(row.total) ? `${row.total.mentions}/${row.total.trials}` : typeof row.total} vs 합계 ${sumM}/${sumT})`);
+        if (isNonNegInt(row.answers) && row.answers > sumT) add(`${id} answers > total.trials`);
+      }
+      if (!Array.isArray(row.partners)) add(`${id} partners 배열 아님`);
+      else {
+        const seen = new Set();
+        row.partners.forEach((p, i) => {
+          if (!isObj(p) || !isStr(p.name) || !isStr(p.slug) || !isNonNegInt(p.answers)
+            || (isNonNegInt(row.answers) && p.answers > row.answers))
+            add(`${id} partners[${i}] 이상`);
+          else {
+            if (p.name === row.name) add(`${id} partners에 자기 자신 포함`);
+            if (seen.has(p.name)) add(`${id} partners 중복 ${p.name}`);
+            seen.add(p.name);
+            if (i > 0 && isObj(row.partners[i - 1]) && isNonNegInt(row.partners[i - 1].answers)
+              && p.answers > row.partners[i - 1].answers)
+              add(`${id} partners 내림차순 아님(동반자 그늘 1위 전제 깨짐)`);
+          }
+        });
+      }
+    });
+  });
+  // 지난주 순위가 대부분 비어 있으면 신규 진입이 아니라 rankings 수집 실패다.
+  // 그대로 빌드하면 흔들림 검증이 빈 그룹으로 NaN을 찍으므로 여기서 막는다.
+  if (totalRows > 0 && rowsWithPrev < totalRows / 2)
+    add(`prevRank 있는 브랜드가 절반 미만 (${rowsWithPrev}/${totalRows}, rankings 부분 수집 의심)`);
+  if (suppressed) errs.push(`… 외 ${suppressed}건 생략`);
+  return errs;
+}
+
+let DATA;
+try {
+  DATA = JSON.parse(readFileSync(join(root, 'data/data.json'), 'utf8'));
+} catch (e) {
+  console.error(`데이터 검증 실패: data/data.json 읽기/파싱 불가 (${e.message})\n기존 산출물은 건드리지 않았습니다.`);
+  process.exit(1);
+}
+{
+  const errs = validateData(DATA);
+  if (errs.length) {
+    console.error('데이터 검증 실패:\n' + errs.slice(0, 20).join('\n')
+      + (errs.length > 20 ? `\n… 외 ${errs.length - 20}건` : '')
+      + '\n기존 산출물은 건드리지 않았습니다.');
+    process.exit(1);
+  }
+}
 const MODELS = DATA.models;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = r => Math.round(r * 100) + '%';
@@ -68,25 +296,12 @@ function verdict(m) {
   return ['의견 갈림', 'b-amber'];
 }
 
-// 데이터 스탬프·사전 검증: 부분 수집이 섞이거나 오래된 데이터가 조용히 게시되지 않게.
-const collectedTimes = [DATA.collectedAt, DATA.rankingsCollectedAt, DATA.graphCollectedAt, DATA.questionsCollectedAt].filter(Boolean);
-const lastCollected = collectedTimes.sort().at(-1);
+// 데이터 스탬프: 사전 검증을 통과한 데이터만 여기까지 온다. 오래된 데이터는
+// 막지 않되 경고해, 조용히 낡은 영수증이 게시되지 않게 한다.
+const collectedTimes = [DATA.collectedAt, DATA.rankingsCollectedAt, DATA.graphCollectedAt, DATA.questionsCollectedAt];
+const lastCollected = [...collectedTimes].sort().at(-1);
 const stampText = `측정 구간 ${DATA.window.from_week} ~ ${DATA.window.to_week} (최근 4주) · 수집 ${String(DATA.collectedAt).slice(0,10)}~${String(lastCollected).slice(0,10)} · 방법론 v${DATA.methodology} · 출처: GenRank.com`;
 {
-  const errs = [];
-  if (!DATA.methodology) errs.push('methodology 없음');
-  if (MODELS.length !== 6) errs.push('모델 수 != 6');
-  const keys = new Set();
-  for (const cat of DATA.categories) {
-    if (keys.has(cat.key)) errs.push('카테고리 중복 ' + cat.key); keys.add(cat.key);
-    if (cat.rows.length !== 20) errs.push(cat.key + ' 행 수 ' + cat.rows.length);
-    for (const row of cat.rows) {
-      if (row.cells.length !== 6) errs.push(cat.key + '/' + row.name + ' cells');
-      for (const c of row.cells) if (c.mentions > c.trials) errs.push(cat.key + '/' + row.name + ' mentions>trials');
-      if (row.total.mentions !== row.cells.reduce((a,c)=>a+c.mentions,0)) errs.push(cat.key + '/' + row.name + ' total 불일치');
-    }
-  }
-  if (errs.length) { console.error('데이터 검증 실패:\n' + errs.slice(0,20).join('\n')); process.exit(1); }
   const ageDays = (Date.now() - new Date(lastCollected)) / 864e5;
   if (ageDays > 14) console.warn(`경고: 최종 수집 ${lastCollected} (${ageDays.toFixed(0)}일 전) — 재수집 검토`);
 }
@@ -148,7 +363,7 @@ const consAbs = avg(consPrev.map(x => Math.abs(x.move)));
 const byBias = [...withPrev].sort((a, b) => a.m.bias - b.m.bias);
 const biasQuartiles = [0,1,2,3].map(q => {
   const g = byBias.slice(Math.floor(q*byBias.length/4), Math.floor((q+1)*byBias.length/4));
-  return { lo: g[0].m.bias, hi: g.at(-1).m.bias, abs: avg(g.map(x => Math.abs(x.move))) };
+  return { lo: g[0]?.m.bias ?? 0, hi: g.at(-1)?.m.bias ?? 0, abs: avg(g.map(x => Math.abs(x.move))) };
 });
 const median = a => { const sorted=[...a].sort((x,y)=>x-y); return sorted.length ? sorted[Math.floor(sorted.length/2)] : 0; };
 const shakeStats = group => ({
@@ -162,13 +377,18 @@ const soloShake = shakeStats(soloPrev), consShake = shakeStats(consPrev);
 let bootSeed = 42;
 const bootRand = () => { bootSeed = (bootSeed * 1664525 + 1013904223) >>> 0; return bootSeed / 4294967296; };
 const bootDiffs = [];
-for (let i = 0; i < 5000; i++) {
-  const a = soloPrev.reduce((sum) => sum + Math.abs(soloPrev[Math.floor(bootRand()*soloPrev.length)].move), 0) / soloPrev.length;
-  const b = consPrev.reduce((sum) => sum + Math.abs(consPrev[Math.floor(bootRand()*consPrev.length)].move), 0) / consPrev.length;
-  bootDiffs.push(a - b);
+if (soloPrev.length && consPrev.length) {
+  for (let i = 0; i < 5000; i++) {
+    const a = soloPrev.reduce((sum) => sum + Math.abs(soloPrev[Math.floor(bootRand()*soloPrev.length)].move), 0) / soloPrev.length;
+    const b = consPrev.reduce((sum) => sum + Math.abs(consPrev[Math.floor(bootRand()*consPrev.length)].move), 0) / consPrev.length;
+    bootDiffs.push(a - b);
+  }
+  bootDiffs.sort((a,b)=>a-b);
 }
-bootDiffs.sort((a,b)=>a-b);
-const shakeDiffCI = [bootDiffs[Math.floor(bootDiffs.length*0.025)], bootDiffs[Math.floor(bootDiffs.length*0.975)]];
+// 한쪽 그룹이 비면 구간을 잴 수 없다: NaN을 찍는 대신 0~0으로 둔다.
+const shakeDiffCI = bootDiffs.length
+  ? [bootDiffs[Math.floor(bootDiffs.length*0.025)], bootDiffs[Math.floor(bootDiffs.length*0.975)]]
+  : [0, 0];
 // 민감도 분석: 지난주 30위 밖 극단값과 언급 8회 미만 표본을 빼도 결론이 유지되는지 본다.
 const robustPrev = withPrev.filter(x => x.row.prevRank <= 30 && x.m.totalM >= 8);
 const robustSolo = shakeStats(robustPrev.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2));
@@ -366,8 +586,10 @@ const trialBands = [[0, 16], [17, 32], [33, Infinity]].map(([lo, hi]) => {
   const items = ALL.filter(x => x.m.cellTrials[0] >= lo && x.m.cellTrials[0] <= hi);
   const cats = [...new Set(items.map(x => x.cat))];
   return { items, cats: cats.length,
-    qLo: Math.min(...cats.map(c => c.questions)), qHi: Math.max(...cats.map(c => c.questions)),
-    tLo: Math.min(...items.map(x => x.m.cellTrials[0])), tHi: Math.max(...items.map(x => x.m.cellTrials[0])),
+    qLo: cats.length ? Math.min(...cats.map(c => c.questions)) : 0,
+    qHi: cats.length ? Math.max(...cats.map(c => c.questions)) : 0,
+    tLo: items.length ? Math.min(...items.map(x => x.m.cellTrials[0])) : 0,
+    tHi: items.length ? Math.max(...items.map(x => x.m.cellTrials[0])) : 0,
     cons: avg(items.map(x => x.m.consensus)), trim: avg(items.map(x => x.trimConsensus)),
     zero: items.filter(x => x.m.consensus === 0).length };
 });
@@ -770,7 +992,7 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
       <p>침묵은 질문이 적은 카테고리에서 잦습니다. AI당 답변이 ${minCellTrials}회인 카테고리에서는 한 번의 언급이 ${(100 / minCellTrials).toFixed(2)}%p를 움직이지만, ${maxCellTrials}회인 카테고리에서는 ${(100 / maxCellTrials).toFixed(2)}%p에 불과합니다. 측정 해상도가 다른 카테고리의 합의도를 같은 자로 비교하면 안 되는 이유입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>카테고리 질문 수 (AI당 답변)</th><th>카테고리</th><th>브랜드</th><th>평균 합의도</th><th>합의도 0 비율</th><th>평균 절사 합의도</th></tr>
-        ${trialBands.map(b=>`<tr><th>질문 ${b.qLo}~${b.qHi}개 (${b.tLo}~${b.tHi}회)</th><td>${b.cats}개</td><td>${b.items.length}개</td><td>${b.cons.toFixed(1)}</td><td>${Math.round(b.zero / b.items.length * 100)}% (${b.zero}개)</td><td>${b.trim.toFixed(1)}</td></tr>`).join('\n')}
+        ${trialBands.map(b=>`<tr><th>질문 ${b.qLo}~${b.qHi}개 (${b.tLo}~${b.tHi}회)</th><td>${b.cats}개</td><td>${b.items.length}개</td><td>${b.cons.toFixed(1)}</td><td>${b.items.length ? Math.round(b.zero / b.items.length * 100) : 0}% (${b.zero}개)</td><td>${b.trim.toFixed(1)}</td></tr>`).join('\n')}
       </table></div>
       <p style="margin-top:14px">그래서 최고·최저 언급률을 뺀 네 AI로 다시 잰 <strong>절사 합의도</strong>를 함께 계산했습니다. 전체 평균은 합의도 ${avgConsensus} 대 절사 합의도 ${avgTrim.toFixed(1)}이고, 합의도 0인 브랜드의 절사 합의도 평균은 ${consZeroTrimAvg.toFixed(1)}, 그중 ${consZeroTrim80}개는 절사 합의도 80 이상입니다. 지난주 순위 흔들림(${withPrev.length.toLocaleString()}개)으로 검증하면, 절사 합의도 하위 25%의 평균 변동 ${trimQuartiles[0].toFixed(2)}계단 대 상위 25% ${trimQuartiles[3].toFixed(2)}계단으로 원래 합의도(${consQuartiles[0].toFixed(2)} 대 ${consQuartiles[3].toFixed(2)}계단)보다 조금 더 잘 갈랐고, 변동과의 상관도 ${trimShakeCorr.toFixed(3)} 대 ${consShakeCorr.toFixed(3)}이었습니다. 큰 카테고리는 분야 자체가 넓다는 차이도 있어 해상도만의 효과로 단정하지는 않지만, <strong>합의도 0만 보고 버리지 말고 지지 AI 수와 함께 읽어야</strong> 한다는 결론은 분명합니다.</p>
     </div>
@@ -892,14 +1114,14 @@ ${faqHTML}
 </body>
 </html>
 `;
-writeFileSync(join(root, 'index.html'), indexHTML);
 
-// 카테고리 개별 페이지
+// 카테고리 개별 페이지. 모든 산출물을 메모리에서 다 만든 뒤에야 디스크에 쓴다:
+// 렌더링 도중 죽어도 기존 index.html·c/가 반쯤 덮인 상태로 남지 않게.
 const catAvg = new Map(DATA.categories.map(c => {
   const items = ALL.filter(x => x.cat.key === c.key);
   return [c.key, Math.round(items.reduce((a, x) => a + x.m.consensus, 0) / items.length)];
 }));
-rmSync(join(root, 'c'), { recursive: true, force: true });
+const catPages = [];
 for (const [catIdx, cat] of DATA.categories.entries()) {
   const items = ALL.filter(x => x.cat.key === cat.key);
   const avg = catAvg.get(cat.key);
@@ -1023,20 +1245,29 @@ ${related.length ? `<h2>${esc(cat.rootName)}의 다른 카테고리</h2>
 </body>
 </html>
 `;
-  mkdirSync(join(root, 'c', cat.key), { recursive: true });
-  writeFileSync(join(root, 'c', cat.key, 'index.html'), html);
+  catPages.push([cat.key, html]);
 }
 
 // sitemap + robots. lastmod는 실제 수집일 그대로 둔다(오늘 날짜로 속이지 않는다).
 // 측정은 주 단위 갱신이라 changefreq는 weekly, 루트에만 og 이미지를 이미지 확장으로 단다.
 const lastmod = DATA.collectedAt.slice(0, 10);
 const urls = [BASE, ...DATA.categories.map(c => `${BASE}c/${c.key}/`)];
-writeFileSync(join(root, 'sitemap.xml'),
+const sitemapXML =
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n` +
   urls.map((u, i) => `<url><loc>${u}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>${i === 0 ? '1.0' : '0.8'}</priority>` +
     (i === 0 ? `<image:image><image:loc>${BASE}og.png</image:loc><image:title>${esc(ogAlt)}</image:title></image:image>` : '') +
-    `</url>`).join('\n') + '\n</urlset>\n');
-writeFileSync(join(root, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${BASE}sitemap.xml\n`);
+    `</url>`).join('\n') + '\n</urlset>\n';
+const robotsTXT = `User-agent: *\nAllow: /\nSitemap: ${BASE}sitemap.xml\n`;
+
+// 쓰기는 여기서 한 번에: 검증·렌더링을 모두 통과한 뒤에만 기존 산출물을 교체한다.
+writeFileSync(join(root, 'index.html'), indexHTML);
+rmSync(join(root, 'c'), { recursive: true, force: true });
+for (const [key, html] of catPages) {
+  mkdirSync(join(root, 'c', key), { recursive: true });
+  writeFileSync(join(root, 'c', key, 'index.html'), html);
+}
+writeFileSync(join(root, 'sitemap.xml'), sitemapXML);
+writeFileSync(join(root, 'robots.txt'), robotsTXT);
 
 console.log(`built: index.html, c/ x${DATA.categories.length}, sitemap(${urls.length} urls), robots.txt`);
 console.log(`avgConsensus=${avgConsensus} solo=${solo.length} consensus=${consensusList.length} brands=${ALL.length}`);

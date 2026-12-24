@@ -347,3 +347,170 @@ table.heatmap td a{padding:8px 4px;min-width:38px;text-align:center}
   body:has(.receipt) .compare h2,body:has(.receipt) .compare .hint,
   #brandResult>*:not(.receipt),#cmpResult>*:not(.receipt){display:none!important}
 }
+
+/* ===== 시각 위계·색 일관성 (라운드24 준비, style.css만) =====
+   원칙: 빨강=갈림/경고, 초록=합의, 호박=중간으로만 쓴다.
+   밀집 목록(히트맵 행 머리·카테고리 색인)의 링크는 잉크색으로 낮춰
+   데이터 색과 경쟁하지 않게 한다. 인라인 배경/바늘 색은 속성 선택자로
+   토큰에 연결하므로 빌드 산출물을 건드리지 않는다. */
+:root{
+  --amber-graphic:#c47b12;            /* 글자용 --amber(#8a5608)와 분리한 도형용 */
+  --heat-1:#a83226; --heat-2:#d67c46; --heat-3:#dda93a;
+  --heat-4:#7da95c; --heat-5:#276b43; /* 흰/잉크 글자 대비 모두 5.6:1 이상 */
+  --section-pad:44px; --card-pad:20px;
+}
+::selection{background:#ecd29a}
+:focus-visible{outline-color:var(--red)}
+
+/* --- 섹션 간격 리듬: 제목→설명→본문 간격을 전 섹션 동일하게 --- */
+section{padding:var(--section-pad) 0}
+main>section:last-child{border-bottom:none}
+h2{margin:0 0 10px}
+.hint,.sec-head p{margin:0 0 18px}
+section>p{margin:0 0 16px;max-width:760px;line-height:1.7}
+section>p:last-child{margin-bottom:0}
+.bars{margin:18px 0;gap:6px}
+.solo-list,.model-cards{gap:14px;margin-top:18px}
+.table-scroll{margin:20px 0}
+.receipt .table-scroll{margin:14px 0}
+.field-bars{margin-top:18px}
+.mover-head{margin:26px 0 12px}
+main>section.checker{margin-top:28px;padding:28px}
+section.compare{padding-top:36px}
+.quicknav{padding-top:18px}
+.finding{background:var(--alert-bg);border-left:5px solid var(--red);
+  padding:14px 18px;margin:18px 0 16px;max-width:720px;line-height:1.65}
+.counterfactual,.rank-move{padding:14px 16px}
+.method dl{gap:0 18px}
+.method dt,.method dd{padding:10px 0;border-bottom:1px dotted var(--line)}
+.cat-index{gap:12px 32px;margin-top:20px}
+.cat-group h3{margin:16px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+.cat-group li{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.cat-group li a{color:var(--ink);text-decoration:none}
+.cat-group li a:hover{color:var(--red);text-decoration:underline}
+.cat-group .cat-avg{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* --- 게이지: 숫자>바늘>라벨 위계, 카드 상단 띠·숫자색을 바늘 의미와 일치 --- */
+.gauge{display:flex;flex-direction:column;align-items:center;padding:var(--card-pad) 16px 18px}
+.gauge .num{font-variant-numeric:tabular-nums}
+.gauge .lab{margin-top:auto;padding-top:8px;font-weight:600;color:var(--body-soft);line-height:1.45}
+#gauges .gauge:nth-child(1){border-top-color:var(--amber-graphic)}
+#gauges .gauge:nth-child(1) .num{color:var(--amber)}
+#gauges .gauge:nth-child(2){border-top-color:var(--red)}
+#gauges .gauge:nth-child(2) .num{color:var(--red)}
+#gauges .gauge:nth-child(3){border-top-color:var(--green)}
+#gauges .gauge:nth-child(3) .num{color:var(--green)}
+#shake .gauge:nth-child(1){border-top-color:var(--red)}
+#shake .gauge:nth-child(1) .num{color:var(--red)}
+#shake .gauge:nth-child(2){border-top-color:var(--green)}
+#shake .gauge:nth-child(2) .num{color:var(--green)}
+#shake .gauge:nth-child(3){border-top-color:var(--amber-graphic)}
+#shake .gauge:nth-child(3) .num{color:var(--amber)}
+/* 바늘 인라인 색 → 토큰 (다크모드에서도 의미색 유지) */
+.gauge svg line[stroke="#b3372a"],.meter svg line[stroke="#b3372a"]{stroke:var(--red)}
+.gauge svg line[stroke="#2e7d4f"],.meter svg line[stroke="#2e7d4f"]{stroke:var(--green)}
+.gauge svg line[stroke="#c47b12"],.meter svg line[stroke="#c47b12"]{stroke:var(--amber-graphic)}
+.gauge svg path,.meter svg path{stroke:color-mix(in srgb,var(--track) 55%,var(--line))}
+
+/* --- 카드 위계: 이름>판정>막대, 막대는 카드 하단에 정렬 --- */
+.solo{display:flex;flex-direction:column;padding:18px var(--card-pad)}
+.solo:hover{border-color:color-mix(in srgb,var(--ink) 32%,var(--line))}
+.solo .name{font-size:18px;line-height:1.35}
+.solo .cat{font-size:12.5px;margin-top:2px}
+.solo .verdict{line-height:1.6}
+.solo .bars{margin:auto 0 0;padding-top:14px}
+section[aria-label="한 AI만 미는 브랜드"] .solo{border-top:3px solid var(--red)}
+section[aria-label="여섯 AI가 합의한 브랜드"] .solo{border-top:3px solid var(--green)}
+.brand-row{padding:var(--card-pad)}
+.brand-row .name{font-size:19px}
+.badge{line-height:1.5;vertical-align:middle}
+.bar-row{font-size:12.5px}
+.bar-row .v{font-variant-numeric:tabular-nums;font-weight:600}
+.bar-fill.hot{background:var(--red)} .bar-fill.calm{background:var(--green)}
+/* 전체 분포 막대: 구간 색을 히트맵 5단계와 같은 의미로 (전부 초록이던 것 교정) */
+#overview .bars .bar-row:nth-child(-n+2) .bar-fill{background:var(--heat-1)}
+#overview .bars .bar-row:nth-child(3) .bar-fill,
+#overview .bars .bar-row:nth-child(4) .bar-fill{background:var(--heat-2)}
+#overview .bars .bar-row:nth-child(5) .bar-fill,
+#overview .bars .bar-row:nth-child(6) .bar-fill{background:var(--heat-3)}
+#overview .bars .bar-row:nth-child(7) .bar-fill,
+#overview .bars .bar-row:nth-child(8) .bar-fill{background:var(--heat-4)}
+#overview .bars .bar-row:nth-child(n+9) .bar-fill{background:var(--heat-5)}
+
+/* --- 영수증·브랜드 행의 계기 타일 --- */
+.meters{gap:10px;margin-top:16px}
+.meter{flex:1 1 92px;background:color-mix(in srgb,var(--soft) 55%,transparent);
+  border:1px solid color-mix(in srgb,var(--line) 65%,transparent);
+  border-radius:10px;padding:10px 6px 9px}
+.meter svg{display:block;margin:0 auto}
+.meter .val{font-size:20px;font-variant-numeric:tabular-nums;line-height:1.25}
+.meter .lab{margin-top:2px;font-weight:600}
+.meter:nth-child(1) .val{color:var(--green)}  /* 합의도 */
+.meter:nth-child(2) .val{color:var(--red)}    /* 편향도 */
+.receipt-verdict{line-height:1.65}
+
+/* --- 표 공통: 숫자 정렬·머리글 위계 --- */
+table.corr{font-variant-numeric:tabular-nums}
+table.corr th{font-size:12.5px;letter-spacing:.01em}
+table.corr td{padding:9px 10px}
+.cat-table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--soft) 38%,var(--panel))}
+.cat-table tbody tr:hover td{background:color-mix(in srgb,var(--soft) 70%,var(--panel))}
+.cmp-table th:first-child{text-align:left}
+
+/* --- 히트맵: 붙은 색면 → 간격 있는 둥근 타일, 행 추적 강화 --- */
+table.heatmap{border-collapse:separate;border-spacing:0;background:var(--panel)}
+table.heatmap th{border:none}
+table.heatmap tr:first-child th{border-bottom:2px solid var(--line);
+  color:var(--muted);font-size:12px;padding:10px 4px}
+table.heatmap th[scope=row]{background:color-mix(in srgb,var(--soft) 55%,var(--panel));
+  border-right:1px solid var(--line);font-size:13.5px;font-weight:600;padding:4px 12px 4px 14px}
+table.heatmap th[scope=row] a{color:var(--ink);text-decoration:none}
+table.heatmap th[scope=row] a:hover{color:var(--red);text-decoration:underline}
+table.heatmap .cat-avg{display:inline-block;margin-left:6px;padding:1px 7px;
+  background:var(--panel);border:1px solid var(--line);border-radius:99px;
+  font-size:11.5px;font-variant-numeric:tabular-nums;vertical-align:1px}
+table.heatmap tbody tr:hover th[scope=row],
+table.heatmap tr:hover th[scope=row]{background:var(--soft)}
+table.heatmap td{background:var(--panel)!important;border:none;padding:2px}
+table.heatmap td a{display:flex;align-items:center;justify-content:center;
+  min-height:38px;border-radius:6px;font-variant-numeric:tabular-nums;
+  transition:filter .12s ease,transform .12s ease,box-shadow .12s ease}
+table.heatmap td[style*="#b3372a"] a{background:var(--heat-1);color:#fff}
+table.heatmap td[style*="#d97b4f"] a{background:var(--heat-2);color:#1c1a15}
+table.heatmap td[style*="#e0b34c"] a{background:var(--heat-3);color:#1c1a15}
+table.heatmap td[style*="#7fb069"] a{background:var(--heat-4);color:#1c1a15}
+table.heatmap td[style*="#2e7d4f"] a{background:var(--heat-5);color:#fff}
+table.heatmap td a:hover{filter:brightness(1.09);transform:translateY(-1px);
+  box-shadow:0 3px 8px rgba(28,26,21,.28);position:relative;z-index:2}
+
+/* --- 주요 버튼: 호버를 경고색이 아닌 잉크 심화로 --- */
+.searchrow button:hover,.share-btn:hover{
+  background:color-mix(in srgb,var(--ink) 86%,var(--red));
+  border-color:color-mix(in srgb,var(--ink) 86%,var(--red))}
+
+@media(prefers-color-scheme:dark){
+  :root{--amber-graphic:#e0a44a}
+  ::selection{background:#8a6d2f}
+  table.heatmap td a{filter:saturate(.88) brightness(.96)}
+  table.heatmap td a:hover{filter:saturate(.95) brightness(1.08)}
+  .searchrow button:hover,.share-btn:hover{color:#171512}
+}
+@media(max-width:640px){
+  :root{--section-pad:30px;--card-pad:16px}
+  main>section.checker{margin-top:20px;padding:20px 16px}
+  section.compare{padding-top:26px}
+  .gauge{padding:16px 8px 14px}
+  .meter{flex-basis:30%}
+  table.heatmap td a{min-width:34px;min-height:36px;padding:6px 2px}
+  table.heatmap th[scope=row]{padding-left:10px}
+  .method dt{padding-bottom:0;border-bottom:none}
+  .method dd{padding-top:2px}
+}
+@media(prefers-reduced-motion:reduce){table.heatmap td a:hover{transform:none}}
+@media print{
+  :root{--section-pad:22px}
+  table.heatmap td{background:#fff!important}
+  table.heatmap td a{-webkit-print-color-adjust:exact;print-color-adjust:exact;min-height:0}
+  .solo,.gauge,.brand-row{break-inside:avoid}
+  .meter{background:none}
+}

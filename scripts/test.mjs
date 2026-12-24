@@ -1,5 +1,11 @@
 // 데이터·코드 무결성 검증. 실행: node scripts/test.mjs
-import { readFileSync, existsSync } from 'node:fs';
+// 실데이터 검사에 더해, 깨진 데이터·빈 카테고리 같은 경계 입력을 임시 폴더에서
+// 실제 build.mjs에 넣어 (1) 검증 오류로 멈추고 (2) 기존 산출물을 건드리지
+// 않는지까지 확인한다. 임시 폴더 밖(실제 산출물)은 이 테스트가 쓰지 않는다.
+import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import assert from 'node:assert';
 const root = new URL('..', import.meta.url).pathname;
 const data = JSON.parse(readFileSync(root + 'data/data.json', 'utf8'));
@@ -94,4 +100,203 @@ for (const cat of data.categories) {
 }
 assert.ok(sitemap.includes('xmlns:image=') && sitemap.includes('<image:loc>'), 'sitemap 이미지 확장 있음');
 assert.ok(sitemap.includes('<changefreq>weekly</changefreq>'), 'sitemap 주기 있음');
+
+// ── 안정성: 실데이터 경계값·타입 심층 검사 ────────────────────────────────
+// build.mjs 사전 검증과 같은 전제를 테스트 쪽에서도 독립으로 확인한다.
+// (한쪽만 고쳐 전제가 어긋나는 것을 잡기 위한 이중 검사다.)
+{
+  const raw = readFileSync(root + 'data/data.json', 'utf8');
+  assert.ok(!/:\s*(NaN|Infinity)\b/.test(raw), '데이터 원문에 NaN/Infinity 없음');
+  assert.ok(!raw.toLowerCase().includes('</script'), '데이터에 </script> 없음');
+  assert.ok(Math.abs(data.models.reduce((a, m) => a + m.weight, 0) - 1) <= 1e-6, '패널 가중치 합 1');
+  assert.equal(new Set(data.models.map(m => m.id)).size, 6, '모델 id 중복 없음');
+  assert.equal(new Set(data.models.map(m => m.provider)).size, 4, '제공자 네 가족');
+  const from = Date.parse(data.window.from_week + 'T00:00:00Z');
+  const to = Date.parse(data.window.to_week + 'T00:00:00Z');
+  assert.equal(to - from, 21 * 864e5, '측정 구간 최근 4주(21일 간격)');
+  for (const f of ['collectedAt', 'rankingsCollectedAt', 'graphCollectedAt', 'questionsCollectedAt'])
+    assert.ok(Number.isFinite(Date.parse(data[f])), `${f} 파싱 가능`);
+  const modelIds = data.models.map(m => m.id).join(',');
+  for (const cat of data.categories) {
+    assert.match(cat.key, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, `${cat.key} 슬러그 형식(경로 탈출 불가)`);
+    assert.equal(cat.surfaces.join(','), modelIds, `${cat.key} surfaces 순서 = 모델 순서`);
+    assert.equal(cat.rows.length, 20, `${cat.key} 행 20개(빈/부분 카테고리 아님)`);
+    assert.equal(cat.weekStart, data.window.to_week, `${cat.key} weekStart = 구간 종료`);
+    assert.equal(new Set(cat.rows.map(r => r.name)).size, 20, `${cat.key} 브랜드 이름 중복 없음`);
+    const catTrials = cat.rows[0].cells[0].trials;
+    cat.rows.forEach((row, ri) => {
+      const id = `${cat.key}/${row.name}`;
+      assert.equal(row.rank, ri + 1, `${id} 순위순 정렬`);
+      assert.ok(row.prevRank === null || (Number.isSafeInteger(row.prevRank) && row.prevRank > 0), `${id} prevRank`);
+      assert.ok(Number.isFinite(row.score) && row.score >= 0, `${id} score 유한`);
+      let sumM = 0, sumT = 0;
+      for (const c of row.cells) {
+        assert.ok(Number.isSafeInteger(c.mentions) && Number.isSafeInteger(c.trials), `${id} 셀 정수`);
+        assert.ok(c.trials > 0 && c.mentions >= 0 && c.mentions <= c.trials, `${id} 셀 범위`);
+        assert.equal(c.trials, catTrials, `${id} 카테고리 안 trials 균일`);
+        sumM += c.mentions; sumT += c.trials;
+      }
+      assert.equal(row.total.mentions, sumM, `${id} total.mentions 합계`);
+      assert.equal(row.total.trials, sumT, `${id} total.trials 합계`);
+      assert.ok(Number.isSafeInteger(row.answers) && row.answers >= 0 && row.answers <= sumT, `${id} answers 범위`);
+      row.partners.forEach((p, i) => {
+        assert.ok(p.answers <= row.answers, `${id} 파트너 동시언급 <= 답변`);
+        if (i) assert.ok(row.partners[i - 1].answers >= p.answers, `${id} 파트너 내림차순`);
+      });
+    });
+    assert.equal(cat.citations.answers.length, 6, `${cat.key} 인용 답변 6곳`);
+    cat.citations.answers.forEach((a, i) => {
+      assert.equal(a.model, data.models[i].id, `${cat.key} 인용 답변 모델 순서`);
+      assert.ok(a.cited >= 0 && a.cited <= a.asked, `${cat.key} cited<=asked`);
+    });
+    assert.ok(cat.citations.domains.length > 0, `${cat.key} 인용 도메인 있음`);
+    cat.citations.domains.forEach((d, i) => {
+      assert.ok(d.models >= 1 && d.models <= 6 && d.responses > 0, `${cat.key} 도메인 범위`);
+      if (i) assert.ok(cat.citations.domains[i - 1].responses >= d.responses, `${cat.key} 도메인 내림차순`);
+    });
+  }
+  // 산출물에 계산 실패 흔적(NaN/undefined)이 값으로 찍히지 않았는지
+  for (const file of htmlFiles) {
+    const html = readFileSync(root + file, 'utf8');
+    assert.ok(!/(?:^|[\s>(])NaN(?:[\s<)%]|$)/.test(html), `${file} NaN 값 없음`);
+    assert.ok(!/(?:^|[\s>(])undefined(?:[\s<)]|$)/.test(html), `${file} undefined 값 없음`);
+  }
+}
+
+// ── 안정성: 깨진 데이터로 실제 빌드를 돌리는 경계 테스트 ──────────────────
+// 임시 폴더에 build.mjs와 변형한 data.json, 그리고 기존 산출물 흉내(센티넬)를
+// 놓고 실행한다. 깨진 입력은 검증 오류(종료 코드 != 0, '데이터 검증 실패')로
+// 멈추고 센티넬이 그대로여야 하며, 극단값이지만 유효한 입력은 NaN 없이
+// 빌드돼야 한다.
+{
+  const buildCode = readFileSync(root + 'scripts/build.mjs', 'utf8');
+  // 케이스마다 임시 폴더가 따로라 병렬로 돌려도 서로 간섭하지 않는다.
+  const runBuild = async mutate => {
+    const dir = mkdtempSync(join(tmpdir(), 'genrank-test-'));
+    try {
+      mkdirSync(join(dir, 'scripts')); mkdirSync(join(dir, 'data'));
+      mkdirSync(join(dir, 'c', 'keep'), { recursive: true });
+      writeFileSync(join(dir, 'scripts', 'build.mjs'), buildCode);
+      writeFileSync(join(dir, 'index.html'), 'SENTINEL-INDEX');
+      writeFileSync(join(dir, 'sitemap.xml'), 'SENTINEL-SITEMAP');
+      writeFileSync(join(dir, 'robots.txt'), 'SENTINEL-ROBOTS');
+      writeFileSync(join(dir, 'c', 'keep', 'index.html'), 'SENTINEL-CAT');
+      const input = mutate(structuredClone(data));
+      writeFileSync(join(dir, 'data', 'data.json'),
+        typeof input === 'string' ? input : JSON.stringify(input));
+      const r = await new Promise((resolve, reject) => {
+        const child = spawn(process.execPath, [join(dir, 'scripts', 'build.mjs')], { cwd: dir });
+        let stdout = '', stderr = '';
+        const timer = setTimeout(() => child.kill('SIGKILL'), 60000);
+        child.stdout.on('data', d => stdout += d);
+        child.stderr.on('data', d => stderr += d);
+        child.on('error', reject);
+        child.on('close', status => { clearTimeout(timer); resolve({ status, stdout, stderr }); });
+      });
+      const read = p => existsSync(join(dir, p)) ? readFileSync(join(dir, p), 'utf8') : null;
+      return { status: r.status, stdout: r.stdout, stderr: r.stderr,
+        sentinel: [read('index.html'), read('sitemap.xml'), read('robots.txt'), read('c/keep/index.html')],
+        catDirs: existsSync(join(dir, 'c')) ? readdirSync(join(dir, 'c')).length : -1,
+        index: read('index.html'), sitemap: read('sitemap.xml') };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  const runPool = async (items, fn, limit = 8) => {
+    const out = new Array(items.length);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) { const i = next++; out[i] = await fn(items[i]); }
+    }));
+    return out;
+  };
+  const SENTINEL = ['SENTINEL-INDEX', 'SENTINEL-SITEMAP', 'SENTINEL-ROBOTS', 'SENTINEL-CAT'];
+  // [이름, 변형, 오류 메시지에 있어야 할 조각]
+  const broken = [
+    ['깨진 JSON', () => '{broken', '읽기/파싱 불가'],
+    ['최상위 null', () => null, '최상위 값이 객체가 아님'],
+    ['최상위 배열', () => [], '최상위 값이 객체가 아님'],
+    ['빈 카테고리 목록', d => (d.categories = [], d), '카테고리 수 < 70'],
+    ['부분 수집(카테고리 10개)', d => (d.categories = d.categories.slice(0, 10), d), '부분 수집 의심'],
+    ['빈 카테고리(rows=[])', d => (d.categories[0].rows = [], d), '행 수 != 20'],
+    ['행 19개', d => (d.categories[0].rows.pop(), d), '행 수 != 20'],
+    ['카테고리 key 중복', d => (d.categories[1].key = d.categories[0].key, d), '카테고리 중복'],
+    ['key 경로 탈출', d => (d.categories[0].key = '../escape', d), '슬러그 형식 아님'],
+    ['모델 5곳', d => (d.models.pop(), d), '모델 수 != 6'],
+    ['가중치 합 깨짐', d => (d.models[0].weight = 0.9, d), '패널 가중치 합 != 1'],
+    ['제공자 가족 수 변화', d => (d.models[5].provider = 'NewCo', d), '제공자 가족 수 != 4'],
+    ['surfaces 순서 뒤바뀜', d => (d.categories[0].surfaces.reverse(), d), 'surfaces 순서'],
+    ['mentions>trials', d => (d.categories[0].rows[0].cells[0].mentions = 9999, d), 'mentions/trials 이상'],
+    ['mentions 소수', d => (d.categories[0].rows[0].cells[0].mentions = 1.5, d), 'mentions/trials 이상'],
+    ['mentions 문자열', d => (d.categories[0].rows[0].cells[0].mentions = '3', d), 'mentions/trials 이상'],
+    ['mentions 음수', d => (d.categories[0].rows[0].cells[0].mentions = -1, d), 'mentions/trials 이상'],
+    ['trials 0', d => { const c = d.categories[0].rows[0].cells[0]; c.trials = 0; c.mentions = 0; return d; }, 'mentions/trials 이상'],
+    ['셀 5개', d => (d.categories[0].rows[0].cells.pop(), d), 'cells 수 != 6'],
+    ['trials 불균일', d => { const r = d.categories[0].rows[0]; r.cells[0].trials++; r.total.trials++; return d; }, 'trials가 카테고리 공통값과 다름'],
+    ['total.mentions 불일치', d => (d.categories[0].rows[0].total.mentions++, d), 'total 불일치'],
+    ['total.trials 불일치', d => (d.categories[0].rows[0].total.trials++, d), 'total 불일치'],
+    ['total 없음', d => (delete d.categories[0].rows[0].total, d), 'total 불일치'],
+    ['순위 뒤바뀜', d => { const r = d.categories[0].rows; [r[0].rank, r[1].rank] = [r[1].rank, r[0].rank]; return d; }, 'rank가 행 순서와 다름'],
+    ['prevRank 0', d => (d.categories[0].rows[0].prevRank = 0, d), 'prevRank 이상'],
+    ['prevRank 소수', d => (d.categories[0].rows[0].prevRank = 1.5, d), 'prevRank 이상'],
+    ['prevRank 전부 null(순위 수집 실패)', d => { d.categories.forEach(c => c.rows.forEach(r => r.prevRank = null)); return d; }, 'rankings 부분 수집 의심'],
+    ['score 문자열', d => (d.categories[0].rows[0].score = 'high', d), 'score 이상'],
+    ['브랜드 이름 공백', d => (d.categories[0].rows[0].name = '  ', d), 'name 이상'],
+    ['브랜드 이름 중복', d => (d.categories[0].rows[1].name = d.categories[0].rows[0].name, d), '브랜드 이름 중복'],
+    ['window 없음', d => (delete d.window, d), 'window.from_week/to_week'],
+    ['window 역전', d => ([d.window.from_week, d.window.to_week] = [d.window.to_week, d.window.from_week], d), '최근 4주'],
+    ['없는 날짜(2월 30일)', d => (d.window.to_week = '2026-02-30', d), 'window.from_week/to_week'],
+    ['수집 시각 깨짐', d => (d.collectedAt = '어제', d), 'collectedAt 수집 시각'],
+    ['수집 시각 누락(부분 수집)', d => (delete d.graphCollectedAt, d), 'graphCollectedAt 수집 시각'],
+    ['methodology 없음', d => (delete d.methodology, d), 'methodology'],
+    ['source 다름', d => (d.source = 'Elsewhere', d), 'source가 GenRank.com이 아님'],
+    ['질문 텍스트 비어 있음', d => (d.categories[0].questionTexts = [], d), 'questionTexts'],
+    ['인용 도메인 비어 있음', d => (d.categories[0].citations.domains = [], d), 'citations.domains 비어 있음'],
+    ['인용 cited>asked', d => (d.categories[0].citations.answers[0].cited = 9999, d), 'citations.answers[0] 이상'],
+    ['인용 주 불일치', d => (d.categories[0].citations.weekStart = d.categories[0].previousWeek, d), 'citations.weekStart'],
+    ['카테고리 주 불일치', d => (d.categories[0].weekStart = d.categories[0].previousWeek, d), 'weekStart가 window.to_week와 다름'],
+    ['파트너 동시언급 초과', d => { const r = d.categories[0].rows[0]; r.partners[0].answers = r.answers + 1; return d; }, 'partners[0] 이상'],
+    ['brands 너무 적음', d => (d.categories[0].brands = 3, d), 'brands 이상'],
+    ['url 다른 호스트', d => (d.categories[0].url = 'https://example.com/c/' + d.categories[0].key, d), 'url 이상'],
+    ['API 키 섞임', d => (d.categories[0].rows[0].name = 'grk_testsecret', d), 'API 키로 보이는 문자열'],
+    ['</script> 섞임', d => (d.categories[0].rows[0].name = 'x</script><script>alert(1)', d), '</script> 문자열 포함'],
+  ];
+  const brokenResults = await runPool(broken, ([, mutate]) => runBuild(mutate));
+  broken.forEach(([name, , needle], i) => {
+    const r = brokenResults[i];
+    assert.notEqual(r.status, 0, `${name}: 빌드 실패해야 함`);
+    assert.ok(r.stderr.includes('데이터 검증 실패'), `${name}: 검증 오류 메시지 (${r.stderr.slice(0, 200)})`);
+    assert.ok(r.stderr.includes(needle), `${name}: 오류에 "${needle}" 포함 (${r.stderr.slice(0, 300)})`);
+    assert.ok(!r.stdout.includes('built:'), `${name}: built 로그 없음`);
+    assert.deepEqual(r.sentinel, SENTINEL, `${name}: 기존 산출물 무변경`);
+    assert.equal(r.catDirs, 1, `${name}: c/ 무변경(센티넬만)`);
+  });
+  // 오류 메시지가 비밀값을 그대로 찍지 않는지
+  const secretCase = brokenResults[broken.findIndex(([name]) => name === 'API 키 섞임')];
+  assert.ok(!secretCase.stderr.includes('grk_testsecret'), '검증 오류에 API 키 값 노출 없음');
+
+  // 유효한 극단값은 빌드되고 NaN/undefined가 찍히지 않아야 한다.
+  const okCases = [
+    ['원본 그대로', d => d],
+    ['한 브랜드 언급 0회', d => { const r = d.categories[0].rows[19];
+      r.cells.forEach(c => c.mentions = 0); r.total.mentions = 0; r.answers = 0; r.partners = []; return d; }],
+    ['한 브랜드 전 AI 만점', d => { const r = d.categories[0].rows[0];
+      r.cells.forEach(c => c.mentions = c.trials); r.total.mentions = r.total.trials; return d; }],
+    ['한 AI만 전부 언급', d => { const r = d.categories[0].rows[0];
+      r.cells.forEach((c, i) => c.mentions = i === 0 ? c.trials : 0);
+      r.total.mentions = r.cells[0].trials; return d; }],
+    ['HTML 특수문자 브랜드명', d => (d.categories[0].rows[0].name = '<b>&"\'테스트', d)],
+  ];
+  const okResults = await runPool(okCases, ([, mutate]) => runBuild(mutate));
+  okCases.forEach(([name], i) => {
+    const r = okResults[i];
+    assert.equal(r.status, 0, `${name}: 빌드 성공해야 함 (${r.stderr.slice(0, 300)})`);
+    assert.ok(r.stdout.includes('built:'), `${name}: built 로그`);
+    assert.equal(r.catDirs, data.categories.length, `${name}: 카테고리 페이지 수`);
+    assert.equal((r.sitemap.match(/<url>/g) || []).length, data.categories.length + 1, `${name}: sitemap URL 수`);
+    assert.ok(!/(?:^|[\s>(])NaN(?:[\s<)%]|$)/.test(r.index), `${name}: NaN 값 없음`);
+    assert.ok(!/(?:^|[\s>(])undefined(?:[\s<)]|$)/.test(r.index), `${name}: undefined 값 없음`);
+    if (name.includes('HTML 특수문자'))
+      assert.ok(r.index.includes('&lt;b&gt;&amp;&quot;&#39;테스트'), '브랜드명 HTML 이스케이프');
+  });
+  console.log(`안정성 경계: 깨진 입력 ${broken.length}종 거부+산출물 무변경, 유효 극단값 ${okCases.length}종 빌드 확인`);
+}
 _log();

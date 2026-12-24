@@ -186,12 +186,22 @@ function suggestBrands(q) {
 
 function receiptText(item) {
   const m = item.m, w = DATA.window;
+  const altInfo = alternativesFor(item), guide = decisionGuide(item, altInfo);
+  const alt = altInfo.alts[0];
+  const tasks = decisionTasks(item, altInfo);
+  const done = new Set(decisionChecks(item));
+  const remaining = tasks.filter(t => !done.has(t.key)).map(t => t.label);
+  const compareURL = alt ? `${location.origin}${location.pathname}?a=${encodeURIComponent(item.row.name)}&acat=${encodeURIComponent(item.cat.key)}&b=${encodeURIComponent(alt.row.name)}&bcat=${encodeURIComponent(alt.cat.key)}` : null;
   return [
     `[구매 전 검증 영수증] ${item.row.name} (${item.cat.name} ${item.row.rank}위)`,
+    `${guide.question} ${guide.label} — ${guide.next}`,
+    `신호: 통과 ${guide.passes} · 주의 ${guide.warns} · 위험 ${guide.fails}${guide.fails ? ` (위험: ${guide.signals.filter(s => s.state === 'fail').map(s => s.label).join(', ')})` : ''}`,
     `판정: ${verdictSentence(item)}`,
     `합의도 ${m.consensus} · 편향도 ${m.bias} · 지지 AI ${m.support}/6 · 버팀 점수 ${m.robustScore} · 무너짐 지수 ${m.fragility}`,
     `독립 목소리: 가족 지지 ${m.familySupport}/4 · 가족 합의도 ${m.familyConsensus} · 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳`,
     `합의 보정 순위 ${item.adjRank}위 (공식 ${item.row.rank}위와 ${Math.abs(item.adjGap)}계단 차이)`,
+    ...(alt ? [`대안: ${alt.row.name} (${alt.cat.name} ${alt.row.rank}위, 버팀 ${alt.m.robustScore} vs 이 브랜드 ${m.robustScore})`, `1:1 비교: ${compareURL}`] : []),
+    remaining.length ? `아직 안 한 체크: ${remaining.join(' / ')}` : '결제 전 체크리스트: 모두 확인함',
     MODELS.map((model, i) => `${model.name} ${pct(m.rates[i])}`).join(' / '),
     `측정 ${w.from_week}~${w.to_week} · 출처: GenRank.com`,
     receiptURL(item),
@@ -268,10 +278,12 @@ function renderWatchlist() {
     const item = findExact(entry.name, entry.cat);
     if (!item) return `<article class="solo"><div class="name">${esc(entry.name)}</div><div class="cat">이번 측정 상위 브랜드에서 못 찾음</div>
       <div class="receipt-actions"><button type="button" class="share-btn" data-share="save" data-brand="${esc(entry.name)}" data-cat="${esc(entry.cat || '')}">보관함에서 빼기</button></div></article>`;
-    const m = item.m;
+    const m = item.m, guide = decisionGuide(item);
+    const tasks = decisionTasks(item), checked = decisionChecks(item).filter(k => tasks.some(t => t.key === k)).length;
     return `<article class="solo"><div class="name">${esc(item.row.name)}</div>
       <div class="cat">${esc(item.cat.name)} ${item.row.rank}위${item.row.prevRank != null ? ` (지난주 ${item.row.prevRank}위)` : ' (신규 진입)'}</div>
-      <div class="verdict"><span class="badge ${verdict(m)[1]}">${verdict(m)[0]}</span> 합의도 ${m.consensus} · 편향도 ${m.bias}</div>
+      <div class="verdict"><span class="badge ${guide.cls}">${guide.question} ${guide.label}</span>
+      <span class="badge ${verdict(m)[1]}">${verdict(m)[0]}</span> 합의도 ${m.consensus} · 편향도 ${m.bias} · 체크 ${checked}/${tasks.length}</div>
       <div class="receipt-actions">
         <button type="button" class="share-btn" data-share="recheck" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">다시 검사</button>
         <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">보관함에서 빼기</button>
@@ -310,16 +322,153 @@ function simulateExclusion(item, excluded) {
   };
 }
 
+// ---- 구매 결정 흐름: 분석을 "그래서 사도 되나, 다음에 뭘 하나"로 번역한다 ----
+// 제품·서비스·소프트웨어·디지털 자산은 구매, 나머지는 선택으로 묻는다.
+const BUY_ROOTS = new Set(['products', 'services', 'software', 'digital-assets']);
+// 대안: 버팀 점수가 더 높은 후보가 있으면 그쪽을, 없으면(카테고리 1등이어도
+// 비교 상대는 필요하므로) 바로 아래 후보를 "같이 볼 대안"으로 낸다.
+function alternativesFor(item) {
+  const peers = ALL.filter(x => x.cat.key === item.cat.key && x.row.name !== item.row.name)
+    .sort((a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean);
+  const stronger = peers.filter(x => x.m.robustScore > item.m.robustScore);
+  return stronger.length ? { alts: stronger.slice(0, 3), stronger: true }
+    : { alts: peers.slice(0, 3), stronger: false };
+}
+const waParticle = name => { const ch = [...String(name)].filter(c => /[0-9A-Za-z\uac00-\ud7a3]/.test(c)).at(-1);
+  const code = ch ? ch.charCodeAt(0) - 0xac00 : -1;
+  return code >= 0 && code < 11172 ? (code % 28 ? '과' : '와') : '와(과)'; };
+// 신호 6개를 통과/주의/위험으로 나눠 보여주고, 그 조합으로 행동 4단계 중 하나를 고른다.
+// 새 점수를 만들지 않는다: 어떤 신호가 걸렸는지가 그대로 이유가 된다.
+function decisionGuide(item, altInfo = alternativesFor(item), seenIdx = -1) {
+  const m = item.m, buy = BUY_ROOTS.has(item.cat.root);
+  const alt = altInfo.alts[0];
+  const grade = evidenceGrade(item)[0];
+  const sc = sourceConcentration(item.cat);
+  const signals = [
+    { label: '지지 AI', state: m.support >= 5 ? 'pass' : m.support >= 3 ? 'warn' : 'fail',
+      detail: `여섯 중 ${m.support}곳이 10% 이상 언급합니다` },
+    { label: '독립 목소리', state: m.familySupport >= 3 ? 'pass' : m.familySupport === 2 ? 'warn' : 'fail',
+      detail: `제공자 가족 ${m.familySupport}/4곳 지지 · 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳` },
+    { label: '한 AI 의존', state: (m.fragility >= 30 || m.topShare >= 0.5) ? 'fail' : m.fragility >= 15 ? 'warn' : 'pass',
+      detail: `무너짐 지수 ${m.fragility} · 가장 많이 민 ${MODELS[m.topIdx].name} 비중 ${pct(m.topShare)}` },
+    { label: '증거량', state: grade === '낮음' ? 'warn' : 'pass',
+      detail: `증거 등급 ${grade} · 답변 ${m.trials.toLocaleString()}회 · 질문 ${item.cat.questions}개` },
+    { label: '출처 집중', state: sc && sc.share >= 0.5 ? 'warn' : 'pass',
+      detail: sc ? `상위 출처 중 ${sc.top.domain}가 ${pct(sc.share)}` : '인용 출처 정보 없음' },
+    { label: '더 버티는 대안', state: altInfo.stronger && alt && alt.m.robustScore - m.robustScore >= 8 ? 'warn' : 'pass',
+      detail: altInfo.stronger && alt ? `${alt.row.name} 버팀 ${alt.m.robustScore} (이 브랜드 ${m.robustScore})`
+        : '같은 카테고리에서 크게 앞서는 대안은 없습니다' },
+  ];
+  const passes = signals.filter(s => s.state === 'pass').length;
+  const warns = signals.filter(s => s.state === 'warn').length;
+  const fails = signals.filter(s => s.state === 'fail').length;
+  let level, label, cls, next;
+  if (m.support <= 1 || (m.topShare >= 0.5 && m.support <= 2) || fails >= 2) {
+    level = 'hold'; label = '지금은 보류하세요'; cls = 'b-red';
+    next = `${buy ? '결제를' : '선택을'} 미루세요. ${alt ? `${alt.row.name} 같은 대안과 비교하거나, ` : ''}보관함에 저장해 다음 주 측정에서 지지가 늘었는지 다시 보는 쪽이 안전합니다.`;
+  } else if (m.support >= 5 && m.familySupport >= 3 && m.fragility < 25 && m.robustScore >= 65 && fails === 0) {
+    level = 'go'; label = '후보로 올려도 됩니다'; cls = 'b-green';
+    next = 'AI 합의 쪽에서는 걸림이 적습니다. 남은 건 AI가 모르는 것뿐입니다 — 아래 체크리스트에서 가격·후기·조건만 확인하고 정하세요.';
+  } else if (m.support >= 4 && m.familySupport >= 2 && m.fragility < 30) {
+    level = 'compare'; label = '대안과 비교한 뒤 정하세요'; cls = 'b-amber';
+    next = alt ? `바로 정하지 말고 ${alt.row.name}(버팀 ${alt.m.robustScore}, 이 브랜드 ${m.robustScore})${waParticle(alt.row.name)} 1:1로 비교한 뒤, 가격·용도가 맞는 쪽을 고르세요.`
+      : '바로 정하지 말고 다른 후보 하나와 나란히 비교한 뒤 정하세요.';
+  } else {
+    level = 'check'; label = '한 번 더 확인하고 정하세요'; cls = 'b-amber';
+    const otherSupport = seenIdx >= 0 ? m.rates.filter((r, j) => j !== seenIdx && r >= 0.10).length : null;
+    next = seenIdx >= 0
+      ? `${MODELS[seenIdx].name}에서 본 추천이라면, 그 AI를 뺀 나머지 지지 ${otherSupport}/5곳부터 보세요. 다른 AI 답변 2곳${alt ? `과 ${alt.row.name} 비교` : ''}까지 확인하고 정하세요.`
+      : `가장 많이 민 ${MODELS[m.topIdx].name} 말고 다른 AI 답변 2곳을 확인하고${alt ? `, ${alt.row.name}${waParticle(alt.row.name)} 비교한 뒤` : ''} 정하세요.`;
+  }
+  return { level, label, cls, next, signals, passes, warns, fails, buy,
+    question: buy ? '사도 되나?' : '선택해도 되나?' };
+}
+function decisionGuideHTML(item, altInfo, guide) {
+  const alt = altInfo.alts[0];
+  const stateBadge = { pass: ['통과', 'b-green'], warn: ['주의', 'b-amber'], fail: ['위험', 'b-red'] };
+  return `<div class="counterfactual decision-guide">
+    <strong>${guide.question} 행동 가이드</strong>
+    <span class="badge ${guide.cls}">${guide.label}</span>
+    <span class="evidence">신호 통과 ${guide.passes} · 주의 ${guide.warns} · 위험 ${guide.fails} — 아래 분석을 사기 전에 할 행동으로 줄인 것입니다.</span>
+    <p style="margin:8px 0"><strong>다음 행동:</strong> ${esc(guide.next)}</p>
+    <div>${guide.signals.map(s => `<div><span class="badge ${stateBadge[s.state][1]}">${stateBadge[s.state][0]}</span> <strong>${s.label}</strong> — ${esc(s.detail)}</div>`).join('')}</div>
+    <div class="receipt-actions">
+      ${alt ? `<button type="button" class="share-btn" data-share="vs-alt" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" data-alt="${esc(alt.row.name)}" data-alt-cat="${esc(alt.cat.key)}">대안 ${esc(alt.row.name)}${waParticle(alt.row.name)} 1:1 비교</button>` : ''}
+      <button type="button" class="share-btn" data-share="goto-check">${guide.buy ? '결제 전' : '결정 전'} 체크리스트로 ↓</button>
+    </div>
+  </div>`;
+}
+// AI 합의로 알 수 없는 것(가격·후기·조건)은 사용자가 직접 체크한다.
+// 체크 상태는 브랜드별로 저장돼, 보관함에서 다시 열어도 이어서 확인할 수 있다.
+const DECISION_KEY = 'bias-meter-decision-checks';
+function decisionTasks(item, altInfo = alternativesFor(item), seenIdx = -1) {
+  const alt = altInfo.alts[0], root = item.cat.root;
+  const terms = root === 'products' ? '반품·교환·A/S 조건을 확인했다'
+    : root === 'software' || root === 'services' ? '해지·환불·자동결제 조건을 확인했다'
+    : root === 'digital-assets' ? '수수료·출금 조건과 손실 가능성을 확인했다'
+    : '취소·변경 조건을 확인했다';
+  return [
+    { key: 'alt', label: alt ? `대안 ${alt.row.name}${waParticle(alt.row.name)} 가격·조건을 나란히 비교했다` : '다른 후보 1개와 가격·조건을 비교했다' },
+    { key: 'review', label: '광고 아닌 실사용 후기·경험담을 2개 이상 봤다' },
+    { key: 'price', label: BUY_ROOTS.has(root) ? '총가격(배송·구독·추가비용 포함)이 예산 안이다' : '비용·시간이 예산과 일정 안이다' },
+    { key: 'terms', label: terms },
+    { key: 'cross', label: seenIdx >= 0 ? `${MODELS[seenIdx].name} 말고 다른 AI 답변도 확인했다` : '한 AI 답변만 보지 않고 다른 AI 의견도 확인했다' },
+  ];
+}
+function decisionChecks(item) {
+  const all = storageGet(DECISION_KEY, {});
+  const list = all && typeof all === 'object' && !Array.isArray(all) ? all[`${item.row.name}|${item.cat.key}`] : null;
+  return Array.isArray(list) ? list.filter(k => typeof k === 'string') : [];
+}
+function saveDecisionCheck(item, key, checked) {
+  const stored = storageGet(DECISION_KEY, {});
+  const all = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+  const id = `${item.row.name}|${item.cat.key}`;
+  const next = checked ? [...new Set([...decisionChecks(item), key])]
+    : decisionChecks(item).filter(k => k !== key);
+  delete all[id];
+  if (next.length) all[id] = next;
+  for (const old of Object.keys(all).slice(0, Math.max(0, Object.keys(all).length - 100))) delete all[old];
+  storageSet(DECISION_KEY, all);
+  return next;
+}
+function checkProgressText(done, total, level) {
+  if (done < total) return `${total}개 중 ${done}개 확인 — 남은 ${total - done}개를 마저 확인하세요.`;
+  if (level === 'hold') return '체크는 다 했지만 AI 지지는 여전히 약합니다. 그래도 고른다면 그 이유를 메모해 두세요.';
+  if (level === 'go') return '체크 완료 — AI 합의와 직접 확인이 모두 갖춰졌습니다. 이제 정해도 됩니다.';
+  return '체크 완료 — 대안 비교까지 마쳤다면 이제 정해도 됩니다.';
+}
+function decisionChecklistHTML(item, altInfo, guide, seenIdx) {
+  const tasks = decisionTasks(item, altInfo, seenIdx);
+  const done = new Set(decisionChecks(item));
+  const doneCount = tasks.filter(t => done.has(t.key)).length;
+  return `<div class="decision-check" id="decisionChecklist" data-level="${guide.level}">
+    <strong>${guide.buy ? '결제 전' : '결정 전'} 마지막 체크 — AI가 모르는 것만 직접 확인</strong>
+    <div style="display:grid;gap:8px;margin-top:10px">${tasks.map(t => `<label class="sim-label" style="align-items:flex-start">
+      <input type="checkbox" class="decision-task" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" data-key="${t.key}"${done.has(t.key) ? ' checked' : ''}> ${esc(t.label)}</label>`).join('')}
+    </div>
+    <p class="sim-result check-progress" role="status">${checkProgressText(doneCount, tasks.length, guide.level)}</p>
+    <span class="evidence" style="display:block;color:var(--muted);font-size:13px">체크 상태는 이 브라우저에 브랜드별로 저장됩니다. 합의도가 높다고 좋은 제품이라는 뜻은 아니니, 위 항목은 합의와 별개로 확인하세요.</span>
+  </div>`;
+}
+function altTradeoff(item, alt, stronger) {
+  if (!stronger) return '이 브랜드가 버팀 점수는 앞섭니다. 가격·용도가 더 맞을 때만 갈아타세요.';
+  if (alt.m.mean < item.m.mean) return '합의는 강하지만 언급 총량은 적습니다 — 덜 유명해도 여섯 AI가 고르게 미는 쪽입니다.';
+  if (alt.m.fragility + 10 <= item.m.fragility) return '합의와 언급량 모두 앞섭고, 한 AI를 빼도 덜 무너집니다.';
+  return '합의와 언급량 모두 이 브랜드보다 앞섭니다.';
+}
+
 function receiptHTML(item, seenIdx = -1) {
   const m = item.m, [vText, vCls] = verdict(m), w = DATA.window;
-  const alts = ALL.filter(x => x.cat.key === item.cat.key && x.row.name !== item.row.name && x.m.robustScore > m.robustScore)
-    .sort((a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean).slice(0, 3);
+  const altInfo = alternativesFor(item), alts = altInfo.alts;
+  const guide = decisionGuide(item, altInfo, seenIdx);
   return `<article class="receipt" aria-label="구매 전 검증 영수증">
     <div class="receipt-head"><span>구매 전 검증 영수증</span><span>${w.from_week} ~ ${w.to_week}</span></div>
     <div class="receipt-name">${esc(item.row.name)}</div>
     <div class="cat">${esc(item.cat.rootName)} · <a href="c/${esc(item.cat.key)}/">${esc(item.cat.name)}</a> ${item.row.rank}위 ·
       <a href="${esc(item.cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a></div>
     <p class="receipt-verdict"><span class="badge ${vCls}">${vText}</span> ${esc(verdictSentence(item))}</p>
+    ${decisionGuideHTML(item, altInfo, guide)}
     ${rankMoveHTML(item)}
     ${barsHTML(m, m.topShare >= 0.5 ? 'solo' : 'consensus')}
     <div class="meters">
@@ -381,20 +530,17 @@ function receiptHTML(item, seenIdx = -1) {
         이 브랜드는 그 AI에서 ${pct(m.rates[seenIdx])} 언급됐고, 나머지 AI 중 ${otherSupport}/5곳이 지지합니다(평균 언급률 ${pct(otherMean)}).
         전체 ${ALL.length.toLocaleString()}개 중 ${esc(MODELS[seenIdx].name)}가 10% 이상 언급한 브랜드 ${cs.n.toLocaleString()}개에서는 ${pct(cs.rate)}가 다른 AI 3곳 이상의 지지도 받았습니다.
         이 비율이 낮을수록 그 AI 한 곳의 추천을 그대로 믿기 어렵습니다.</div>`; })() : ''}
-    ${alts.length ? `<div class="alts"><strong>여섯 AI가 더 합의한 대안</strong> (${esc(item.cat.name)} 안)
-      <ul>${alts.map(a => `<li><button type="button" class="alt-btn" data-brand="${esc(a.row.name)}" data-cat="${esc(a.cat.key)}">${esc(a.row.name)}</button>
-        버팀 ${a.m.robustScore} · 합의도 ${a.m.consensus} · 지지 ${a.m.support}/6 · 무너짐 ${a.m.fragility} · ${a.row.rank}위</li>`).join('')}</ul></div>` : ''}
-    <div class="decision-check">
-      <strong>사기 전 10초 체크</strong>
-      <ol>
-        <li>${m.support >= 5 ? '여섯 AI 중 다섯 이상이 지지합니다.' : `지지 AI가 ${m.support}/6곳이라 다른 AI 답변도 확인하세요.`}</li>
-        <li>${m.fragility >= 25 ? `무너짐 지수 ${m.fragility}: 가장 많이 민 AI를 빼면 지지가 크게 줄어듭니다.` : `무너짐 지수 ${m.fragility}: 한 AI를 빼도 비교적 버팁니다.`}</li>
-        <li>${alts.length ? `더 버티는 대안 ${esc(alts[0].row.name)}(버팀 ${alts[0].m.robustScore})와 비교해 보세요.` : '같은 카테고리에서 더 버티는 대안은 찾지 못했습니다.'}</li>
-      </ol>
-    </div>
+    ${alts.length ? `<div class="alts"><strong>${altInfo.stronger ? '여섯 AI가 더 합의한 대안' : '버팀 점수는 낮지만 같이 볼 대안'}</strong> (${esc(item.cat.name)} 안, 이 브랜드와 나란히)
+      <p class="source-note">괄호는 이 브랜드와의 차이입니다. 숫자가 앞선다고 가격·용도까지 맞는 건 아니니, 1:1 비교에서 언급량과 합의를 같이 보세요.</p>
+      <ul>${alts.map(a => { const dRobust = a.m.robustScore - m.robustScore, dSupport = a.m.support - m.support;
+        const signed = d => d > 0 ? `+${d}` : `${d}`;
+        return `<li><button type="button" class="alt-btn" data-brand="${esc(a.row.name)}" data-cat="${esc(a.cat.key)}">${esc(a.row.name)}</button>
+        ${a.row.rank}위 · 버팀 ${a.m.robustScore} (${signed(dRobust)}) · 합의도 ${a.m.consensus} · 지지 ${a.m.support}/6 (${signed(dSupport)}곳) · 무너짐 ${a.m.fragility} · 평균 언급률 ${pct(a.m.mean)} (이 브랜드 ${pct(m.mean)})
+        <br>${altTradeoff(item, a, altInfo.stronger)}
+        <button type="button" class="alt-btn" data-share="vs-alt" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" data-alt="${esc(a.row.name)}" data-alt-cat="${esc(a.cat.key)}">이 대안과 1:1 비교</button></li>`; }).join('')}</ul></div>` : ''}
+    ${decisionChecklistHTML(item, altInfo, guide, seenIdx)}
     <div class="receipt-actions">
       <button type="button" class="share-btn" data-share="save" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">${isSaved(item.row.name, item.cat.key) ? '보관함에 있음 ✓' : '검사 보관함에 저장'}</button>
-      ${alts.length ? `<button type="button" class="share-btn" data-share="vs-alt" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" data-alt="${esc(alts[0].row.name)}" data-alt-cat="${esc(alts[0].cat.key)}">대안 1위와 비교</button>` : ''}
       <button type="button" class="share-btn" data-share="native" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">공유하기</button>
       <button type="button" class="share-btn" data-share="link" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">영수증 주소 복사</button>
       <button type="button" class="share-btn" data-share="text" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">영수증 텍스트 복사</button>
@@ -463,7 +609,8 @@ function checkBrand(query, seenIdx, catKey, { silent = false } = {}) {
       <div class="solo-list">${dupOthers.map(x => cardHTML(x, x.m.topShare >= 0.5 ? 'solo' : 'consensus')).join('')}</div>` : '') +
     (otherMatches.length ? `<p class="hint" style="margin-top:16px">비슷한 이름도 있습니다: ${otherMatches.map(x =>
       `<button type="button" class="alt-btn" data-brand="${esc(x.row.name)}" data-cat="${esc(x.cat.key)}">${esc(x.row.name)}</button>`).join(' · ')}</p>` : '');
-  if (!silent) announce(`${hit.row.name} (${hit.cat.name} ${hit.row.rank}위) 검사 완료. ${verdict(hit.m)[0]}, 합의도 ${hit.m.consensus}, 편향도 ${hit.m.bias}, 지지 AI ${hit.m.support}/6.`);
+  if (!silent) { const guide = decisionGuide(hit, alternativesFor(hit), seen);
+    announce(`${hit.row.name} (${hit.cat.name} ${hit.row.rank}위) 검사 완료. ${guide.question} ${guide.label}. ${verdict(hit.m)[0]}, 합의도 ${hit.m.consensus}, 편향도 ${hit.m.bias}, 지지 AI ${hit.m.support}/6.`); }
   box.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
 }
 
@@ -512,11 +659,30 @@ function compareBrands(catA, catB, { silent = false } = {}) {
       ${line('버팀 점수', a.m.robustScore, b.m.robustScore)}
       <tr><th scope="row">무너짐 지수 (낮을수록 버팀)</th><td class="${a.m.fragility < b.m.fragility ? 'win' : ''}">${a.m.fragility}</td><td class="${b.m.fragility < a.m.fragility ? 'win' : ''}">${b.m.fragility}</td></tr>
       ${line('가장 많이 민 AI를 뺀 지지', a.m.restSupport, b.m.restSupport, '/5')}
+      ${line('독립 가족 지지', a.m.familySupport, b.m.familySupport, '/4')}
       ${MODELS.map((model, i) => `<tr><th scope="row">${esc(model.name)} 언급률</th><td>${pct(a.m.rates[i])}</td><td>${pct(b.m.rates[i])}</td></tr>`).join('')}
     </table></div>
-    <p class="receipt-verdict">${winner
-      ? `<strong>${esc(winner.row.name)}</strong> 쪽이 여섯 AI 사이에서 더 고르게 지지받습니다. 그래도 품질 보증은 아닙니다.`
-      : '두 브랜드의 지지 양상이 비슷합니다.'}</p>
+    ${(() => { const bothWeak = a.m.support <= 2 && b.m.support <= 2;
+      const meanWinner = a.m.mean === b.m.mean ? null : (a.m.mean > b.m.mean ? a : b);
+      const steadyWinner = a.m.fragility === b.m.fragility ? null : (a.m.fragility < b.m.fragility ? a : b);
+      const guideA = decisionGuide(a), guideB = decisionGuide(b);
+      return `<div class="counterfactual decision-guide">
+      <strong>그래서 어느 쪽?</strong>
+      <span class="badge ${guideA.cls}">${esc(a.row.name)}: ${guideA.label}</span>
+      <span class="badge ${guideB.cls}">${esc(b.row.name)}: ${guideB.label}</span>
+      <p style="margin:8px 0">${bothWeak
+        ? '둘 다 지지 AI가 2곳 이하입니다. 둘 중 하나를 억지로 고르기보다, 같은 카테고리의 다른 후보를 먼저 보거나 보관함에 저장해 다음 주 측정을 기다리세요.'
+        : winner
+          ? `<strong>${esc(winner.row.name)}</strong> 쪽이 여섯 AI 사이에서 더 고르게 지지받습니다(버팀 ${winner.m.robustScore} vs ${winner === a ? b.m.robustScore : a.m.robustScore}). 그래도 품질 보증은 아닙니다.`
+          : '두 브랜드의 지지 양상이 비슷합니다. 가격·용도 같은 AI 밖 조건으로 정하세요.'}</p>
+      <div>언급 총량은 ${meanWinner ? `<strong>${esc(meanWinner.row.name)}</strong>(${pct(meanWinner.m.mean)})` : '비슷하고'},
+        한 AI를 빼도 버티는 쪽은 ${steadyWinner ? `<strong>${esc(steadyWinner.row.name)}</strong>(무너짐 ${steadyWinner.m.fragility})` : '비슷합니다'}.
+        ${meanWinner && winner && meanWinner !== winner ? '많이 언급되는 쪽과 고르게 지지받는 쪽이 다르니, 유명세와 합의를 나눠 보세요.' : ''}</div>
+      <p style="margin:8px 0"><strong>다음 행동:</strong> 고른 쪽 영수증을 열어 가격·후기·반품 조건 체크리스트까지 마치고 정하세요.</p>
+      <div class="receipt-actions">
+        <button type="button" class="share-btn" data-share="open-receipt" data-brand="${esc(a.row.name)}" data-cat="${esc(a.cat.key)}">${esc(a.row.name)} 영수증 열기</button>
+        <button type="button" class="share-btn" data-share="open-receipt" data-brand="${esc(b.row.name)}" data-cat="${esc(b.cat.key)}">${esc(b.row.name)} 영수증 열기</button>
+      </div></div>`; })()}
     <div class="receipt-actions">
       <button type="button" class="share-btn" data-share="cmp-link">비교 주소 복사</button>
       <button type="button" class="share-btn" data-share="cmp-text" data-a="${esc(a.row.name)}" data-a-cat="${esc(a.cat.key)}" data-b="${esc(b.row.name)}" data-b-cat="${esc(b.cat.key)}">비교 텍스트 복사</button>
@@ -528,6 +694,19 @@ function compareBrands(catA, catB, { silent = false } = {}) {
 }
 
 document.addEventListener('change', e => {
+  const task = e.target.closest('.decision-task');
+  if (task && DATA) {
+    const item = findExact(task.dataset.brand, task.dataset.cat);
+    const box = task.closest('.decision-check');
+    if (item && box) {
+      const saved = saveDecisionCheck(item, task.dataset.key, task.checked);
+      const tasks = [...box.querySelectorAll('.decision-task')];
+      const done = tasks.filter(t => saved.includes(t.dataset.key)).length;
+      const out = box.querySelector('.check-progress');
+      if (out) out.textContent = checkProgressText(done, tasks.length, box.dataset.level);
+    }
+    return;
+  }
   const toggle = e.target.closest('.sim-toggle');
   if (!toggle || !DATA) return;
   const box = toggle.closest('.simulator');
@@ -542,8 +721,8 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('click', e => {
   const alt = e.target.closest('.alt-btn');
-  if (alt?.dataset.brand) { $('#brandInput').value = alt.dataset.brand; checkBrand(alt.dataset.brand, undefined, alt.dataset.cat || undefined); return; }
-  const btn = e.target.closest('.share-btn');
+  if (alt?.dataset.brand && !alt.dataset.share) { $('#brandInput').value = alt.dataset.brand; checkBrand(alt.dataset.brand, undefined, alt.dataset.cat || undefined); return; }
+  const btn = e.target.closest('.share-btn,[data-share]');
   if (!btn || !DATA) return;
   const kind = btn.dataset.share;
   if (kind === 'save') {
@@ -551,7 +730,12 @@ document.addEventListener('click', e => {
     if (!btn.closest('#watchList')) btn.textContent = saved ? '보관함에 있음 ✓' : '검사 보관함에 저장';
     announce(saved ? `${btn.dataset.brand}를 검사 보관함에 저장했습니다.` : `${btn.dataset.brand}를 검사 보관함에서 뺐습니다.`);
   }
-  if (kind === 'recheck') { $('#brandInput').value = btn.dataset.brand; checkBrand(btn.dataset.brand, undefined, btn.dataset.cat || undefined); $('#checker')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }); }
+  if (kind === 'recheck' || kind === 'open-receipt') { $('#brandInput').value = btn.dataset.brand; checkBrand(btn.dataset.brand, undefined, btn.dataset.cat || undefined); $('#checker')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }); }
+  if (kind === 'goto-check') {
+    const box = $('#decisionChecklist');
+    box?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    box?.querySelector('.decision-task:not(:checked)')?.focus({ preventScroll: true });
+  }
   if (kind === 'vs-alt') {
     $('#cmpA').value = btn.dataset.brand; $('#cmpB').value = btn.dataset.alt;
     compareBrands(btn.dataset.cat || undefined, btn.dataset.altCat || undefined);
@@ -583,7 +767,7 @@ document.addEventListener('click', e => {
   if (kind === 'cmp-link') copyText(location.href, btn);
   if (kind === 'cmp-text') {
     const a = findExact(btn.dataset.a, btn.dataset.aCat), b = findExact(btn.dataset.b, btn.dataset.bCat);
-    if (a && b) copyText(`[두 브랜드 비교] ${a.row.name} vs ${b.row.name}\n합의도 ${a.m.consensus} vs ${b.m.consensus} · 지지 AI ${a.m.support}/6 vs ${b.m.support}/6 · 편향도 ${a.m.bias} vs ${b.m.bias}\n측정 ${DATA.window.from_week}~${DATA.window.to_week} · 출처: GenRank.com\n${location.href}`, btn);
+    if (a && b) copyText(`[두 브랜드 비교] ${a.row.name} vs ${b.row.name}\n행동 가이드: ${a.row.name} — ${decisionGuide(a).label} / ${b.row.name} — ${decisionGuide(b).label}\n합의도 ${a.m.consensus} vs ${b.m.consensus} · 지지 AI ${a.m.support}/6 vs ${b.m.support}/6 · 버팀 ${a.m.robustScore} vs ${b.m.robustScore} · 편향도 ${a.m.bias} vs ${b.m.bias}\n측정 ${DATA.window.from_week}~${DATA.window.to_week} · 출처: GenRank.com\n${location.href}`, btn);
   }
 });
 
