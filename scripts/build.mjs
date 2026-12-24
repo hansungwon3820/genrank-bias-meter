@@ -1954,6 +1954,16 @@ for (const x of ALL) {
   const items = ALL.filter(y => y.cat.key === cat.key);
   const alts = items.filter(y => y !== x && y.m.robustScore > m.robustScore && y.m.support >= m.support)
     .sort((a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean).slice(0, 3);
+  // 내부링크: 동시언급 파트너·이웃 순위·같은 이름 다른 카테고리로 이어,
+  // 검색으로 들어온 방문자가 한 페이지에서 끝나지 않게 한다. 파트너는
+  // 같은 카테고리 상위 20개 안에 있을 때만 링크한다(없는 페이지로 보내지 않음).
+  const partnerLinks = (row.partners || []).map(p2 => {
+    const target = items.find(y => y.row.slug === p2.slug);
+    return target ? `<a href="../${encodeURIComponent(target.row.slug)}/">${esc(p2.name)}</a>(${p2.answers}회)` : `${esc(p2.name)}(${p2.answers}회)`;
+  });
+  const neighbors = items.filter(y => y !== x && Math.abs(y.row.rank - row.rank) <= 2)
+    .sort((a, b) => a.row.rank - b.row.rank);
+  const sameName = ALL.filter(y => y !== x && y.row.name === row.name);
   const prevText = row.prevRank == null ? '지난주 순위권 밖(신규 진입)' : `지난주 ${row.prevRank}위 → 이번 주 ${row.rank}위`;
   let bdesc = `${row.name} AI 추천 합의도 ${m.consensus} · ${vText}. ${cat.name} 공식 ${row.rank}위, 지지 AI ${m.support}/6, 편향도 ${m.bias}, 가장 많이 민 AI는 ${MODELS[m.topIdx].name}(비중 ${pct(m.topShare)}). GenRank.com 실측 ${m.totalM}/${m.trials}회.`;
   if (bdesc.length > 170) bdesc = `${row.name} AI 추천 합의도 ${m.consensus} · ${vText}. ${cat.name} ${row.rank}위, 지지 AI ${m.support}/6, 편향도 ${m.bias}. 출처 GenRank.com`;
@@ -2018,10 +2028,15 @@ ${aiRows}
 <li>평균 언급률 ${pct(m.mean)} · 통합 언급률 ${pct(m.pooledRate)}(Wilson 95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)}) · 답변 ${row.answers}회에 등장</li>
 <li>버팀 점수 ${m.robustScore} · 무너짐 지수 ${m.fragility}(${esc(MODELS[m.topIdx].name)}를 빼면 평균 언급률 ${pct(m.mean)} → ${pct(m.restMean)}, 지지 ${m.restSupport}/5)</li>
 <li>독립 목소리: 가족 합의도 ${m.familyConsensus} · 가족 지지 ${m.familySupport}/4 · 실효 AI 수 ${m.effectiveAIs.toFixed(1)}곳 (여섯 화면, 네 가족)</li>
-${row.partners?.length ? `<li>같이 언급되는 브랜드: ${row.partners.map(p2 => `${esc(p2.name)}(${p2.answers}회)`).join(' · ')}</li>` : ''}
+${partnerLinks.length ? `<li>같이 언급되는 브랜드: ${partnerLinks.join(' · ')}</li>` : ''}
 </ul>
 ${alts.length ? `<h2>같은 카테고리에서 더 버티는 대안</h2>
 <ul>${alts.map(y => `<li><a href="../${encodeURIComponent(y.row.slug)}/">${esc(y.row.name)}</a> — 합의도 ${y.m.consensus} · 지지 ${y.m.support}/6 · 버팀 ${y.m.robustScore} (공식 ${y.row.rank}위)</li>`).join('\n')}</ul>` : `<p class="hint">같은 카테고리 상위 ${items.length}개 중 버팀 점수와 지지가 모두 이 브랜드보다 높은 대안은 없습니다. 그래도 가격·실사용 후기는 AI 합의와 별개로 확인하세요.</p>`}
+${neighbors.length ? `<h2>이웃 순위 브랜드</h2>
+<ul>${neighbors.map(y => `<li><a href="../${encodeURIComponent(y.row.slug)}/">${esc(y.row.name)}</a> — 공식 ${y.row.rank}위 · 합의도 ${y.m.consensus} · 지지 ${y.m.support}/6 · ${verdict(y.m)[0]}</li>`).join('\n')}</ul>` : ''}
+${sameName.length ? `<h2>같은 이름, 다른 카테고리</h2>
+<p class="hint">같은 이름도 묻는 맥락이 바뀌면 판정이 바뀝니다.</p>
+<ul>${sameName.map(y => `<li><a href="../../${esc(y.cat.key)}/${encodeURIComponent(y.row.slug)}/">${esc(y.cat.name)}의 ${esc(y.row.name)}</a> — 공식 ${y.row.rank}위 · 합의도 ${y.m.consensus} · 지지 ${y.m.support}/6</li>`).join('\n')}</ul>` : ''}
 <p><a href="${catUrl}">${esc(cat.name)} 전체 ${items.length}개 브랜드 표</a> · <a href="../../../#overview">전체 ${ALL.length.toLocaleString('ko-KR')}개 브랜드 조망</a> · <a href="../../../">다른 브랜드 검사하기</a></p>
 </article>
 </section>
