@@ -11,8 +11,8 @@
 <link rel="alternate" hreflang="x-default" href="https://hansungwon3820.github.io/genrank-bias-meter/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#f7f3ea">
-<meta property="og:site_name" content="AI 추천 편향 계기판">
-<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="AI Recommendation Bias Meter">
+<meta property="og:locale" content="en_US">
 <meta property="og:title" content="AI Recommendation Bias Meter — check before you buy">
 <meta property="og:description" content="Do six AIs agree on the brand they recommend, or is one AI pushing it alone? Measured on 1,440 brands in 72 categories from GenRank.com API data. Average consensus 40, 18 brands pushed by a single AI.">
 <meta property="og:type" content="website">
@@ -21,12 +21,12 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="AI 추천 편향 계기판 — 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개, 카테고리 72개·브랜드 1,440개">
+<meta property="og:image:alt" content="AI Recommendation Bias Meter — average consensus 40, 18 single-AI brands, 72 categories and 1,440 brands">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AI Recommendation Bias Meter — check before you buy">
 <meta name="twitter:description" content="Do six AIs agree on the brand they recommend, or is one AI pushing it alone? Measured on 1,440 brands in 72 categories from GenRank.com API data. Average consensus 40, 18 brands pushed by a single AI.">
 <meta name="twitter:image" content="https://hansungwon3820.github.io/genrank-bias-meter/og.png">
-<meta name="twitter:image:alt" content="AI 추천 편향 계기판 — 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개, 카테고리 72개·브랜드 1,440개">
+<meta name="twitter:image:alt" content="AI Recommendation Bias Meter — average consensus 40, 18 single-AI brands, 72 categories and 1,440 brands">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1a15'/%3E%3Cpath d='M10 44 A24 24 0 0 1 54 44' fill='none' stroke='%23f7f3ea' stroke-width='7'/%3E%3Cline x1='32' y1='44' x2='44' y2='28' stroke='%23c47b12' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../style.css">
 </head>
@@ -35,6 +35,11 @@
 <p class="kicker">GENRANK.COM · Source: GenRank.com · <a href="../">한국어</a></p>
 <h1>AI Recommendation Bias Meter</h1>
 <p class="lede"><strong>An AI recommended a brand. Do the other five agree?</strong> We measure agreement and bias across six AIs (GPT-6 Luna, Naver AI Briefing, Claude Haiku 5.5, Gemini 3.5 Flash-Lite, Google AI Overviews, Naver AI Tab) for 1,440 brands in 72 categories, using GenRank.com API data (2026-11-29 to 2026-12-20).</p>
+<form class="hero-check" action="../" method="get" role="search">
+<label class="sr-only" for="enBrand">Brand name to check</label>
+<input id="enBrand" name="brand" type="search" placeholder="Brand name — e.g. Lego" autocomplete="off" enterkeyhint="search">
+<button type="submit">Check in 10s</button>
+</form>
 <p class="hero-cta"><a class="hero-btn" href="../#checker">Check a brand (Korean UI) →</a><a class="hero-btn hero-btn-alt" href="../#paste-audit">Paste an AI answer</a></p>
 <p class="meta">Average consensus 40 · 18 brands pushed by a single AI · measurement 2026-11-29 ~ 2026-12-20 · methodology v7.2</p>
 </div></header>

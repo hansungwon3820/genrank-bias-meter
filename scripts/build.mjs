@@ -865,10 +865,10 @@ const desc = `AI가 추천한 브랜드, 사기 전에 10초 검사. ChatGPT·Cl
 // 루트와 카테고리 72개 페이지가 같은 규칙으로 찍히게 한곳에서 만든다.
 const ogAlt = `AI 추천 편향 계기판 — 전체 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개, 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString()}개`;
 const favicon = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1a15'/%3E%3Cpath d='M10 44 A24 24 0 0 1 54 44' fill='none' stroke='%23f7f3ea' stroke-width='7'/%3E%3Cline x1='32' y1='44' x2='44' y2='28' stroke='%23c47b12' stroke-width='6'/%3E%3C/svg%3E">`;
-const socialMeta = (title, description, url, type = 'website', extra = '') => `<meta name="robots" content="index, follow, max-image-preview:large">
+const socialMeta = (title, description, url, type = 'website', extra = '', opts = {}) => `<meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#f7f3ea">
-<meta property="og:site_name" content="AI 추천 편향 계기판">
-<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="${esc(opts.siteName || 'AI 추천 편향 계기판')}">
+<meta property="og:locale" content="${opts.locale || 'ko_KR'}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:type" content="${type}">
@@ -877,12 +877,12 @@ const socialMeta = (title, description, url, type = 'website', extra = '') => `<
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${esc(ogAlt)}">${extra}
+<meta property="og:image:alt" content="${esc(opts.alt || ogAlt)}">${extra}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${BASE}og.png">
-<meta name="twitter:image:alt" content="${esc(ogAlt)}">
+<meta name="twitter:image:alt" content="${esc(opts.alt || ogAlt)}">
 ${favicon}`;
 // 루트 FAQ: JSON-LD와 화면 본문이 같은 배열에서 나오게 해 구조화데이터가
 // 화면에 없는 내용을 주장하지 않게 한다. 수치는 전부 위에서 실측한 값이다.
@@ -1834,7 +1834,7 @@ const enHTML = `<!doctype html>
 <link rel="alternate" hreflang="ko" href="${BASE}">
 <link rel="alternate" hreflang="en" href="${BASE}en/">
 <link rel="alternate" hreflang="x-default" href="${BASE}">
-${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BASE + 'en/')}
+${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BASE + 'en/', 'website', '', { locale: 'en_US', siteName: 'AI Recommendation Bias Meter', alt: `AI Recommendation Bias Meter — average consensus ${avgConsensus}, ${solo.length} single-AI brands, ${DATA.categories.length} categories and ${ALL.length.toLocaleString()} brands` })}
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
@@ -1842,6 +1842,11 @@ ${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BA
 <p class="kicker">GENRANK.COM · Source: GenRank.com · <a href="../">한국어</a></p>
 <h1>AI Recommendation Bias Meter</h1>
 <p class="lede"><strong>An AI recommended a brand. Do the other five agree?</strong> We measure agreement and bias across six AIs (${MODELS.map(m => esc(m.name)).join(', ')}) for ${ALL.length.toLocaleString()} brands in ${DATA.categories.length} categories, using GenRank.com API data (${W.from_week} to ${W.to_week}).</p>
+<form class="hero-check" action="../" method="get" role="search">
+<label class="sr-only" for="enBrand">Brand name to check</label>
+<input id="enBrand" name="brand" type="search" placeholder="Brand name — e.g. Lego" autocomplete="off" enterkeyhint="search">
+<button type="submit">Check in 10s</button>
+</form>
 <p class="hero-cta"><a class="hero-btn" href="../#checker">Check a brand (Korean UI) →</a><a class="hero-btn hero-btn-alt" href="../#paste-audit">Paste an AI answer</a></p>
 <p class="meta">Average consensus ${avgConsensus} · ${solo.length} brands pushed by a single AI · measurement ${W.from_week} ~ ${W.to_week} · methodology v${DATA.methodology}</p>
 </div></header>
