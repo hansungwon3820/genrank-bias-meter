@@ -403,6 +403,15 @@ const pickCatsV = DATA.categories.map(cat => {
 const pickUnanimousV = pickCatsV.filter(c => c.distinct === 1).length;
 const pickRowsV = MODELS.map((model, i) => `<tr><th>${model.name}</th><td>${pickCatsV.filter(c => c.picks[i].pick.row.rank === 1).length}/${DATA.categories.length}곳</td><td>${avgOf(pickCatsV.map(c => c.picks[i].pick.m.consensus)).toFixed(1)}</td><td>${pickCatsV.filter(c => c.picks[i].tied > 1).length}곳</td></tr>`);
 
+// 침묵의 정체: AI별 언급 0회 브랜드 수를 원시 cells에서 재계산한다.
+const silenceRowsV = MODELS.map((model, i) => {
+  const silent = ALL.filter(x => x.row.cells[i].mentions === 0);
+  const sup4 = silent.filter(x => x.m.support >= 4).length;
+  const sole = silent.filter(x => x.row.cells.every((c, j) => j === i || c.mentions > 0)).length;
+  return `<tr><th>${model.name}</th><td>${silent.length}개</td><td>${sup4}개</td><td>${sole}개</td></tr>`;
+});
+const silenceCellsV = ALL.reduce((a, x) => a + x.row.cells.filter(c => c.mentions === 0).length, 0);
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -437,6 +446,8 @@ for (const [label, needle] of [
   ['AI별 1위 픽 만장일치', `같은 답은 ${pickUnanimousV}곳뿐입니다`],
   ['AI별 1위 픽 평균 개수', `서로 다른 1위 픽이 평균 ${avgOf(pickCatsV.map(c => c.distinct)).toFixed(2)}개 나옵니다`],
   ...pickRowsV.map((row, i) => [`1위 픽 표 ${MODELS[i].name} 행`, row]),
+  ['침묵 셀 총수', `언급 0회인 칸은 ${silenceCellsV}칸`],
+  ...silenceRowsV.map((row, i) => [`침묵 표 ${MODELS[i].name} 행`, row]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;

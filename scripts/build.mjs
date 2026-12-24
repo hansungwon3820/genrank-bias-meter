@@ -739,6 +739,19 @@ const consZeroSup4 = consZero.filter(x => x.m.support >= 4).length;
 const consZeroTrim80 = consZero.filter(x => x.trimConsensus >= 80).length;
 const avgTrim = avg(ALL.map(x => x.trimConsensus));
 const consZeroTrimAvg = avg(consZero.map(x => x.trimConsensus));
+// 침묵의 정체: 합의도 0을 만드는 침묵(언급 0회)이 어느 AI에서 오는지 센다.
+// AI마다 언급 성향이 달라 침묵 빈도가 크게 다르고, 지지 4곳 이상인데 한 곳만
+// 침묵한 브랜드는 그 AI가 누구인지에 따라 해석이 달라진다.
+const silenceByModel = MODELS.map((model, i) => ({
+  model,
+  silent: ALL.filter(x => x.row.cells[i].mentions === 0).length,
+  silentSup4: ALL.filter(x => x.row.cells[i].mentions === 0 && x.m.support >= 4).length,
+  soleSilent: ALL.filter(x => x.row.cells[i].mentions === 0
+    && x.row.cells.every((c, j) => j === i || c.mentions > 0)).length,
+}));
+const silenceMost = [...silenceByModel].sort((a, b) => b.silent - a.silent)[0];
+const silenceLeast = [...silenceByModel].sort((a, b) => a.silent - b.silent)[0];
+const silenceCells = silenceByModel.reduce((a, x) => a + x.silent, 0);
 const silenceExamples = consZero.filter(x => x.m.support >= 5)
   .sort((a, b) => b.trimConsensus - a.trimConsensus || b.m.mean - a.m.mean).slice(0, 3);
 const trialBands = [[0, 16], [17, 32], [33, Infinity]].map(([lo, hi]) => {
@@ -1011,7 +1024,7 @@ const CHAPTERS = [
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#families', '독립 목소리']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
-    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정']] },
+    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
@@ -1022,7 +1035,7 @@ const CHAPTERS = [
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
 const tocHTML = `<details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 34개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 35개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
 ${CHAPTERS.map(c => `    <div class="toc-chapter"><a class="toc-chapter-title" href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>
@@ -1475,6 +1488,18 @@ ${chapterDivider('chapter-rank')}
         ${trialBands.map(b=>`<tr><th>질문 ${b.qLo}~${b.qHi}개 (${b.tLo}~${b.tHi}회)</th><td>${b.cats}개</td><td>${b.items.length}개</td><td>${b.cons.toFixed(1)}</td><td>${b.items.length ? Math.round(b.zero / b.items.length * 100) : 0}% (${b.zero}개)</td><td>${b.trim.toFixed(1)}</td></tr>`).join('\n')}
       </table></div>
       <p style="margin-top:14px">그래서 최고·최저 언급률을 뺀 네 AI로 다시 잰 <strong>절사 합의도</strong>를 함께 계산했습니다. 전체 평균은 합의도 ${avgConsensus} 대 절사 합의도 ${avgTrim.toFixed(1)}이고, 합의도 0인 브랜드의 절사 합의도 평균은 ${consZeroTrimAvg.toFixed(1)}, 그중 ${consZeroTrim80}개는 절사 합의도 80 이상입니다. 지난주 순위 흔들림(${withPrev.length.toLocaleString('ko-KR')}개)으로 검증하면, 절사 합의도 하위 25%의 평균 변동 ${trimQuartiles[0].toFixed(2)}계단 대 상위 25% ${trimQuartiles[3].toFixed(2)}계단으로 원래 합의도(${consQuartiles[0].toFixed(2)} 대 ${consQuartiles[3].toFixed(2)}계단)보다 조금 더 잘 갈랐고, 변동과의 상관도 ${trimShakeCorr.toFixed(3)} 대 ${consShakeCorr.toFixed(3)}이었습니다. 큰 카테고리는 분야 자체가 넓다는 차이도 있어 해상도만의 효과로 단정하지는 않지만, <strong>합의도 0만 보고 버리지 말고 지지 AI 수와 함께 읽어야</strong> 한다는 결론은 분명합니다.</p>
+    </div>
+  </section>
+
+  <section id="silence-who" aria-label="침묵하는 AI는 누구인가">
+    <div class="sec-head">
+      <h2>침묵하는 AI는 정해져 있습니다 — ${esc(silenceMost.model.name)} ${silenceMost.silent}개, ${esc(silenceLeast.model.name)} ${silenceLeast.silent}개</h2>
+      <p>합의도 0의 침묵이 무작위가 아닙니다. 브랜드×AI ${ (ALL.length * MODELS.length).toLocaleString('ko-KR') }칸 중 언급 0회인 칸은 ${silenceCells}칸인데, AI마다 크게 다릅니다. ${esc(silenceMost.model.name)}는 ${ALL.length.toLocaleString('ko-KR')}개 중 ${silenceMost.silent}개 브랜드를 한 번도 언급하지 않았고, ${esc(silenceLeast.model.name)}는 ${silenceLeast.silent}개뿐입니다. 나머지 AI 네 곳 이상이 지지하는데 한 곳만 침묵해 합의도가 0이 된 브랜드도 AI마다 갈립니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>AI</th><th>한 번도 언급 안 한 브랜드</th><th>그중 지지 4곳 이상</th><th>혼자만 침묵한 브랜드</th></tr>
+        ${silenceByModel.map(x => `<tr><th>${esc(x.model.name)}</th><td>${x.silent}개</td><td>${x.silentSup4}개</td><td>${x.soleSilent}개</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">침묵이 잦은 AI가 외면했다는 사실은, 침묵이 드문 AI가 외면했다는 사실보다 약한 신호입니다. 영수증에서 합의도 0을 보면 어느 AI가 침묵했는지, 그 AI가 원래 말을 아끼는 AI인지 함께 보세요. 절사 합의도는 이 침묵 한 칸의 영향을 걷어낸 값입니다.</p>
     </div>
   </section>
 
