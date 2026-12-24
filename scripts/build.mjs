@@ -1835,6 +1835,23 @@ const designStrata = [
 });
 const designMidCats = DATA.categories.filter(c => c.questions > 8 && c.questions < 24).length;
 
+
+// 1위 점수 간격과 수성: 공식 1위와 2위의 상대 점수차가 클수록 지난주에도
+// 1위였던 비율이 높은지 잰다. 현재 1위 기준이라 지난주 1위가 떨어진 경우는
+// 분모에 없다는 한계를 본문에 명시한다.
+const top1Gaps = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b2) => a.row.rank - b2.row.rank);
+  return { cat, gap: (items[0].row.score - items[1].row.score) / items[0].row.score,
+    kept: items[0].row.prevRank === 1, cons: items[0].m.consensus };
+}).sort((a, b2) => a.gap - b2.gap);
+const top1GapQuartiles = [0, 1, 2, 3].map(q => {
+  const g = top1Gaps.slice(Math.floor(q * top1Gaps.length / 4), Math.floor((q + 1) * top1Gaps.length / 4));
+  return { label: `${q + 1}구간 (간격 ${(g[0].gap * 100).toFixed(1)}~${(g.at(-1).gap * 100).toFixed(1)}%)`,
+    n: g.length, kept: g.filter(x => x.kept).length, cons: avg(g.map(x => x.cons)) };
+});
+const top1GapWide = top1Gaps.filter(x => x.gap >= 0.2);
+const top1GapNarrow = top1Gaps.filter(x => x.gap < 0.05);
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1850,7 +1867,7 @@ const CHAPTERS = [
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#single-trust', '한 AI만 믿으면'], ['#regret', '후회 지수'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림'], ['#strong-rec', '강한 추천의 희소성']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
-    links: [['#rank-illusion', '1위 착시'], ['#spearman', '순위-지표 상관'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#jackknife', '합의도 잭나이프'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
+    links: [['#rank-illusion', '1위 착시'], ['#spearman', '순위-지표 상관'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#top1-gap', '1위 점수 간격과 수성'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#jackknife', '합의도 잭나이프'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성']] },
@@ -2577,6 +2594,19 @@ ${chapterDivider('chapter-rank')}
       <p>공식 점수 자체의 간격도 좁습니다. 이웃 순위의 상대 점수차 중앙값은 ${(scoreGapMedian * 100).toFixed(1)}%이고, <strong>${scorePairs.length.toLocaleString('ko-KR')}쌍 중 ${scoreGapUnder5}쌍(${Math.round(scoreGapUnder5 / scorePairs.length * 100)}%)은 5% 미만, ${scoreGapUnder1}쌍은 1% 미만</strong> 차이로 순위가 갈렸습니다. 언급률로 봐도 동률이고 점수로 봐도 소수점 차이인 이웃이 대부분이라, 순위 한 칸을 실력 차이로 읽으면 안 됩니다.</p>
       <p class="hint" style="margin-top:12px">"AI가 1위로 추천했다"는 말은 "동률 그룹 중 앞에 적혔다"로 읽는 게 정확합니다. 영수증에는 이 브랜드와 통계적으로 구분되지 않는 동률 그룹을 함께 찍으니, 1위만 보지 말고 동률 그룹 전체를 후보로 놓고 비교하세요. 순위는 GenRank 점수 기준이라 이 판정은 언급률 기준이며, 시행 간 독립을 가정해 실제 오차는 더 큽니다. 즉 동률 비율은 하한입니다.</p>
     </div>
+  </section>
+
+
+  <section id="top1-gap" aria-label="1위 점수 간격과 수성">
+    <div class="sec-head">
+      <h2>1위 점수 간격이 20% 이상이면 전부 지난주 1위였습니다 — ${top1GapWide.filter(x => x.kept).length}/${top1GapWide.length}곳</h2>
+      <p>공식 1위와 2위의 상대 점수차((1위 점수−2위 점수)÷1위 점수)를 네 구간으로 나누면, 간격이 가장 좁은 구간에서는 현재 1위 중 지난주에도 1위였던 곳이 <strong>${top1GapQuartiles[0].kept}/${top1GapQuartiles[0].n}곳</strong>뿐인데 가장 넓은 구간에서는 <strong>${top1GapQuartiles[3].kept}/${top1GapQuartiles[3].n}곳</strong> 전부입니다. 간격 5% 미만인 ${top1GapNarrow.length}곳에서는 ${top1GapNarrow.filter(x => x.kept).length}곳만 수성했습니다. 점수 간격은 "이번 주 1위가 얼마나 굳었는가"의 눈금으로 읽을 수 있습니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="1위 점수 간격 구간 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>1·2위 상대 점수차 구간</th><th>카테고리</th><th>현재 1위가 지난주 1위</th><th>현재 1위 평균 합의도</th></tr>
+      ${top1GapQuartiles.map(g => `<tr><th>${g.label}</th><td>${g.n}곳</td><td>${g.kept}/${g.n}곳</td><td>${g.cons.toFixed(1)}</td></tr>`).join('\n')}
+    </table></div>
+    <p class="hint" style="margin-top:12px">한계: 현재 1위를 기준으로 세므로, 지난주 1위가 이번 주에 떨어진 카테고리는 "수성 실패"가 아니라 새 1위의 간격 구간에 들어갑니다. 즉 이 표는 수성 확률이 아니라 "간격이 넓은 1위는 대개 오래된 1위"라는 관찰입니다. 점수 자체의 공식은 수집 데이터에 없어 간격의 원인(언급량인지 AI 구성인지)은 단정하지 않습니다.</p>
   </section>
 
   <section id="score-audit" aria-label="공식 점수 감사">

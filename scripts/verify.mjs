@@ -1536,6 +1536,24 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3s) 화면값 대조: 1위 점수 간격과 수성 (라운드144) ──────────────────
+{
+  const gaps = DATA.categories.map(cat => {
+    const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+    return { gap: (items[0].row.score - items[1].row.score) / items[0].row.score,
+      kept: items[0].row.prevRank === 1, cons: items[0].m.consensus };
+  }).sort((a, b) => a.gap - b.gap);
+  for (let q = 0; q < 4; q++) {
+    const g = gaps.slice(Math.floor(q * gaps.length / 4), Math.floor((q + 1) * gaps.length / 4));
+    const row = `<tr><th scope="row">${q + 1}구간 (간격 ${(g[0].gap * 100).toFixed(1)}~${(g.at(-1).gap * 100).toFixed(1)}%)</th>` +
+      `<td>${g.length}곳</td><td>${g.filter(x => x.kept).length}/${g.length}곳</td>` +
+      `<td>${(g.reduce((a, x) => a + x.cons, 0) / g.length).toFixed(1)}</td></tr>`;
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`1위 점수 간격 ${q + 1}구간 행이 재계산과 다름`);
+  }
+}
+
 // ── 3q) 접근성·성능 예산: 강제 색상 규칙 + 파일 용량 상한 (라운드141) ──
 {
   const css = readFileSync(join(root, 'style.css'), 'utf8');
