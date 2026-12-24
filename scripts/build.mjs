@@ -565,6 +565,19 @@ const kingByTop1 = [...kingmaker].sort((a, b) => b.top1Changed - a.top1Changed)[
 const kingBySolo = [...kingmaker].sort((a, b) => b.soloPush - a.soloPush)[0];
 const kingBySole = [...kingmaker].sort((a, b) => b.soleSupport - a.soleSupport)[0];
 
+// 카테고리 밀도: 모든 카테고리가 TOP20을 보여주지만 전체 브랜드 풀은
+// 극단적으로 다르다. 좁은 카테고리의 20위는 전체의 대부분이고, 넓은
+// 카테고리의 20위는 빙산의 일각이라 같은 순위를 같은 무게로 읽으면 안 된다.
+const densityCats = [...DATA.categories].sort((a, b) => a.brands - b.brands);
+const densityMin = densityCats[0], densityMax = densityCats.at(-1);
+const densityRatio = densityMax.brands / densityMin.brands;
+const densityMedian = densityCats[Math.floor(densityCats.length / 2)].brands;
+const densityQuartiles = [0, 1, 2, 3].map(q => {
+  const group = densityCats.slice(q * 18, (q + 1) * 18);
+  const items = ALL.filter(x => group.includes(x.cat));
+  return { lo: group[0].brands, hi: group.at(-1).brands, cons: avg(items.map(x => x.m.consensus)) };
+});
+
 // 내 AI 프로필: 사용자가 실제로 쓰는 AI 하나를 고르면, 그 AI의 추천을
 // 얼마나 의심해야 하는지를 개인 기준으로 보여준다. 교차 확인율(그 AI가
 // 민 브랜드 중 다른 AI 3곳 이상도 미는 비율), 혼자 미는 브랜드, 단독
@@ -879,7 +892,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#density', '카테고리 밀도 305배'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -887,7 +900,7 @@ const CHAPTERS = [
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
 const tocHTML = `<details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 29개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 30개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
 ${CHAPTERS.map(c => `    <div class="toc-chapter"><a class="toc-chapter-title" href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>
@@ -1295,6 +1308,18 @@ ${chapterDivider('chapter-context')}
     </div>
   </section>
 
+
+  <section id="density" aria-label="카테고리 밀도">
+    <div class="sec-head">
+      <h2>같은 TOP20, 다른 우주 — 카테고리 밀도 ${Math.round(densityRatio)}배 차이</h2>
+      <p>모든 카테고리가 상위 20개를 보여주지만, 그 20개가 차지하는 비중은 전혀 다릅니다. <strong>${esc(densityMin.name)}</strong>은 전체 브랜드가 ${densityMin.brands}개라 TOP20이 ${Math.round(20 / densityMin.brands * 100)}%이고, <strong>${esc(densityMax.name)}</strong>은 ${densityMax.brands.toLocaleString()}개 중 20개(${((20 / densityMax.brands) * 100).toFixed(1)}%)만 보입니다. 전체 브랜드 풀 중앙값은 ${densityMedian.toLocaleString()}개입니다.</p>
+    </div>
+    <p>좁은 카테고리에서는 순위권 밖 브랜드가 거의 없어 "못 찾음"이 드물고, 넓은 카테고리에서는 순위권 밖이 대부분이라 못 찾음이 정상입니다. 그래서 이 계기판은 못 찾은 브랜드에 교차검증 질문을 만들어 줍니다. 밀도 구간별 평균 합의도는 ${densityQuartiles.map((q, i) => `${i + 1}구간(${q.lo.toLocaleString()}~${q.hi.toLocaleString()}개) ${q.cons.toFixed(1)}`).join(' · ')}로, 넓은 카테고리일수록 상위 브랜드 합의도가 조금 높습니다. 경쟁이 치열한 곳의 상위권일수록 AI들이 같은 이름을 꼽는다는 뜻으로 읽을 수 있지만, 인과는 아닙니다.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="카테고리 밀도 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>가장 좁은 카테고리</th><th>전체 브랜드</th><th>TOP20 비중</th><th>가장 넓은 카테고리</th><th>전체 브랜드</th><th>TOP20 비중</th></tr>
+      ${[0,1,2,3,4].map(i => { const a = densityCats[i], b = densityCats.at(-1 - i); return `<tr><td><a href="c/${esc(a.key)}/">${esc(a.name)}</a></td><td>${a.brands.toLocaleString()}</td><td>${(20 / a.brands * 100).toFixed(1)}%</td><td><a href="c/${esc(b.key)}/">${esc(b.name)}</a></td><td>${b.brands.toLocaleString()}</td><td>${(20 / b.brands * 100).toFixed(1)}%</td></tr>`; }).join('')}
+    </table></div>
+  </section>
   <section id="fields" aria-label="분야별 합의 지도">
     <div class="sec-head">
       <h2>어느 분야에서 AI들이 가장 갈리나</h2>
