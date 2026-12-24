@@ -1443,6 +1443,25 @@ for (const [label, needle] of [
   });
 }
 
+
+// ── 3n) 화면값 대조: 측정 설계 감사 (라운드138) ─────────────────────────
+{
+  const rows = DATA.categories.map(cat => ({ cat, trials: cat.rows[0].cells[0].trials,
+    deficit: cat.questions * 4 - cat.rows[0].cells[0].trials,
+    uniform: cat.rows.every(r => r.cells.every(c => c.trials === cat.rows[0].cells[0].trials)) }));
+  const exact = rows.filter(r => r.deficit === 0).length;
+  const short = rows.filter(r => r.deficit !== 0);
+  const checksList = [
+    `AI당 답변 수는 질문 수의 4배입니다 — ${exact}/${DATA.categories.length}곳에서 정확히 맞습니다`,
+    `${short.length}곳 (${short.map(r => `${r.cat.name} ${r.deficit}회 부족`).join(' · ')})`,
+    `${rows.filter(r => r.uniform).length}/${DATA.categories.length}곳 균일`,
+  ];
+  for (const needle of checksList) {
+    checks++;
+    if (!indexHTML.includes(needle)) mismatches.push(`측정 설계 감사 문구 없음: ${needle.slice(0, 40)}`);
+  }
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];

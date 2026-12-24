@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 72개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 73개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -200,7 +200,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
       <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#name-length">이름 길이</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#reciprocity">파트너 상호성</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#polarization">카테고리 양극화</a></li><li><a href="#gini">언급 지니계수</a></li><li><a href="#sources">근거 출처</a></li><li><a href="#self-citation">자기인용 루프</a></li><li><a href="#citation-types">인용 유형별 단독 인용</a></li><li><a href="#citation-concentration">인용 집중도와 합의</a></li><li><a href="#citation-entropy">인용 유형 다양성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
-      <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#sensitivity">기준 민감도 검증</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
+      <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#design-audit">측정 설계 감사</a></li><li><a href="#sensitivity">기준 민감도 검증</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
   </div>
 </details>
 
@@ -1672,6 +1672,22 @@
     </div>
   </section>
 
+
+
+  <section id="design-audit" aria-label="GenRank 측정 설계 감사">
+    <div class="sec-head">
+      <h2>AI당 답변 수는 질문 수의 4배입니다 — 67/72곳에서 정확히 맞습니다</h2>
+      <p>GenRank 원본 필드끼리 맞물리는지 감사했습니다. 카테고리마다 AI당 trials(답변 수)는 질문 수 × 4(최근 4주 측정)와 비교하면 <strong>67/72곳에서 정확히 일치</strong>하고, 브랜드×AI 전 칸의 trials가 카테고리 안에서 균일한 곳은 72/72곳입니다. 측정 주(weekStart)는 전 카테고리가 2026-12-20 하나로 같고, 인용 출처의 주도 2026-12-20, 지난주 순위의 주도 2026-12-13로 통일돼 있어 카테고리끼리 같은 자로 비교할 수 있습니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="측정 설계 감사 표 (좌우 스크롤 가능)"><table class="corr"><caption class="sr-only">AI당 답변 수는 질문 수의 4배입니다 — 67/72곳에서 정확히 맞습니다 표</caption>
+      <tr><th scope="col">점검</th><th scope="col">결과</th><th scope="col">읽는 법</th></tr>
+      <tr><th scope="row">AI당 trials = 질문 수 × 4</th><td>67/72곳 일치</td><td>최근 4주 × 질문마다 1회 측정 구조로 읽힙니다</td></tr>
+      <tr><th scope="row">부족한 카테고리</th><td>5곳 (전문 이벤트 3회 부족 · 의료 서비스 6회 부족 · 홈 서비스 3회 부족 · 패션 및 의류 3회 부족 · 스포츠 및 아웃도어 장비 3회 부족)</td><td>답변 결측으로 보이며, 그만큼 해상도가 낮습니다</td></tr>
+      <tr><th scope="row">칸별 trials 균일성</th><td>72/72곳 균일</td><td>여섯 AI가 같은 질문 수로 측정됐습니다</td></tr>
+      <tr><th scope="row">측정 주 통일</th><td>weekStart 2026-12-20 · 인용 2026-12-20 · 지난주 2026-12-13</td><td>카테고리 간 비교가 같은 주 기준입니다</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:12px">이 구조는 수집 데이터에서 역추적한 것으로, GenRank 방법론 문서가 보장하는 값은 아닙니다. 부족분 18회는 전체 답변 8,992회 중 일부라 결론을 바꾸지는 않지만, 해당 카테고리의 언급률 한 칸이 더 크게 움직인다는 점은 영수증의 Wilson 구간과 함께 보세요. 출처: GenRank.com</p>
+  </section>
 
   <section id="sensitivity" aria-label="판정 기준 민감도 검증">
     <div class="sec-head">

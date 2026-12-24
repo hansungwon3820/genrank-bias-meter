@@ -1754,6 +1754,22 @@ const rank1Regret = avg(DATA.categories.map(cat => {
   return best - items.find(x => x.row.rank === 1).m.robustScore;
 }));
 
+
+// 측정 설계 감사: GenRank 원본 필드끼리 맞물리는지 본다. AI당 trials가
+// 질문 수×4(최근 4주)와 같은지, weekStart가 전 카테고리에서 같은지.
+// 어긋난 카테고리는 결측으로 명시해 해상도 차이를 숨기지 않는다.
+const designRows = DATA.categories.map(cat => {
+  const trials = cat.rows[0].cells[0].trials;
+  const uniform = cat.rows.every(r => r.cells.every(c => c.trials === trials));
+  return { cat, trials, expected: cat.questions * 4, deficit: cat.questions * 4 - trials, uniform };
+});
+const designExact = designRows.filter(r => r.deficit === 0);
+const designShort = designRows.filter(r => r.deficit !== 0);
+const designUniform = designRows.filter(r => r.uniform).length;
+const weekStarts = [...new Set(DATA.categories.map(c => c.weekStart))];
+const citeWeeks = [...new Set(DATA.categories.map(c => c.citations?.weekStart))];
+const prevWeeks = [...new Set(DATA.categories.map(c => c.previousWeek))];
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1775,7 +1791,7 @@ const CHAPTERS = [
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
-    links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#sensitivity', '기준 민감도 검증'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
+    links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#design-audit', '측정 설계 감사'], ['#sensitivity', '기준 민감도 검증'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
 ];
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
@@ -2857,6 +2873,22 @@ ${chapterDivider('chapter-method')}
     </div>
   </section>
 
+
+
+  <section id="design-audit" aria-label="GenRank 측정 설계 감사">
+    <div class="sec-head">
+      <h2>AI당 답변 수는 질문 수의 4배입니다 — ${designExact.length}/${DATA.categories.length}곳에서 정확히 맞습니다</h2>
+      <p>GenRank 원본 필드끼리 맞물리는지 감사했습니다. 카테고리마다 AI당 trials(답변 수)는 질문 수 × 4(최근 4주 측정)와 비교하면 <strong>${designExact.length}/${DATA.categories.length}곳에서 정확히 일치</strong>하고, 브랜드×AI 전 칸의 trials가 카테고리 안에서 균일한 곳은 ${designUniform}/${DATA.categories.length}곳입니다. 측정 주(weekStart)는 전 카테고리가 ${weekStarts.join(', ')} 하나로 같고, 인용 출처의 주도 ${citeWeeks.join(', ')}, 지난주 순위의 주도 ${prevWeeks.join(', ')}로 통일돼 있어 카테고리끼리 같은 자로 비교할 수 있습니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="측정 설계 감사 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>점검</th><th>결과</th><th>읽는 법</th></tr>
+      <tr><th>AI당 trials = 질문 수 × 4</th><td>${designExact.length}/${DATA.categories.length}곳 일치</td><td>최근 4주 × 질문마다 1회 측정 구조로 읽힙니다</td></tr>
+      <tr><th>부족한 카테고리</th><td>${designShort.length}곳 (${designShort.map(r => `${esc(r.cat.name)} ${r.deficit}회 부족`).join(' · ')})</td><td>답변 결측으로 보이며, 그만큼 해상도가 낮습니다</td></tr>
+      <tr><th>칸별 trials 균일성</th><td>${designUniform}/${DATA.categories.length}곳 균일</td><td>여섯 AI가 같은 질문 수로 측정됐습니다</td></tr>
+      <tr><th>측정 주 통일</th><td>weekStart ${weekStarts.join(', ')} · 인용 ${citeWeeks.join(', ')} · 지난주 ${prevWeeks.join(', ')}</td><td>카테고리 간 비교가 같은 주 기준입니다</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:12px">이 구조는 수집 데이터에서 역추적한 것으로, GenRank 방법론 문서가 보장하는 값은 아닙니다. 부족분 ${designShort.reduce((a, r) => a + r.deficit, 0)}회는 전체 답변 ${designRows.reduce((a, r) => a + r.expected, 0).toLocaleString('ko-KR')}회 중 일부라 결론을 바꾸지는 않지만, 해당 카테고리의 언급률 한 칸이 더 크게 움직인다는 점은 영수증의 Wilson 구간과 함께 보세요. 출처: GenRank.com</p>
+  </section>
 
   <section id="sensitivity" aria-label="판정 기준 민감도 검증">
     <div class="sec-head">
