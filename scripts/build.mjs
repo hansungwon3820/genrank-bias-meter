@@ -651,6 +651,28 @@ const pickBest = [...pickByModel].sort((a, b) => b.agreeOfficial - a.agreeOffici
 const pickWorst = [...pickByModel].sort((a, b) => a.agreeOfficial - b.agreeOfficial)[0];
 const pickSplitExample = [...topPickCats].sort((a, b) => b.distinct - a.distinct)[0];
 
+// AI 쌍별 TOP5 겹침: 1위 픽이 한 브랜드의 일치라면, 이건 후보 목록 전체의
+// 일치다. 카테고리마다 AI별 언급률 상위 5개 집합을 뽑아 두 AI 사이 겹치는
+// 개수를 평균낸다. 다른 AI에게 물으면 후보 다섯 중 몇 개가 바뀌는지,
+// 같은 가족 쌍이 실제로 더 닮았는지를 사용자 눈높이로 보여준다.
+const top5Sets = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  return MODELS.map((_, i) => new Set([...items]
+    .sort((a, b) => b.m.rates[i] - a.m.rates[i] || a.row.rank - b.row.rank)
+    .slice(0, 5).map(x => x.row.name)));
+});
+const top5Pairs = [];
+for (let i = 0; i < MODELS.length; i++) for (let j = i + 1; j < MODELS.length; j++) {
+  const overlaps = top5Sets.map(sets => [...sets[i]].filter(n => sets[j].has(n)).length);
+  top5Pairs.push({ a: MODELS[i], b: MODELS[j], family: MODELS[i].provider === MODELS[j].provider,
+    avgOverlap: avg(overlaps), identical: overlaps.filter(v => v === 5).length });
+}
+const top5Overall = avg(top5Pairs.map(x => x.avgOverlap));
+const top5Family = avg(top5Pairs.filter(x => x.family).map(x => x.avgOverlap));
+const top5NonFamily = avg(top5Pairs.filter(x => !x.family).map(x => x.avgOverlap));
+const top5BestPair = [...top5Pairs].sort((a, b) => b.avgOverlap - a.avgOverlap)[0];
+const top5WorstPair = [...top5Pairs].sort((a, b) => a.avgOverlap - b.avgOverlap)[0];
+
 // 인용 습관: citations answers의 asked/cited로 AI마다 답변에 출처를 다는
 // 비율을 재고, 카테고리 인용률이 합의도와 관계있는지 본다. 출처를 많이
 // 단다고 여섯 AI가 더 합의하는 것은 아니라는 분리가 목적이다.
@@ -1066,7 +1088,7 @@ const CHAPTERS = [
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
-    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#families', '독립 목소리']] },
+    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#families', '독립 목소리']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI']] },
@@ -1480,6 +1502,19 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
         ${pickByModel.map(p2 => `<tr><th>${esc(p2.model.name)}</th><td>${p2.agreeOfficial}/${DATA.categories.length}곳</td><td>${p2.avgPickConsensus.toFixed(1)}</td><td>${p2.tiedPicks}곳</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">공식 1위와 가장 자주 같은 답을 내는 AI는 ${esc(pickBest.model.name)}(${pickBest.agreeOfficial}/${DATA.categories.length}곳), 가장 다른 답을 내는 AI는 ${esc(pickWorst.model.name)}(${pickWorst.agreeOfficial}/${DATA.categories.length}곳)입니다. 언급률이 동률이면 공식 순위가 앞선 브랜드를 픽으로 셌고, 동률 픽이 있던 카테고리 수도 표에 함께 적었습니다. "AI가 1위로 추천했다"는 말은 어느 AI에게 물었는지를 빼면 성립하지 않습니다.</p>
+    </div>
+  </section>
+
+
+  <section id="top5-overlap" aria-label="AI 쌍별 TOP5 겹침">
+    <div class="sec-head">
+      <h2>다른 AI에게 물으면, 후보 다섯 중 평균 ${(5 - top5Overall).toFixed(1)}개가 바뀝니다</h2>
+      <p>1위 픽이 "같은 답 하나"를 봤다면, 이번에는 후보 목록 전체를 봤습니다. 카테고리마다 AI별 언급률 상위 5개 브랜드 집합을 뽑아 두 AI 사이 겹치는 개수를 ${DATA.categories.length}개 카테고리에서 평균냈습니다. 열다섯 쌍 전체 평균은 <strong>다섯 중 ${top5Overall.toFixed(2)}개 겹침</strong>이라, 어느 AI에게 묻느냐에 따라 후보의 약 ${Math.round((5 - top5Overall) / 5 * 100)}%가 갈립니다. 가장 닮은 쌍은 ${esc(top5BestPair.a.name)}–${esc(top5BestPair.b.name)}(${top5BestPair.avgOverlap.toFixed(2)}개), 가장 다른 쌍은 ${esc(top5WorstPair.a.name)}–${esc(top5WorstPair.b.name)}(${top5WorstPair.avgOverlap.toFixed(2)}개)입니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>AI 쌍</th><th>같은 가족</th><th>평균 겹침(5개 중)</th><th>다섯 전부 일치한 카테고리</th></tr>
+        ${[...top5Pairs].sort((a, b) => b.avgOverlap - a.avgOverlap).map(x => `<tr><th>${esc(x.a.name)} – ${esc(x.b.name)}</th><td>${x.family ? '예' : '아니오'}</td><td>${x.avgOverlap.toFixed(2)}개</td><td>${x.identical}곳</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">같은 제공자 가족 쌍(Google·Naver 각 한 쌍)의 평균 겹침은 ${top5Family.toFixed(2)}개로, 다른 가족 쌍 평균 ${top5NonFamily.toFixed(2)}개보다 높습니다. 가족이 같으면 후보 목록까지 닮는다는 뜻이라, 교차 확인은 같은 가족의 다른 화면이 아니라 다른 가족 AI로 해야 독립적인 확인이 됩니다. 언급률 동률이면 공식 순위가 앞선 브랜드를 상위 5개에 넣었습니다.</p>
     </div>
   </section>
 

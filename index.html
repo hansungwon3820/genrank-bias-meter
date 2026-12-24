@@ -194,7 +194,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-shake"><span class="chapter-no">02</span>흔들림 검증</a>
       <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li><li><a href="#persistence">순위 지속성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
-      <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#families">독립 목소리</a></li></ul></div>
+      <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#families">독립 목소리</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
       <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
@@ -704,6 +704,33 @@
 <tr><th>Naver AI Tab</th><td>44/72곳</td><td>67.0</td><td>23곳</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">공식 1위와 가장 자주 같은 답을 내는 AI는 GPT-6 Luna(55/72곳), 가장 다른 답을 내는 AI는 Naver AI Briefing(32/72곳)입니다. 언급률이 동률이면 공식 순위가 앞선 브랜드를 픽으로 셌고, 동률 픽이 있던 카테고리 수도 표에 함께 적었습니다. "AI가 1위로 추천했다"는 말은 어느 AI에게 물었는지를 빼면 성립하지 않습니다.</p>
+    </div>
+  </section>
+
+
+  <section id="top5-overlap" aria-label="AI 쌍별 TOP5 겹침">
+    <div class="sec-head">
+      <h2>다른 AI에게 물으면, 후보 다섯 중 평균 1.9개가 바뀝니다</h2>
+      <p>1위 픽이 "같은 답 하나"를 봤다면, 이번에는 후보 목록 전체를 봤습니다. 카테고리마다 AI별 언급률 상위 5개 브랜드 집합을 뽑아 두 AI 사이 겹치는 개수를 72개 카테고리에서 평균냈습니다. 열다섯 쌍 전체 평균은 <strong>다섯 중 3.09개 겹침</strong>이라, 어느 AI에게 묻느냐에 따라 후보의 약 38%가 갈립니다. 가장 닮은 쌍은 Gemini 3.5 Flash-Lite–Google AI Overviews(3.39개), 가장 다른 쌍은 Claude Haiku 5.5–Naver AI Tab(2.69개)입니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>AI 쌍</th><th>같은 가족</th><th>평균 겹침(5개 중)</th><th>다섯 전부 일치한 카테고리</th></tr>
+        <tr><th>Gemini 3.5 Flash-Lite – Google AI Overviews</th><td>예</td><td>3.39개</td><td>13곳</td></tr>
+<tr><th>Naver AI Briefing – Google AI Overviews</th><td>아니오</td><td>3.32개</td><td>9곳</td></tr>
+<tr><th>Naver AI Briefing – Naver AI Tab</th><td>예</td><td>3.29개</td><td>7곳</td></tr>
+<tr><th>GPT-6 Luna – Google AI Overviews</th><td>아니오</td><td>3.28개</td><td>5곳</td></tr>
+<tr><th>Google AI Overviews – Naver AI Tab</th><td>아니오</td><td>3.22개</td><td>7곳</td></tr>
+<tr><th>GPT-6 Luna – Naver AI Briefing</th><td>아니오</td><td>3.17개</td><td>7곳</td></tr>
+<tr><th>Naver AI Briefing – Gemini 3.5 Flash-Lite</th><td>아니오</td><td>3.13개</td><td>7곳</td></tr>
+<tr><th>Claude Haiku 5.5 – Google AI Overviews</th><td>아니오</td><td>3.13개</td><td>8곳</td></tr>
+<tr><th>GPT-6 Luna – Gemini 3.5 Flash-Lite</th><td>아니오</td><td>3.11개</td><td>6곳</td></tr>
+<tr><th>Gemini 3.5 Flash-Lite – Naver AI Tab</th><td>아니오</td><td>2.99개</td><td>6곳</td></tr>
+<tr><th>GPT-6 Luna – Claude Haiku 5.5</th><td>아니오</td><td>2.93개</td><td>7곳</td></tr>
+<tr><th>GPT-6 Luna – Naver AI Tab</th><td>아니오</td><td>2.93개</td><td>2곳</td></tr>
+<tr><th>Claude Haiku 5.5 – Gemini 3.5 Flash-Lite</th><td>아니오</td><td>2.92개</td><td>5곳</td></tr>
+<tr><th>Naver AI Briefing – Claude Haiku 5.5</th><td>아니오</td><td>2.86개</td><td>3곳</td></tr>
+<tr><th>Claude Haiku 5.5 – Naver AI Tab</th><td>아니오</td><td>2.69개</td><td>2곳</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">같은 제공자 가족 쌍(Google·Naver 각 한 쌍)의 평균 겹침은 3.34개로, 다른 가족 쌍 평균 3.05개보다 높습니다. 가족이 같으면 후보 목록까지 닮는다는 뜻이라, 교차 확인은 같은 가족의 다른 화면이 아니라 다른 가족 AI로 해야 독립적인 확인이 됩니다. 언급률 동률이면 공식 순위가 앞선 브랜드를 상위 5개에 넣었습니다.</p>
     </div>
   </section>
 

@@ -426,6 +426,22 @@ const boundaryRowsV = [
   `<tr><th>지난주에도 순위권 안</th><td>${incumbentsV.length}개</td><td>${avgOf(incumbentsV.map(x => x.row.rank)).toFixed(1)}위</td><td>${avgOf(incumbentsV.map(x => x.m.consensus)).toFixed(1)}</td><td>${avgOf(incumbentsV.map(x => x.m.support)).toFixed(2)}/6</td></tr>`,
 ];
 
+// AI 쌍별 TOP5 겹침: 언급률 상위 5개 집합의 교집합을 독립 재계산한다.
+const top5RowsV = [];
+for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+  const overlaps = DATA.categories.map(cat => {
+    const items = ALL.filter(x => x.cat.key === cat.key);
+    const setOf = k => new Set([...items].sort((a, b) => b.m.rates[k] - a.m.rates[k] || a.row.rank - b.row.rank).slice(0, 5).map(x => x.row.name));
+    const A = setOf(i), B = setOf(j);
+    return [...A].filter(n => B.has(n)).length;
+  });
+  top5RowsV.push({ a: MODELS[i], b: MODELS[j], family: MODELS[i].provider === MODELS[j].provider,
+    avgOverlap: avgOf(overlaps), identical: overlaps.filter(v => v === 5).length });
+}
+const top5OverallV = avgOf(top5RowsV.map(x => x.avgOverlap));
+const top5TableRowsV = [...top5RowsV].sort((a, b) => b.avgOverlap - a.avgOverlap)
+  .map(x => `<tr><th>${x.a.name} – ${x.b.name}</th><td>${x.family ? '예' : '아니오'}</td><td>${x.avgOverlap.toFixed(2)}개</td><td>${x.identical}곳</td></tr>`);
+
 // 순위 지속성: 지난주 구간별 분모(카테고리 수 × 구간 폭)와 잔류 수를 재계산한다.
 const persistRowsV = [[1, 1], [2, 3], [4, 5], [6, 10], [11, 15], [16, 20]].map(([lo, hi]) => {
   const observed = ALL.filter(x => x.row.prevRank != null && x.row.prevRank >= lo && x.row.prevRank <= hi);
@@ -492,6 +508,8 @@ for (const [label, needle] of [
   ...silenceRowsV.map((row, i) => [`침묵 표 ${MODELS[i].name} 행`, row]),
   ['TOP20 진입자 수', `순위권 밖에서 들어온 브랜드는 <strong>${entrantsV.length}개(${Math.round(entrantsV.length / ALL.length * 100)}%)</strong>`],
   ...boundaryRowsV.map((row, i) => [`TOP20 경계 표 ${i + 1}행`, row]),
+  ['TOP5 평균 겹침', `다섯 중 ${top5OverallV.toFixed(2)}개 겹침`],
+  ...top5TableRowsV.map((row, i) => [`TOP5 겹침 표 ${i + 1}행`, row]),
   ['1위 수성 수', `지난주 1위는 ${top1KeptV}/${DATA.categories.length}곳이 그대로 1위입니다`],
   ...persistRowsV.map((row, i) => [`순위 지속성 표 ${i + 1}행`, row]),
   ['인용률·합의도 상관', `평균 합의도의 상관은 ${citeCorrV.toFixed(2)}로 사실상 무관합니다`],
