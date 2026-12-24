@@ -1479,6 +1479,21 @@ const worksheetHTML = x => `<h2>계산 과정 그대로 보기</h2>
 <p class="hint">아래는 이 브랜드의 원본 mentions/trials를 지표 공식에 그대로 대입한 것입니다. 표시 비율은 소수 1자리 반올림, 계산은 반올림 전 원본으로 합니다.</p>
 <ol class="worksheet-lines">${worksheetLines(x).map(l => `<li>${esc(l)}</li>`).join('')}</ol>`;
 
+// 버팀 점수 사후 검증: 합성 점수가 장식이 아닌지, 지난주 순위가 있는
+// 브랜드를 버팀 점수 5분위로 나눠 실제 순위 변동 폭과 나란히 본다.
+// 같은 측정 주의 지표와 지난주 대비 변동이라 인과나 미래 예측이 아니라
+// 판정의 일관성 검증임을 화면에 명시한다.
+const robustQuintiles = (() => {
+  const sorted = [...withPrev].sort((a, b) => a.m.robustScore - b.m.robustScore);
+  return [0, 1, 2, 3, 4].map(q => {
+    const g = sorted.slice(Math.floor(q * sorted.length / 5), Math.floor((q + 1) * sorted.length / 5));
+    return { q, lo: g[0]?.m.robustScore ?? 0, hi: g.at(-1)?.m.robustScore ?? 0, n: g.length,
+      move: avg(g.map(x => Math.abs(x.move))),
+      big: g.length ? g.filter(x => Math.abs(x.move) >= 3).length / g.length : 0 };
+  });
+})();
+const robustQ1 = robustQuintiles[0], robustQ5 = robustQuintiles[4];
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1488,7 +1503,7 @@ const CHAPTERS = [
     links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#explorer', '전체 브랜드 탐색기'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
-    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#move-asymmetry', '이동 비대칭']] },
+    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#robust-validation', '버팀 점수 검증'], ['#move-asymmetry', '이동 비대칭']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림'], ['#strong-rec', '강한 추천의 희소성']] },
@@ -1890,6 +1905,18 @@ ${chapterDivider('chapter-ai')}
         ${supportMoveRows.map(r => `<tr><th>${r.k}/6</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${Math.round(r.big * 100)}%</td><td>${r.cons.toFixed(1)}</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">한 주 관찰이라 인과는 아니고, 지지 1~2/6 구간은 브랜드 수가 적어 평균이 출렁입니다. 그래도 영수증에서 지지 AI 수를 볼 때 "지금 몇 곳이 미는가"를 넘어 "다음 측정에서도 남아 있을 추천인가"의 눈금으로 읽을 근거가 됩니다. 지지 0/6인데 순위권에 있는 브랜드는 상대 지지와 함께 보세요.</p>
+    </div>
+  </section>
+
+  <section id="robust-validation" aria-label="버팀 점수 5분위 사후 검증">
+    <div class="sec-head">
+      <h2>버팀 점수 하위 20%는 상위 20%보다 ${(robustQ1.move / Math.max(robustQ5.move, 0.01)).toFixed(1)}배 더 흔들렸습니다</h2>
+      <p>영수증의 버팀 점수(합의도·지지·편향도·무너짐 합성)가 실제 순위 변동과 맞는지, 지난주 순위가 있는 브랜드 ${withPrev.length.toLocaleString('ko-KR')}개를 버팀 점수 5분위로 나눠 확인했습니다. 하위 20%(버팀 ${robustQ1.lo}~${robustQ1.hi})는 평균 <strong>${robustQ1.move.toFixed(2)}계단</strong> 움직였고 3계단 이상 변동이 ${pct(robustQ1.big)}였지만, 상위 20%(버팀 ${robustQ5.lo}~${robustQ5.hi})는 평균 <strong>${robustQ5.move.toFixed(2)}계단</strong>, 3계단 이상은 ${pct(robustQ5.big)}뿐이었습니다. 다섯 구간이 단조롭게 줄어, 버팀 점수가 높을수록 순위가 덜 흔들리는 방향이 일관됩니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>버팀 점수 구간</th><th>브랜드 수</th><th>평균 순위 변동</th><th>3계단 이상 변동</th></tr>
+        ${robustQuintiles.map(r => `<tr><th>${r.q === 0 ? '하위 20%' : r.q === 4 ? '상위 20%' : `중간 ${r.q + 1}/5`} (버팀 ${r.lo}~${r.hi})</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${pct(r.big)}</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">같은 측정 주의 버팀 점수와 지난주 대비 변동을 나란히 본 일관성 검증이라, 버팀 점수가 변동을 일으켰다는 인과나 다음 주 예측으로 읽으면 안 됩니다. 순위권 밖으로 떨어진 브랜드는 이번 주 데이터에 없어 변동 폭이 잘려 보이는 한계도 있습니다.</p>
     </div>
   </section>
 

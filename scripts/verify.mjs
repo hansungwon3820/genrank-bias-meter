@@ -751,7 +751,22 @@ const supConsRowsV = [
 // 전체 브랜드 탐색기 정적 상위 20행: 버팀 점수 내림차순(동점 평균 언급률)으로
 // 다시 줄 세워 행 문자열을 그대로 대조한다.
 const explorerTopV = [...ALL].sort((a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean).slice(0, 20);
+// 버팀 점수 5분위 사후 검증 재계산
+const robustQuintilesV = (() => {
+  const sorted = ALL.filter(x => x.row.prevRank != null)
+    .map(x => ({ ...x, move: x.row.prevRank - x.row.rank }))
+    .sort((a, b) => a.m.robustScore - b.m.robustScore);
+  return [0, 1, 2, 3, 4].map(q => {
+    const g = sorted.slice(Math.floor(q * sorted.length / 5), Math.floor((q + 1) * sorted.length / 5));
+    return { q, lo: g[0]?.m.robustScore ?? 0, hi: g.at(-1)?.m.robustScore ?? 0, n: g.length,
+      move: avgOf(g.map(x => Math.abs(x.move))),
+      big: g.length ? g.filter(x => Math.abs(x.move) >= 3).length / g.length : 0 };
+  });
+})();
+
 for (const [label, needle] of [
+  ['버팀 5분위 양끝', `하위 20%(버팀 ${robustQuintilesV[0].lo}~${robustQuintilesV[0].hi})는 평균 <strong>${robustQuintilesV[0].move.toFixed(2)}계단</strong> 움직였고 3계단 이상 변동이 ${pct(robustQuintilesV[0].big)}였지만, 상위 20%(버팀 ${robustQuintilesV[4].lo}~${robustQuintilesV[4].hi})는 평균 <strong>${robustQuintilesV[4].move.toFixed(2)}계단</strong>, 3계단 이상은 ${pct(robustQuintilesV[4].big)}뿐이었습니다`],
+  ...robustQuintilesV.map(r => [`버팀 5분위 표 ${r.q + 1}행`, `<tr><th>${r.q === 0 ? '하위 20%' : r.q === 4 ? '상위 20%' : `중간 ${r.q + 1}/5`} (버팀 ${r.lo}~${r.hi})</th><td>${r.n}개</td><td>${r.move.toFixed(2)}계단</td><td>${pct(r.big)}</td></tr>`]),
   ['탐색기 전체 수 문구', `전체 ${ALL.length.toLocaleString('ko-KR')}개 중 버팀 점수 상위 20개입니다`],
   ...explorerTopV.map((x, i) => [`탐색기 정적 ${i + 1}행 ${x.row.name}`,
     `<td>${escHtml(x.cat.rootName)} · ${escHtml(x.cat.name)}</td><td>${x.row.rank}위</td><td>${x.m.verdict}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.row.cells[0].trials}</td>`]),
