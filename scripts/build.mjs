@@ -578,6 +578,47 @@ const densityQuartiles = [0, 1, 2, 3].map(q => {
   return { lo: group[0].brands, hi: group.at(-1).brands, cons: avg(items.map(x => x.m.consensus)) };
 });
 
+// 위성 브랜드: 동반 언급(partners) 네트워크의 비대칭. 하위권은 상위권을
+// 동반자로 올리지만 역방향은 절반뿐이고, 누구의 목록에도 없는 브랜드가
+// 하위권에 몰린다. answers/partners 정의가 수집 데이터에 없어 비율로만 적는다.
+const partnerRows = ALL.filter(x => x.row.partners?.length && x.row.answers);
+const reciprocity = band => {
+  const items = partnerRows.filter(x => band(x.row.rank));
+  const inTop = items.filter(x => items.length && ALL.some(y => y.cat.key === x.cat.key && y.row.slug === x.row.partners[0].slug));
+  const mutual = inTop.filter(x => {
+    const partner = ALL.find(y => y.cat.key === x.cat.key && y.row.slug === x.row.partners[0].slug);
+    return partner?.row.partners?.some(pp => pp.slug === x.row.slug);
+  });
+  return { n: inTop.length, mutual: mutual.length, rate: inTop.length ? mutual.length / inTop.length : 0 };
+};
+const recipTop = reciprocity(r => r <= 5), recipLow = reciprocity(r => r >= 11);
+const orphanRate = band => {
+  const items = ALL.filter(x => band(x.row.rank));
+  const listed = new Set(ALL.flatMap(x => (x.row.partners || []).map(pp => x.cat.key + '/' + pp.slug)));
+  const orphans = items.filter(x => !listed.has(x.cat.key + '/' + x.row.slug));
+  return { n: items.length, orphans: orphans.length, rate: items.length ? orphans.length / items.length : 0 };
+};
+const orphanTop = orphanRate(r => r <= 5), orphanLow = orphanRate(r => r >= 11);
+const concSorted = partnerRows.map(x => x.row.partners[0].answers / x.row.answers).sort((a, b) => a - b);
+const concMedian = concSorted[Math.floor(concSorted.length / 2)];
+const conc90 = partnerRows.filter(x => x.row.partners[0].answers / x.row.answers >= 0.9).length;
+const conc100 = partnerRows.filter(x => x.row.partners[0].answers >= x.row.answers).length;
+
+// 중복 개체: 1,440개 슬롯이 실제 고유 개체 몇 개인지 slug 기준으로 센다.
+const bySlug = new Map();
+for (const x of ALL) { if (!bySlug.has(x.row.slug)) bySlug.set(x.row.slug, []); bySlug.get(x.row.slug).push(x); }
+const uniqueEntities = bySlug.size;
+const dupEntities = [...bySlug.values()].filter(v => v.length > 1).sort((a, b) => b.length - a.length);
+const dupRows = dupEntities.flat();
+const singleRows = ALL.filter(x => bySlug.get(x.row.slug).length === 1);
+let maxOverlap = { a: null, b: null, n: 0 };
+for (let i = 0; i < DATA.categories.length; i++) for (let j = i + 1; j < DATA.categories.length; j++) {
+  const a = DATA.categories[i], b = DATA.categories[j];
+  const slugsB = new Set(b.rows.map(r => r.slug));
+  const n = a.rows.filter(r => slugsB.has(r.slug)).length;
+  if (n > maxOverlap.n) maxOverlap = { a, b, n };
+}
+
 // 내 AI 프로필: 사용자가 실제로 쓰는 AI 하나를 고르면, 그 AI의 추천을
 // 얼마나 의심해야 하는지를 개인 기준으로 보여준다. 교차 확인율(그 AI가
 // 민 브랜드 중 다른 AI 3곳 이상도 미는 비율), 혼자 미는 브랜드, 단독
@@ -892,7 +933,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#density', '카테고리 밀도 305배'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -900,7 +941,7 @@ const CHAPTERS = [
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
 const tocHTML = `<details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 30개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 32개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
 ${CHAPTERS.map(c => `    <div class="toc-chapter"><a class="toc-chapter-title" href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>
@@ -1319,6 +1360,21 @@ ${chapterDivider('chapter-context')}
       <tr><th>가장 좁은 카테고리</th><th>전체 브랜드</th><th>TOP20 비중</th><th>가장 넓은 카테고리</th><th>전체 브랜드</th><th>TOP20 비중</th></tr>
       ${[0,1,2,3,4].map(i => { const a = densityCats[i], b = densityCats.at(-1 - i); return `<tr><td><a href="c/${esc(a.key)}/">${esc(a.name)}</a></td><td>${a.brands.toLocaleString()}</td><td>${(20 / a.brands * 100).toFixed(1)}%</td><td><a href="c/${esc(b.key)}/">${esc(b.name)}</a></td><td>${b.brands.toLocaleString()}</td><td>${(20 / b.brands * 100).toFixed(1)}%</td></tr>`; }).join('')}
     </table></div>
+  </section>
+
+  <section id="satellite" aria-label="위성 브랜드">
+    <div class="sec-head">
+      <h2>위성 브랜드 — 하위권은 상위권을 쳐다보지만, 역방향은 절반뿐</h2>
+      <p>같이 언급되는 브랜드(동반자) 목록을 보면 방향이 비대칭입니다. 1~5위 브랜드의 1순위 동반자가 그 브랜드를 동반자로 되올린 비율은 <strong>${Math.round(recipTop.rate * 100)}%</strong>(${recipTop.mutual}/${recipTop.n})인데, 11~20위는 <strong>${Math.round(recipLow.rate * 100)}%</strong>(${recipLow.mutual}/${recipLow.n})뿐입니다. 누구의 동반자 목록에도 등장하지 않는 브랜드도 1~5위 ${orphanTop.orphans}/${orphanTop.n}개(${Math.round(orphanTop.rate * 100)}%) 대 11~20위 ${orphanLow.orphans}/${orphanLow.n}개(${Math.round(orphanLow.rate * 100)}%)로 하위권에 몰립니다.</p>
+    </div>
+    <p>동반 집중도(1순위 동반자 answers ÷ 자기 answers)의 중앙값은 ${Math.round(concMedian * 100)}%이고, 90% 이상인 브랜드가 ${conc90}개, 정확히 100%인 브랜드도 ${conc100}개입니다. 이런 브랜드는 혼자 추천받기보다 큰 이름 옆에 끼어 등장하는 "위성"에 가깝습니다. 영수증의 동반자 그늘 지수가 이 값을 브랜드마다 보여줍니다. answers의 정확한 정의는 수집 데이터에 없어, 비율 그 자체로만 읽어 주세요.</p>
+  </section>
+  <section id="entities" aria-label="중복 개체">
+    <div class="sec-head">
+      <h2>1,440개 슬롯, 실제 개체는 ${uniqueEntities.toLocaleString()}개</h2>
+      <p>카테고리 ${DATA.categories.length}개 × 상위 20개 = ${ALL.length.toLocaleString()}행이지만, slug 기준 고유 개체는 ${uniqueEntities.toLocaleString()}개로 ${(ALL.length - uniqueEntities)}개 슬롯(${Math.round((ALL.length - uniqueEntities) / ALL.length * 100)}%)이 중복입니다. 두 개 이상 카테고리에 등장하는 개체는 ${dupEntities.length}개(${dupRows.length}행)이고, 가장 많이 겹치는 개체는 ${esc(dupEntities[0][0].row.name)}(${dupEntities[0].length}개 카테고리: ${dupEntities[0].map(x => `${esc(x.cat.name)} ${x.row.rank}위`).join(' · ')})입니다.</p>
+    </div>
+    <p>중복 개체의 행은 평균 순위 ${(dupRows.reduce((a, x) => a + x.row.rank, 0) / dupRows.length).toFixed(1)}위로, 한 번만 등장하는 개체(${(singleRows.reduce((a, x) => a + x.row.rank, 0) / singleRows.length).toFixed(1)}위)보다 상위에 몰립니다. 카테고리 쌍 중 겹침이 가장 큰 곳은 ${esc(maxOverlap.a.name)}와 ${esc(maxOverlap.b.name)}로 상위 20개 중 ${maxOverlap.n}개가 같습니다. 전체를 한눈에 볼 때는 1,440행이 아니라 중복을 뺀 ${uniqueEntities.toLocaleString()}개로 세는 게 맞습니다.</p>
   </section>
   <section id="fields" aria-label="분야별 합의 지도">
     <div class="sec-head">
