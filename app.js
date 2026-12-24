@@ -1369,6 +1369,24 @@ $('#brandInput')?.addEventListener('search', e => {
 // 결과 전체가 aria-live로 쏟아지지 않게 끄고, announce() 요약만 읽힌다.
 ['#brandResult', '#cmpResult'].forEach(sel => $(sel)?.setAttribute('aria-live', 'off'));
 
+// 히트맵 판정 필터: 고른 판정의 칸만 남기고 나머지는 흐리게 해,
+// 1,440칸에서 "한 AI만 미는 브랜드가 어디 몰렸나"를 눈으로 찾게 한다.
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-heat-filter]');
+  if (!btn) return;
+  const want = btn.dataset.heatFilter;
+  document.querySelectorAll('[data-heat-filter]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b === btn)));
+  let shown = 0;
+  document.querySelectorAll('table.heatmap td[data-verdict]').forEach(td => {
+    const on = want === '전체' || td.dataset.verdict === want;
+    td.classList.toggle('heat-dim', !on);
+    if (on) shown++;
+  });
+  const status = document.querySelector('#heatFilterStatus');
+  if (status) status.textContent = want === '전체' ? '' : `${want} ${shown}개만 표시 중`;
+});
+
 // 히트맵 1,440개 칸이 전부 Tab 정지점이면 키보드로는 페이지를 못 지난다.
 // 칸 하나만 Tab으로 닿고, 방향키·Home·End로 칸 사이를 움직인다(roving tabindex).
 function setupHeatmapKeyboard() {

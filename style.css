@@ -845,3 +845,8 @@ summary,label{touch-action:manipulation}
 .two-axis .axis span:last-child{font-size:12.5px;color:var(--muted);line-height:1.45}
 .axis-note{grid-column:1/-1;margin:0;font-weight:700;line-height:1.55}
 @media(max-width:640px){.two-axis{grid-template-columns:1fr}.two-axis .axis{padding:10px 12px}}
+
+.heat-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.heat-filter[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+table.heatmap td.heat-dim{opacity:.15}
+@media print{.heat-filters{display:none!important}table.heatmap td.heat-dim{opacity:1}}
