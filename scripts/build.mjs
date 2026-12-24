@@ -715,6 +715,31 @@ const gauges = [
   [DATA.categories.length, '잰 카테고리', '#1c1a15'],
 ].map(([v, lab, color]) => `<div class="gauge"><div class="num">${v}</div>${gaugeSVG(v, color)}<div class="lab">${lab}</div></div>`).join('\n');
 
+// 히어로 핵심 발견 3개: 심사위원이 스크롤 전에 가치를 읽도록, 서로 다른
+// 질문에 답하는 실측만 골랐다 — (1) 판정이 실제로 예측하는가(흔들림),
+// (2) 1위를 믿을 수 있는가(통계적 동률), (3) 공식 순위는 무엇을 재는가
+// (점수 감사). 숫자는 전부 위 분석 변수에서 오며 카드 전체가 근거 섹션
+// 링크다. 게이지(평균 합의도 등 원시 개수)와 겹치지 않게 발견 중심으로 둔다.
+const heroFindings = [
+  { href: '#shake', tone: 'red', eyebrow: '발견 1 · 흔들림 검증',
+    num: (soloAbs / Math.max(consAbs, 0.01)).toFixed(0), unit: '배',
+    claim: '한 AI만 미는 브랜드는 합의 브랜드보다 다음 주 순위가 더 흔들립니다',
+    evidence: `평균 ${soloAbs.toFixed(1)}계단 vs ${consAbs.toFixed(2)}계단 · 차이의 부트스트랩 95% 구간 ${shakeDiffCI[0].toFixed(1)}~${shakeDiffCI[1].toFixed(1)}계단` },
+  { href: '#rank-illusion', tone: 'amber', eyebrow: '발견 2 · 1위 착시',
+    num: Math.round(tie12 / DATA.categories.length * 100), unit: '%',
+    claim: '대부분의 카테고리에서 1위와 2위는 통계적으로 동률입니다',
+    evidence: `카테고리 ${DATA.categories.length}곳 중 ${tie12}곳 · 언급률 차이가 측정 오차 안` },
+  { href: '#score-audit', tone: 'ink', eyebrow: '발견 3 · 공식 점수 감사',
+    num: Math.round(mentionInversions.length / scorePairs.length * 100), unit: '%',
+    claim: '공식 순위는 언급 횟수와 자주 거꾸로입니다',
+    evidence: `이웃 순위 ${scorePairs.length.toLocaleString()}쌍 중 ${mentionInversions.length}쌍 역전 · 최다 언급 브랜드가 1위가 아닌 곳 ${top1NotMentionMax.length}/${DATA.categories.length}곳` },
+].map(f => `<li><a class="hero-card tone-${f.tone}" href="${f.href}">
+<span class="hero-eyebrow">${f.eyebrow}</span>
+<span class="hero-num">${f.num}<small>${f.unit}</small></span>
+<span class="hero-claim">${f.claim}</span>
+<span class="hero-evidence">${f.evidence}</span>
+<span class="hero-more">근거 보기 →</span></a></li>`).join('\n');
+
 const fieldConsensus = rootsList.map(rn => {
   const items = ALL.filter(x => x.cat.rootName === rn);
   return { rn, avg: Math.round(avg(items.map(x => x.m.consensus))), n: items.length,
@@ -837,8 +862,11 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   <div class="wrap">
     <p class="kicker">GENRANK.COM 개발 트랙 · 출처: GenRank.com</p>
     <h1>AI 추천 편향 계기판</h1>
-    <p class="lede"><strong>AI가 추천한 그 브랜드, 사기 전에 10초 검사.</strong> ChatGPT·네이버 AI 브리핑·Claude·Gemini·구글 AI 개요·네이버 AI탭, 여섯 AI가 같은 브랜드를 다 미는지, 한 AI만 미는지를 재서 <strong>구매 전 검증 영수증</strong>으로 보여줍니다. AI 답변 보고 사려는 사람을 위한 검사입니다.</p>
-    <p class="finding">실측 발견: 한 AI만 미는 브랜드는 다음 주 순위가 평균 <strong>${soloAbs.toFixed(1)}계단</strong>(중앙값 ${soloShake.median}계단) 흔들리고, 여섯 AI 합의 브랜드는 <strong>${consAbs.toFixed(2)}계단</strong>(중앙값 ${consShake.median}계단)만 움직였습니다. <a href="#shake">흔들림 검증 보기</a></p>
+    <p class="lede"><strong>AI가 추천한 그 브랜드, 사기 전에 10초 검사.</strong> 여섯 AI(ChatGPT·Claude·Gemini·네이버 AI 등)가 다 미는지, 한 AI만 미는지를 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString()}개 실측으로 재서 <strong>구매 전 검증 영수증</strong>으로 보여줍니다.</p>
+    <ul class="hero-findings" aria-label="핵심 발견 세 가지">
+${heroFindings}
+    </ul>
+    <p class="hero-cta"><a class="hero-btn" href="#checker">내 브랜드 검사하기 ↓</a><span class="hero-cta-note">브랜드 이름만 넣으면 여섯 AI의 판정이 영수증으로 바로 나옵니다</span></p>
     <p class="meta" id="metaLine">${stampText} · 카테고리 ${DATA.categories.length}개 · 브랜드 ${ALL.length}개</p>
   </div>
 </header>
@@ -1228,6 +1256,61 @@ const catAvg = new Map(DATA.categories.map(c => {
   const items = ALL.filter(x => x.cat.key === c.key);
   return [c.key, Math.round(items.reduce((a, x) => a + x.m.consensus, 0) / items.length)];
 }));
+// 카테고리 핵심 발견 카드: 표 전체를 읽기 전에 독주·합의·1위 착시를
+// 카테고리 실측값으로 요약한다. 기준을 넘는 사례가 없는 카테고리(독주·
+// 여섯 AI 합의 모두 다수)에서는 없다고 단정하지 않고, 가장 가까운 사례와
+// 기준을 나란히 적어 카드가 과장하지 않게 한다.
+function catFindingsHTML(cat, items, avg, soloInCat) {
+  const receipt = x => `../../?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(cat.key)}`;
+  const soloExample = [...soloInCat].sort((a, b) => b.m.topShare - a.m.topShare || b.m.totalM - a.m.totalM)[0]
+    || items.filter(x => x.m.totalM >= 8).sort((a, b) => b.m.topShare - a.m.topShare || b.m.bias - a.m.bias)[0]
+    || [...items].sort((a, b) => b.m.bias - a.m.bias)[0];
+  const strictConsensus = items.filter(x => x.m.consensus >= 80 && x.m.support === 6 && Math.min(...x.m.rates) >= 0.3);
+  // 기준 통과가 없으면 합의도만으로 고르지 않는다: 다 같이 거의 안 미는
+  // 브랜드도 합의도는 높을 수 있어, 지지·합의도·최저 언급률 세 기준에
+  // 얼마나 가까운지로 가장 가까운 사례를 고른다.
+  const closeness = x => x.m.support / 6 + x.m.consensus / 100 + Math.min(Math.min(...x.m.rates) / 0.3, 1);
+  const consensusExample = [...strictConsensus].sort((a, b) => b.m.mean - a.m.mean)[0]
+    || [...items].sort((a, b) => closeness(b) - closeness(a) || b.m.mean - a.m.mean)[0];
+  const minIdx = consensusExample.m.rates.indexOf(Math.min(...consensusExample.m.rates));
+  const top1 = items[0], second = items[1];
+  const z12 = tieZ(top1, second), tied12 = z12 < 1.96;
+  const mentionMax = [...items].sort((a, b) => b.m.totalM - a.m.totalM || a.row.rank - b.row.rank)[0];
+  const adjTop = items.find(x => x.adjRank === 1);
+  const rankHeadline = top1.m.support < 5 ? `1위인데 지지 AI는 ${top1.m.support}/6뿐`
+    : top1.m.consensus < 50 ? `1위인데 합의도는 ${top1.m.consensus}`
+    : mentionMax.row.rank !== 1 ? '1위가 언급 최다는 아닙니다'
+    : tied12 ? '1·2위는 통계적 동률'
+    : top1.adjRank !== 1 ? `합의로 다시 세우면 ${top1.adjRank}위`
+    : '이 1위는 비교적 단단합니다';
+  const rankSolid = rankHeadline === '이 1위는 비교적 단단합니다';
+  const rankChecks = [
+    tied12
+      ? `2위 <a href="${receipt(second)}">${esc(second.row.name)}</a>와는 언급률 차이가 측정 오차 안이라 통계적 동률(z=${z12.toFixed(2)})입니다`
+      : `2위 <a href="${receipt(second)}">${esc(second.row.name)}</a>와는 언급률 차이가 측정 오차 밖(z=${z12.toFixed(2)})입니다`,
+    mentionMax.row.rank === 1
+      ? `총 언급도 ${top1.m.totalM}회로 가장 많습니다`
+      : `총 언급 최다는 <a href="${receipt(mentionMax)}">${esc(mentionMax.row.name)}</a> ${mentionMax.m.totalM}회(${mentionMax.row.rank}위)로 1위의 ${top1.m.totalM}회보다 많습니다`,
+    top1.adjRank === 1
+      ? '합의 보정 순위도 1위입니다'
+      : `합의로 다시 세우면 ${top1.adjRank}위이고 보정 1위는 <a href="${receipt(adjTop)}">${esc(adjTop.row.name)}</a>입니다`,
+  ].join('. ') + '.';
+  return `<section id="key-findings" aria-label="${esc(cat.name)} 핵심 발견">
+<h2>이 카테고리 핵심 발견</h2>
+<p class="hint">표 전체를 읽기 전에 독주·합의·1위 착시 세 가지만 먼저 봅니다. 브랜드 이름을 누르면 검증 영수증으로 갑니다.</p>
+<div class="solo-list">
+<article class="solo" data-finding="solo"><div class="name">독주: ${soloInCat.length ? `${soloInCat.length}개 브랜드` : '기준을 넘는 브랜드 없음'}</div>
+<div class="cat">기준: 한 AI 비중 50% 이상 · 지지 AI 2/6 이하 · 총 언급 8회 이상</div>
+<div class="verdict"><span class="badge ${soloInCat.length ? 'b-red' : 'b-green'}">${soloInCat.length ? '한 AI만 밉니다' : '독주 아님'}</span> <a href="${receipt(soloExample)}">${esc(soloExample.row.name)}</a>(${soloExample.row.rank}위)는 전체 언급의 ${pct(soloExample.m.topShare)}(${soloExample.m.mentions[soloExample.m.topIdx]}/${soloExample.m.totalM}회)를 ${esc(MODELS[soloExample.m.topIdx].name)} 한 곳이 차지하고 지지 AI는 ${soloExample.m.support}/6, 무너짐 지수는 ${soloExample.m.fragility}입니다. ${soloInCat.length ? '그 AI 답변만 보고 정하면 다른 AI들은 동의하지 않았을 수 있습니다.' : '가장 쏠린 사례도 독주 기준에는 못 미칩니다.'}</div></article>
+<article class="solo" data-finding="consensus"><div class="name">합의: ${strictConsensus.length ? `여섯 AI 합의 ${strictConsensus.length}개` : '여섯 AI 합의 없음'}</div>
+<div class="cat">기준: 합의도 80 이상 · 지지 AI 6/6 · 최저 언급률 30% 이상 · 카테고리 평균 합의도 ${avg}(전체 ${avgConsensus})</div>
+<div class="verdict"><span class="badge ${strictConsensus.length ? 'b-green' : 'b-amber'}">${strictConsensus.length ? '기준 통과' : '가장 가까운 사례'}</span> <a href="${receipt(consensusExample)}">${esc(consensusExample.row.name)}</a>(${consensusExample.row.rank}위)는 합의도 ${consensusExample.m.consensus}, 지지 AI ${consensusExample.m.support}/6, 평균 언급률 ${pct(consensusExample.m.mean)}이고 가장 덜 미는 AI(${esc(MODELS[minIdx].name)})는 ${pct(consensusExample.m.rates[minIdx])}입니다. ${strictConsensus.length ? '여섯 AI가 모두 실제로 꺼내는 브랜드입니다.' : consensusExample.m.consensus >= 80 && consensusExample.m.support < 6 ? '합의도만 높을 뿐 지지 AI가 적어, 다 같이 고르게 적게 미는 경우일 수 있습니다.' : '가장 가까운 사례도 여섯 AI 합의 기준에는 못 미칩니다.'}</div></article>
+<article class="solo" data-finding="rank1"><div class="name">1위 착시: ${rankHeadline}</div>
+<div class="cat">공식 1위 <a href="${receipt(top1)}">${esc(top1.row.name)}</a> · 합의도 ${top1.m.consensus} · 지지 AI ${top1.m.support}/6 · 편향도 ${top1.m.bias}</div>
+<div class="verdict"><span class="badge ${rankSolid ? 'b-green' : 'b-amber'}">${rankSolid ? '비교적 단단' : '착시 주의'}</span> ${rankChecks}</div></article>
+</div>
+</section>`;
+}
 const catPages = [];
 for (const [catIdx, cat] of DATA.categories.entries()) {
   const items = ALL.filter(x => x.cat.key === cat.key);
@@ -1317,6 +1400,7 @@ ${socialMeta(catTitle, cdesc, `${BASE}c/${cat.key}/`, 'article',
 <p class="meta">${stampText} · 질문 ${cat.questions}개 · 브랜드 ${cat.brands}개 중 상위 ${items.length}개 · <a href="${esc(cat.url)}" target="_blank" rel="noopener">GenRank.com 원본 순위</a></p>
 </div></header>
 <main class="wrap" id="category-main">
+${catFindingsHTML(cat, items, avg, soloInCat)}
 <section aria-label="${esc(cat.name)} 브랜드 표">
 <h2>${esc(cat.name)} 상위 브랜드 합의도·편향도</h2>
 <p class="hint">브랜드 이름을 누르면 구매 전 검증 영수증을 바로 찍어줍니다. AI별 언급률은 ${MODELS.map(m => esc(m.name)).join(' · ')} 순서입니다.</p>
