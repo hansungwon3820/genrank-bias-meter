@@ -1079,6 +1079,8 @@ const indexHTML = `<!doctype html>
 <link rel="alternate" hreflang="x-default" href="${BASE}">
 ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, BASE)}
 <link rel="stylesheet" href="style.css?v=${ASSET_V}">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-512.png">
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'WebApplication',
   name: 'AI 추천 편향 계기판', url: BASE, applicationCategory: 'UtilitiesApplication',
@@ -2003,6 +2005,44 @@ writeFileSync(join(root, 'en', 'index.html'), enHTML);
 writeFileSync(join(root, 'sitemap.xml'), sitemapXML);
 writeFileSync(join(root, 'robots.txt'), robotsTXT);
 writeFileSync(join(root, 'data/brands.csv'), brandsCSV);
+// PWA: 매니페스트+서비스워커로 홈 화면 설치와 오프라인 재방문을 연다.
+// 화면·데이터는 네트워크 우선이라 낡은 영수증이 고정되지 않고, 오프라인일
+// 때만 마지막으로 받은 본문·데이터로 검사할 수 있다.
+writeFileSync(join(root, 'manifest.webmanifest'), JSON.stringify({
+  name: 'AI 추천 편향 계기판', short_name: '편향 계기판', lang: 'ko',
+  description: desc, start_url: '.', scope: '.', display: 'standalone',
+  background_color: '#f7f3ea', theme_color: '#f7f3ea',
+  icons: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
+}, null, 2) + '\n');
+writeFileSync(join(root, 'sw.js'), `// 오프라인 캐시: 화면·데이터는 네트워크 우선, 자산은 캐시 우선.
+// 버전은 자산 해시라 app.js/style.css가 바뀌면 캐시가 새로 만들어진다.
+const CACHE = 'bias-meter-${ASSET_V}';
+const CORE = ['./', './style.css?v=${ASSET_V}', './app.js?v=${ASSET_V}', './data/data.json', './manifest.webmanifest', './icon-512.png'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  const networkFirst = e.request.mode === 'navigate' || url.pathname.endsWith('/data/data.json');
+  if (networkFirst) {
+    e.respondWith(fetch(e.request).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(e.request.mode === 'navigate' ? './' : e.request, copy));
+      return res;
+    }).catch(() => caches.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true })));
+  } else {
+    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy));
+      return res;
+    })));
+  }
+});
+`);
 writeFileSync(join(root, '404.html'), `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>페이지를 찾을 수 없습니다 — AI 추천 편향 계기판</title><meta name="robots" content="noindex">

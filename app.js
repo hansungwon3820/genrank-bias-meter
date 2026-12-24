@@ -1585,3 +1585,9 @@ document.addEventListener('keydown', e => {
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && bar) close(); });
 })();
+
+// 오프라인 재방문: 서비스워커가 본문·데이터를 캐시해, 연결이 끊겨도
+// 마지막 측정으로 검사할 수 있게 한다. 실패해도 본 기능에는 영향 없다.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

@@ -29,6 +29,10 @@ for (const ep of ['/models', '/categories', '/matrix', '/rankings', '/graph', '/
   assert.ok(apiCode.includes(ep), `엔드포인트 ${ep} 코드에 있음`);
 assert.ok(!JSON.stringify(data).includes('grk_'), '데이터에 API 키 없음');
 assert.ok(existsSync(root + 'index.html') && existsSync(root + 'sitemap.xml'));
+assert.ok(existsSync(root + 'manifest.webmanifest') && existsSync(root + 'sw.js') && existsSync(root + 'icon-512.png'), 'PWA 파일 있음');
+const manifest = JSON.parse(readFileSync(root + 'manifest.webmanifest', 'utf8'));
+assert.equal(manifest.display, 'standalone', 'PWA standalone');
+assert.ok(readFileSync(root + 'sw.js', 'utf8').includes('data/data.json'), '서비스워커가 데이터 캐시');
 const appCode = readFileSync(root + 'app.js', 'utf8');
 for (const token of ['fragility', 'robustScore', 'restSupport', 'ciLow', 'counterfactual', 'conditionalStats', 'sourceConcentration', 'seenModel', 'choseongOf', 'suggestBrands', 'storageGet', 'dataStatus', 'decision-check', 'text/csv', 'effectiveAIs', 'familySupport', 'familyConsensus', 'weightedMean', '독립 목소리 검사', '동반자 그늘 지수', '상대 위치', 'simulateExclusion', 'evidenceGrade', 'adjScore', 'adjRank', '합의 보정 순위', '통계적 동률 그룹', 'sim-toggle', 'AI 제외 시뮬레이터', 'AbortController', 'retryLoad', 'unexpected data shape', 'aria-label="${esc(summary)}"', 'extractBrandsFromText', 'runPasteAudit', 'pasteAuditText', '전송·저장 없음'])
   assert.ok(appCode.includes(token), `반사실 검사 ${token} 있음`);
