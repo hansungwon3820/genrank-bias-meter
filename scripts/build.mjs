@@ -1955,6 +1955,9 @@ for (const [catIdx, cat] of DATA.categories.entries()) {
       a: soloInCat.length
         ? `${soloInCat.length}개 있습니다: ${soloInCat.map(x => `${x.row.name}(${MODELS[x.m.topIdx].name} 비중 ${pct(x.m.topShare)})`).join(', ')}. 이런 브랜드는 다음 주 순위가 크게 흔들릴 수 있어 사기 전에 다른 AI 의견과 대안을 같이 보세요.`
         : `상위 ${items.length}개 중 전체 언급의 절반 이상이 한 AI에서 나오고 지지 AI가 2곳 이하인 브랜드는 없습니다. 가장 쏠린 브랜드는 ${mostBiased.row.name}로 편향도 ${mostBiased.m.bias}입니다.` },
+    { q: `${cat.name}에서 AI마다 1위로 미는 브랜드가 같은가요?`,
+      a: (() => { const pc = topPickCats.find(c => c.cat.key === cat.key);
+        return `여섯 AI의 1위 픽은 서로 다른 브랜드가 ${pc.distinct}개입니다(${pc.picks.map(p2 => `${p2.model.name} → ${p2.pick.row.name}`).join(', ')}). 공식 1위와 같은 픽을 낸 AI는 ${pc.picks.filter(p2 => p2.pick.row.rank === 1).length}/6곳입니다.`; })() },
     { q: `${cat.name} 합의도는 어떤 데이터로 재나요?`,
       a: `GenRank.com API의 카테고리 매트릭스에서 가져온 AI별 mentions/trials로 계산합니다. 측정 구간은 ${W.from_week}부터 ${W.to_week}까지 최근 4주, 질문 ${cat.questions}개에 여섯 AI가 답한 결과이며 브랜드 ${cat.brands}개 중 상위 ${items.length}개를 검사합니다.` },
   ];
@@ -2029,6 +2032,12 @@ ${catFindingsHTML(cat, items, avg, soloInCat)}
 <tr><th>순위</th><th>지난주 대비</th><th>브랜드</th><th>판정</th><th>합의도</th><th>편향도</th><th>지지 AI</th><th>버팀 점수</th><th>무너짐 지수</th><th>실효 AI 수</th><th>가족 지지</th><th>평균 언급률</th><th>AI별 언급률</th></tr>
 ${rows}
 </table></div>
+${(() => { const pc = topPickCats.find(c => c.cat.key === cat.key); return `<h2 style="margin-top:26px">AI마다 1위로 미는 브랜드</h2>
+<p class="hint">각 AI가 이 카테고리에서 언급률로 가장 세게 미는 브랜드입니다. 여섯 AI의 1위 픽은 서로 다른 브랜드가 <strong>${pc.distinct}개</strong>이고, 공식 1위와 같은 픽을 낸 AI는 ${pc.picks.filter(p2 => p2.pick.row.rank === 1).length}/6곳입니다. 전체 카테고리 비교는 <a href="../../#top-picks">AI별 1위 픽 불일치</a>에서 볼 수 있습니다.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+<tr><th>AI</th><th>1위 픽 브랜드</th><th>언급률(원본)</th><th>공식 1위와</th></tr>
+${pc.picks.map(p2 => `<tr data-pick-model="${esc(p2.model.id)}" data-pick-brand="${esc(p2.pick.row.name)}"><th>${esc(p2.model.name)}</th><td><a href="../../${brandPath(p2.pick)}">${esc(p2.pick.row.name)}</a> (${p2.pick.row.rank}위)</td><td>${pct(p2.pick.m.rates[p2.i])} (${p2.pick.row.cells[p2.i].mentions}/${p2.pick.row.cells[p2.i].trials})</td><td>${p2.pick.row.rank === 1 ? '일치' : '다름'}</td></tr>`).join('\n')}
+</table></div>`; })()}
 ${cat.questionTexts?.length ? `<h2 style="margin-top:26px">어떤 질문에 답하다 나온 추천인가</h2>
 <p class="hint">questions API 기준 이 카테고리의 실제 질문입니다.</p>
 <ul>${cat.questionTexts.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>` : ''}

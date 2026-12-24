@@ -141,6 +141,16 @@ for (const cat of DATA.categories) {
     eq(`${id} 평균 언급률`, meanPct + '%', pct(item.m.mean));
     eq(`${id} AI별 언급률`, rates, item.m.rates.map(pct).join(' · '));
   }
+  // 카테고리 페이지 AI별 1위 픽 표: AI별 언급률 최대 브랜드를 재계산해 대조한다.
+  const pickRows = [...html.matchAll(/<tr data-pick-model="([^"]*)" data-pick-brand="([^"]*)">/g)];
+  eq(`${cat.key} 1위 픽 표 행 수`, pickRows.length, N);
+  pickRows.forEach((f, i) => {
+    const items = ALL.filter(x => x.cat.key === cat.key);
+    const best = Math.max(...items.map(x => x.m.rates[i]));
+    const pick = items.filter(x => x.m.rates[i] === best).sort((a, b) => a.row.rank - b.row.rank)[0];
+    eq(`${cat.key} 픽[${i}] 모델`, unesc(f[1]), MODELS[i].id);
+    eq(`${cat.key} 픽[${i}] 브랜드`, unesc(f[2]), pick.row.name);
+  });
 }
 
 
