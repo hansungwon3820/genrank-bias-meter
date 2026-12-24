@@ -186,13 +186,13 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 75개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 76개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
       <ul><li><a href="#checker">브랜드 검사</a></li><li><a href="#paste-audit">AI 답변 붙여넣기 검사</a></li><li><a href="#my-ai">내 AI 프로필</a></li><li><a href="#compare">후보 비교</a></li><li><a href="#overview">전체 조망</a></li><li><a href="#explorer">전체 브랜드 탐색기</a></li><li><a href="#verdict-rank">판정×순위 교차표</a></li><li><a href="#scatter">언급×합의 산점도</a></li><li><a href="#solo-brands">한 AI만 미는 브랜드</a></li><li><a href="#consensus-brands">여섯 AI 합의</a></li><li><a href="#similarity">AI끼리 닮은 정도</a></li><li><a href="#categories">카테고리별 계기판</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-shake"><span class="chapter-no">02</span>흔들림 검증</a>
-      <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li><li><a href="#persistence">순위 지속성</a></li><li><a href="#support-stability">지지와 안정성</a></li><li><a href="#robust-validation">버팀 점수 검증</a></li><li><a href="#auc">지표 판별력 AUC</a></li><li><a href="#consensus-calibration">합의도 구간 캘리브레이션</a></li><li><a href="#loco">카테고리 제외 안정성</a></li><li><a href="#move-asymmetry">이동 비대칭</a></li></ul></div>
+      <ul><li><a href="#shake">흔들림 검증</a></li><li><a href="#movers">급등·급락</a></li><li><a href="#boundary">TOP20 경계</a></li><li><a href="#persistence">순위 지속성</a></li><li><a href="#support-stability">지지와 안정성</a></li><li><a href="#robust-validation">버팀 점수 검증</a></li><li><a href="#auc">지표 판별력 AUC</a></li><li><a href="#consensus-calibration">합의도 구간 캘리브레이션</a></li><li><a href="#loco">카테고리 제외 안정성</a></li><li><a href="#design-strata">설계 층화 검증</a></li><li><a href="#move-asymmetry">이동 비대칭</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
       <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#single-trust">한 AI만 믿으면</a></li><li><a href="#regret">후회 지수</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#list-length">답변 목록 길이</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li><li><a href="#family-gap">가족 내 갈림</a></li><li><a href="#strong-rec">강한 추천의 희소성</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
@@ -801,6 +801,20 @@
       <tr><th scope="row">분야 1개 제외 (12번)</th><td>6.3배 (이벤트 및 경험 제외)</td><td>11.7배 (조직 제외)</td><td>8.1배</td></tr>
     </table></div>
     <p class="hint" style="margin-top:12px">한 AI만 미는 브랜드가 18개로 표본이 작아 비율 자체는 출렁일 수 있습니다. 이 검사는 그 출렁임이 특정 카테고리·분야 하나의 이상값 때문은 아님을 보이는 것이며, 다음 주 측정에서도 같은 배수가 나온다는 보장은 아닙니다.</p>
+  </section>
+
+
+  <section id="design-strata" aria-label="질문 수 설계 층화 검증">
+    <div class="sec-head">
+      <h2>카테고리는 두 종류입니다 — 질문 42곳은 8개 이하, 30곳은 24개 이상, 중간은 0곳</h2>
+      <p>질문 수가 적은 카테고리와 많은 카테고리는 측정 해상도 자체가 다릅니다. 질문 적은 쪽 브랜드는 평균 지지 AI가 <strong>4.30곳</strong>인데 질문 많은 쪽은 <strong>1.14곳</strong>이고, 합의도 0 비율은 42% 대 7%로 갈립니다. 전체 평균 합의도 하나로 분야를 비교하면 이 설계 차이가 브랜드 차이처럼 보입니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="설계 층화 표 (좌우 스크롤 가능)"><table class="corr"><caption class="sr-only">카테고리는 두 종류입니다 — 질문 42곳은 8개 이하, 30곳은 24개 이상, 중간은 0곳 표</caption>
+      <tr><th scope="col">설계 층</th><th scope="col">카테고리</th><th scope="col">브랜드</th><th scope="col">평균 합의도</th><th scope="col">합의도 0</th><th scope="col">평균 지지 AI</th><th scope="col">평균 언급률</th><th scope="col">독주 흔들림</th><th scope="col">합의 흔들림</th></tr>
+      <tr><th scope="row">질문 적은 카테고리 (8개 이하)</th><td>42곳</td><td>840개</td><td>32.5</td><td>42%</td><td>4.30곳</td><td>18%</td><td>2.50계단 (12개)</td><td>0.30계단 (80개)</td></tr>
+<tr><th scope="row">질문 많은 카테고리 (24개 이상)</th><td>30곳</td><td>600개</td><td>49.5</td><td>7%</td><td>1.14곳</td><td>6%</td><td>2.50계단 (6개)</td><td>0.33계단 (27개)</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:12px">그래도 핵심 결론은 두 층 모두에서 유지됩니다. 한 AI만 미는 브랜드의 평균 순위 변동은 질문 적은 층 2.50계단·질문 많은 층 2.50계단으로, 여섯 AI 합의 브랜드(0.30·0.33계단)보다 두 층 모두 큽니다. 다만 층별 독주 표본은 12개·6개로 작고, 질문 수 구간 경계(8/24)는 이 데이터의 빈 구간을 보고 정한 것이라 다음 수집에서 중간 카테고리가 생기면 다시 나눠야 합니다.</p>
   </section>
 
   <section id="fingerprint" aria-label="AI 편향 지문">

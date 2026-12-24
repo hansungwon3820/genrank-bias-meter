@@ -1509,6 +1509,33 @@ for (const [label, needle] of [
 }
 
 
+
+// ── 3r) 화면값 대조: 설계 층화 (라운드143) ─────────────────────────────
+{
+  const strata = [
+    ['질문 적은 카테고리 (8개 이하)', DATA.categories.filter(c => c.questions <= 8)],
+    ['질문 많은 카테고리 (24개 이상)', DATA.categories.filter(c => c.questions >= 24)],
+  ];
+  checks++;
+  if (DATA.categories.some(c => c.questions > 8 && c.questions < 24))
+    mismatches.push('설계 층화: 중간 질문 수 카테고리가 생김 — 구간 재정의 필요');
+  for (const [label, cats] of strata) {
+    const items = ALL.filter(x => cats.includes(x.cat));
+    const prev = items.filter(x => x.row.prevRank != null);
+    const soloG = prev.filter(x => x.m.topShare >= 0.5 && x.m.support <= 2 && x.m.totalM >= 8);
+    const consG = prev.filter(x => x.m.consensus >= 80 && x.m.support === 6);
+    const meanOf = (a, f) => a.reduce((s2, x) => s2 + f(x), 0) / a.length;
+    const row = `<tr><th scope="row">${label}</th><td>${cats.length}곳</td><td>${items.length}개</td>` +
+      `<td>${meanOf(items, x => x.m.consensus).toFixed(1)}</td>` +
+      `<td>${Math.round(items.filter(x => x.m.consensus === 0).length / items.length * 100)}%</td>` +
+      `<td>${meanOf(items, x => x.m.support).toFixed(2)}곳</td><td>${pct(meanOf(items, x => x.m.mean))}</td>` +
+      `<td>${meanOf(soloG, x => Math.abs(x.row.prevRank - x.row.rank)).toFixed(2)}계단 (${soloG.length}개)</td>` +
+      `<td>${meanOf(consG, x => Math.abs(x.row.prevRank - x.row.rank)).toFixed(2)}계단 (${consG.length}개)</td></tr>`;
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`설계 층화 ${label} 행이 재계산과 다름`);
+  }
+}
+
 // ── 3q) 접근성·성능 예산: 강제 색상 규칙 + 파일 용량 상한 (라운드141) ──
 {
   const css = readFileSync(join(root, 'style.css'), 'utf8');
