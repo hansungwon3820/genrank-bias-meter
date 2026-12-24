@@ -307,7 +307,7 @@ const stampText = `측정 구간 ${DATA.window.from_week} ~ ${DATA.window.to_wee
 }
 
 const ALL = DATA.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
-// 합의 보정 재순위: 공식 순위(언급 총량 중심)를 합의 보정 점수로 다시 줄 세우면
+// 합의 보정 재순위: 공식 순위(공식 점수 순서)를 합의 보정 점수로 다시 줄 세우면
 // 카테고리 1위가 몇 곳에서 바뀌고, 몇 개 브랜드가 크게 밀려나는지 잰다.
 for (const cat of DATA.categories) {
   const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => b.m.adjScore - a.m.adjScore || b.m.mean - a.m.mean);
@@ -605,6 +605,92 @@ const trimQuartiles = shakeQuartiles(x => x.trimConsensus);
 const consShakeCorr = corr(withPrev.map(x => x.m.consensus), withPrev.map(x => Math.abs(x.move)));
 const trimShakeCorr = corr(withPrev.map(x => x.trimConsensus), withPrev.map(x => Math.abs(x.move)));
 
+// 공식 점수 감사: 공식 순위는 rankings API의 score 내림차순이지만, 언급 횟수
+// 순서와는 다르다. 이웃 순위 역전(위 순위가 아래보다 총 언급이 적은 쌍),
+// 언급 순위(동률은 같은 순위)와의 차이, 언급 1회당 점수(score/총 언급)의
+// 카테고리 안 편차를 재고, score를 AI별 언급 횟수 여섯 개로 선형 회귀(절편
+// 없음)해 "어느 AI의 언급 1회가 몇 점으로 환산되는가"를 역산한다. 실제 점수
+// 공식은 수집 데이터에 없으므로 회귀 계수는 근사로만 제시하고, 상대오차와
+// 언급 20회 이상 부분집합 민감도를 함께 찍어 과장하지 않는다.
+const scorePairs = DATA.categories.flatMap(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+  return items.slice(0, -1).map((x, i) => ({ cat, upper: x, lower: items[i + 1] }));
+});
+const scoreOrderViolations = scorePairs.filter(p => p.upper.row.score < p.lower.row.score).length;
+const mentionInversions = scorePairs.filter(p => p.upper.m.totalM < p.lower.m.totalM);
+const mentionEqualPairs = scorePairs.filter(p => p.upper.m.totalM === p.lower.m.totalM).length;
+const inversionCats = new Set(mentionInversions.map(p => p.cat.key)).size;
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  for (const x of items)
+    x.mentionRank = 1 + items.filter(o => o.m.totalM > x.m.totalM).length;
+}
+const mentionRankDiffs = ALL.map(x => Math.abs(x.mentionRank - x.row.rank));
+const mentionRankMeanDiff = avg(mentionRankDiffs);
+const mentionRankGap5 = mentionRankDiffs.filter(d => d >= 5).length;
+const mentionRankExact = mentionRankDiffs.filter(d => d === 0).length;
+const top1NotMentionMax = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const top1 = items.find(x => x.row.rank === 1);
+  const mentionMax = [...items].sort((a, b) => b.m.totalM - a.m.totalM || a.row.rank - b.row.rank)[0];
+  return { cat, top1, mentionMax, gap: mentionMax.m.totalM - top1.m.totalM };
+}).filter(x => x.mentionMax.row.rank !== 1).sort((a, b) => b.gap - a.gap);
+const spmItems = ALL.filter(x => x.m.totalM >= 8)
+  .map(x => ({ x, spm: x.row.score / x.m.totalM,
+    weightedShare: x.m.mentions.reduce((a, m, i) => a + m * MODELS[i].weight, 0) / x.m.totalM }));
+const spmMedian = median(spmItems.map(r => r.spm));
+const spmCatRatios = DATA.categories.map(cat => {
+  const vals = spmItems.filter(r => r.x.cat.key === cat.key).map(r => r.spm);
+  return vals.length ? Math.max(...vals) / Math.min(...vals) : 1;
+});
+const spmRatioMedian = median(spmCatRatios);
+const spmRatio15Cats = spmCatRatios.filter(r => r >= 1.5).length;
+// 카테고리 평균을 뺀 뒤의 상관: 카테고리 규모 차이를 걷어내고 같은 카테고리
+// 안에서 "가중치 큰 AI가 민 브랜드일수록 언급 1회당 점수가 높은가"만 본다.
+const demeaned = get => DATA.categories.flatMap(cat => {
+  const rows = spmItems.filter(r => r.x.cat.key === cat.key);
+  const mean = avg(rows.map(get));
+  return rows.map(r => get(r) - mean);
+});
+const spmWeightedCorr = corr(demeaned(r => r.spm), demeaned(r => r.weightedShare));
+// 정규방정식 (XᵀX)β = Xᵀy 를 부분 피벗 가우스 소거로 푼다. 피벗이 사실상
+// 0이면 그 계수는 0으로 두어 NaN이 화면에 찍히지 않게 한다.
+function olsMentions(items) {
+  const k = MODELS.length;
+  const a = Array.from({ length: k }, () => new Array(k + 1).fill(0));
+  for (const x of items) for (let i = 0; i < k; i++) {
+    for (let j = 0; j < k; j++) a[i][j] += x.m.mentions[i] * x.m.mentions[j];
+    a[i][k] += x.m.mentions[i] * x.row.score;
+  }
+  for (let col = 0; col < k; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < k; r++) if (Math.abs(a[r][col]) > Math.abs(a[pivot][col])) pivot = r;
+    [a[col], a[pivot]] = [a[pivot], a[col]];
+    if (Math.abs(a[col][col]) < 1e-9) continue;
+    for (let r = 0; r < k; r++) {
+      if (r === col) continue;
+      const factor = a[r][col] / a[col][col];
+      for (let c = col; c <= k; c++) a[r][c] -= factor * a[col][c];
+    }
+  }
+  const coef = a.map((row, i) => Math.abs(row[i]) < 1e-9 ? 0 : row[k] / row[i]);
+  const meanY = avg(items.map(x => x.row.score));
+  let ssRes = 0, ssTot = 0; const relErrs = [];
+  for (const x of items) {
+    const pred = coef.reduce((s, c, i) => s + c * x.m.mentions[i], 0);
+    ssRes += (x.row.score - pred) ** 2; ssTot += (x.row.score - meanY) ** 2;
+    if (x.row.score > 0) relErrs.push(Math.abs(x.row.score - pred) / x.row.score);
+  }
+  return { coef, r2: ssTot ? 1 - ssRes / ssTot : 0, medianRelErr: median(relErrs), n: items.length };
+}
+const scoreOls = olsMentions(ALL);
+const scoreOls20 = olsMentions(ALL.filter(x => x.m.totalM >= 20));
+const coefMaxIdx = scoreOls.coef.indexOf(Math.max(...scoreOls.coef));
+const coefMinIdx = scoreOls.coef.indexOf(Math.min(...scoreOls.coef));
+const coefPerWeight = scoreOls.coef.map((c, i) => c / MODELS[i].weight);
+const coefPerWeightSorted = [...coefPerWeight].sort((a, b) => a - b);
+const perWeightOrder = MODELS.map((_, i) => i).sort((a, b) => coefPerWeight[a] - coefPerWeight[b]);
+
 // 전체 조망: 카테고리별로 흩어진 1,440개를 한 화면에서 본다. 판정 분포,
 // 합의도 구간 분포, 72×20 합의도 히트맵(행=카테고리, 열=공식 순위).
 const verdictCounts = {};
@@ -681,7 +767,9 @@ const faqItems = [
   { q: '한 AI만 미는 브랜드는 왜 조심해야 하나요?', href: '#shake', link: '흔들림 검증 보기',
     a: `전체 언급의 절반 이상이 한 AI에서 나오고 지지 AI가 2곳 이하인 브랜드가 ${solo.length}개 있습니다. 이런 브랜드는 지난주에서 이번 주로 순위가 평균 ${soloAbs.toFixed(1)}계단 흔들렸고, 여섯 AI가 합의한 브랜드는 평균 ${consAbs.toFixed(2)}계단만 움직였습니다. 평균 차이의 부트스트랩 95% 구간은 ${shakeDiffCI[0].toFixed(1)}~${shakeDiffCI[1].toFixed(1)}계단입니다. 한 AI 답변만 보고 샀다면 다른 AI들은 동의하지 않았을 수 있습니다.` },
   { q: '카테고리 1위면 여섯 AI가 합의한 건가요?', href: '#rank-illusion', link: '1위 착시 분석 보기',
-    a: `아닙니다. 카테고리 1위 ${rankBands[0].n}개 중 지지 AI가 5곳에 못 미치는 브랜드가 ${rank1Weak.length}개이고, 1위와 2위는 카테고리 ${DATA.categories.length}개 중 ${tie12}개에서 언급률 차이가 측정 오차 안이라 통계적으로 동률입니다. 순위는 언급 총량에 가깝고 합의는 AI들 사이의 고름이라 서로 다른 질문에 답합니다.` },
+    a: `아닙니다. 카테고리 1위 ${rankBands[0].n}개 중 지지 AI가 5곳에 못 미치는 브랜드가 ${rank1Weak.length}개이고, 1위와 2위는 카테고리 ${DATA.categories.length}개 중 ${tie12}개에서 언급률 차이가 측정 오차 안이라 통계적으로 동률입니다. 순위는 공식 점수, 합의는 AI들 사이의 고름이라 서로 다른 질문에 답합니다.` },
+  { q: '공식 1위는 가장 많이 언급된 브랜드인가요?', href: '#score-audit', link: '공식 점수 감사 보기',
+    a: `아닙니다. 공식 순위는 rankings API의 점수(score) 순서와 이웃 순위 ${scorePairs.length.toLocaleString()}쌍 전부 일치하지만, 위 순위가 아래 순위보다 총 언급 횟수가 적은 쌍이 ${mentionInversions.length}쌍(${Math.round(mentionInversions.length / scorePairs.length * 100)}%)이고, 언급 횟수가 가장 많은 브랜드가 1위가 아닌 카테고리가 ${DATA.categories.length}개 중 ${top1NotMentionMax.length}개입니다. AI별 언급 횟수로 점수를 역산하면 언급 1회의 추정 점수가 ${MODELS[coefMaxIdx].name} ${scoreOls.coef[coefMaxIdx].toFixed(2)}점 대 ${MODELS[coefMinIdx].name} ${scoreOls.coef[coefMinIdx].toFixed(2)}점으로 어느 AI가 밀었는지에 따라 달라집니다.` },
   { q: '여섯 AI 합의는 독립된 여섯 곳의 합의인가요?', href: '#families', link: '독립 목소리 검사 보기',
     a: `아닙니다. 여섯 화면의 제공자는 ${familyNamesAll.join('·')} 네 가족뿐이라, Google과 Naver가 각각 두 화면을 차지합니다. 가족 지지 4/4인 브랜드는 ${famSupportDist[4].toLocaleString()}개이고, 언급 비중으로 잰 실효 AI 수의 중앙값은 ${effMedian.toFixed(1)}곳입니다. 영수증에 가족 합의도와 실효 AI 수를 따로 찍는 이유입니다.` },
   { q: '합의도 0인 브랜드는 버려야 하나요?', href: '#silence', link: '합의도 0의 함정 보기',
@@ -715,7 +803,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   isAccessibleForFree: true, dateModified: DATA.collectedAt,
   creator: { '@type': 'Person', name: '한승원' },
   keywords: 'AI 추천, 브랜드 추천, 합의도, 편향도, ChatGPT, Claude, Gemini, 네이버 AI, GenRank',
-  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
+  featureList: ['구매 전 검증 영수증', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'Dataset',
@@ -724,7 +812,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   url: BASE, inLanguage: 'ko', dateModified: DATA.collectedAt,
   temporalCoverage: `${W.from_week}/${W.to_week}`,
   creator: { '@type': 'Person', name: '한승원' },
-  variableMeasured: ['합의도', '편향도', '지지 AI 수', '무너짐 지수', '버팀 점수', '실효 AI 수', '가족 합의도'],
+  variableMeasured: ['합의도', '편향도', '지지 AI 수', '무너짐 지수', '버팀 점수', '실효 AI 수', '가족 합의도', '언급 1회당 점수'],
   distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: BASE + 'data/data.json' }],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
@@ -756,7 +844,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
 </header>
 
 <nav class="wrap quicknav" aria-label="바로가기">
-  <a href="#checker">브랜드 검사</a><a href="#overview">전체 조망</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#kingmaker">킹메이커</a><a href="#silence">합의도 0의 함정</a><a href="#families">독립 목소리</a><a href="#rank-illusion">1위 착시</a><a href="#context">맥락 의존성</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a><a href="#faq">자주 묻는 질문</a>
+  <a href="#checker">브랜드 검사</a><a href="#overview">전체 조망</a><a href="#shake">흔들림 검증</a><a href="#movers">급등·급락</a><a href="#fingerprint">AI 지문</a><a href="#corroboration">교차 확인율</a><a href="#kingmaker">킹메이커</a><a href="#silence">합의도 0의 함정</a><a href="#families">독립 목소리</a><a href="#rank-illusion">1위 착시</a><a href="#score-audit">점수 감사</a><a href="#context">맥락 의존성</a><a href="#fields">분야 지도</a><a href="#sources">근거 출처</a><a href="#watch">보관함</a><a href="#categories">카테고리</a><a href="#faq">자주 묻는 질문</a>
 </nav>
 <main class="wrap">
   <section class="checker" id="checker" tabindex="-1" aria-label="브랜드 검사">
@@ -949,7 +1037,7 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
   <section id="rank-illusion" aria-label="1위 착시 분석">
     <div class="sec-head">
       <h2>1위라고 여섯 AI가 합의한 건 아닙니다</h2>
-      <p>카테고리 1위 ${rankBands[0].n}개 중 지지 AI가 5곳에 못 미치는 브랜드가 ${rank1Weak.length}개입니다${rank1Weak.length ? ` (예: ${rank1Weak.slice(0,3).map(x=>`${esc(x.row.name)} — ${esc(x.cat.name)} 1위, 지지 ${x.m.support}/6`).join('; ')})` : ''}. 순위는 언급 총량에 가깝고, 합의는 AI들 사이의 고름이라 서로 다른 질문에 답합니다. "AI가 1위로 추천했다"와 "여섯 AI가 다 민다"를 같은 말로 듣지 마세요.</p>
+      <p>카테고리 1위 ${rankBands[0].n}개 중 지지 AI가 5곳에 못 미치는 브랜드가 ${rank1Weak.length}개입니다${rank1Weak.length ? ` (예: ${rank1Weak.slice(0,3).map(x=>`${esc(x.row.name)} — ${esc(x.cat.name)} 1위, 지지 ${x.m.support}/6`).join('; ')})` : ''}. 순위는 공식 점수, 합의는 AI들 사이의 고름이라 서로 다른 질문에 답합니다. "AI가 1위로 추천했다"와 "여섯 AI가 다 민다"를 같은 말로 듣지 마세요.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>순위 구간</th><th>브랜드</th><th>평균 합의도</th><th>지지 5곳 이상 비율</th><th>평균 실효 AI 수</th></tr>
         ${rankBands.map(b=>`<tr><th>${b.label}</th><td>${b.n}개</td><td>${b.cons.toFixed(0)}</td><td>${Math.round(b.sup5*100)}%</td><td>${b.eff.toFixed(1)}곳</td></tr>`).join('\n')}
@@ -962,7 +1050,7 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
   <section id="rerank" aria-label="합의 보정 재순위">
     <div class="sec-head">
       <h2>합의로 다시 줄 세우면, 1위가 ${rerankTop1Changed}곳에서 바뀝니다</h2>
-      <p>공식 순위는 언급 총량에 가깝습니다. 평균 언급률에 버팀 점수(합의도·지지·편향·무너짐)를 곱한 <strong>합의 보정 점수</strong>로 카테고리마다 다시 줄 세우면, 카테고리 ${DATA.categories.length}개 중 <strong>${rerankTop1Changed}개(${Math.round(rerankTop1Changed / DATA.categories.length * 100)}%)에서 1위가 바뀝니다</strong>. 전체 ${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는 공식 순위와 보정 순위가 5계단 이상 벌어지고, 평균 이동 폭은 ${rerankMeanGap.toFixed(1)}계단입니다. 순위표 맨 위 이름이 "여섯 AI가 가장 고르게 미는 이름"은 아니라는 뜻입니다.</p>
+      <p>공식 순위는 언급 횟수가 아니라 공식 점수 순서입니다(<a href="#score-audit">점수 감사</a>). 평균 언급률에 버팀 점수(합의도·지지·편향·무너짐)를 곱한 <strong>합의 보정 점수</strong>로 카테고리마다 다시 줄 세우면, 카테고리 ${DATA.categories.length}개 중 <strong>${rerankTop1Changed}개(${Math.round(rerankTop1Changed / DATA.categories.length * 100)}%)에서 1위가 바뀝니다</strong>. 전체 ${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는 공식 순위와 보정 순위가 5계단 이상 벌어지고, 평균 이동 폭은 ${rerankMeanGap.toFixed(1)}계단입니다. 순위표 맨 위 이름이 "여섯 AI가 가장 고르게 미는 이름"은 아니라는 뜻입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>구분</th><th>브랜드 (카테고리)</th><th>공식 순위</th><th>합의 보정 순위</th><th>합의도·지지</th></tr>
         ${rerankDemoted.map(x=>`<tr><th>보정하면 밀림</th><td><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.row.name)}</a> (${esc(x.cat.name)})</td><td>${x.row.rank}위</td><td>${x.adjRank}위</td><td>${x.m.consensus} · ${x.m.support}/6</td></tr>`).join('\n')}
@@ -982,6 +1070,24 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
         ${tieBands.map(b=>`<tr><th>${b.label}</th><td>${b.n}쌍</td><td>${Math.round(b.tied / b.n * 100)}%</td></tr>`).join('\n')}
       </table></div>
       <p class="hint" style="margin-top:12px">"AI가 1위로 추천했다"는 말은 "동률 그룹 중 앞에 적혔다"로 읽는 게 정확합니다. 영수증에는 이 브랜드와 통계적으로 구분되지 않는 동률 그룹을 함께 찍으니, 1위만 보지 말고 동률 그룹 전체를 후보로 놓고 비교하세요. 순위는 GenRank 점수 기준이라 이 판정은 언급률 기준이며, 시행 간 독립을 가정해 실제 오차는 더 큽니다. 즉 동률 비율은 하한입니다.</p>
+    </div>
+  </section>
+
+  <section id="score-audit" aria-label="공식 점수 감사">
+    <div class="sec-head">
+      <h2>1위는 가장 많이 언급된 브랜드가 아닙니다 — 공식 점수 감사</h2>
+      <p>공식 순위는 rankings API의 점수(score) 내림차순과 이웃 순위 ${scorePairs.length.toLocaleString()}쌍 전부 일치합니다(어긋난 쌍 ${scoreOrderViolations}쌍). 그런데 <strong>위 순위가 아래 순위보다 총 언급 횟수가 적은 쌍이 ${mentionInversions.length}쌍(${Math.round(mentionInversions.length / scorePairs.length * 100)}%)</strong>이고, 언급 횟수가 같은 쌍도 ${mentionEqualPairs}쌍입니다. 이런 역전은 카테고리 ${DATA.categories.length}개 중 ${inversionCats}개 전부에서 최소 한 번 일어납니다. 언급 횟수만으로 다시 줄 세운 순위(동률은 같은 순위)와 공식 순위는 평균 ${mentionRankMeanDiff.toFixed(2)}계단 벌어지고, ${mentionRankGap5}개 브랜드는 5계단 이상 차이 나며, 정확히 일치하는 브랜드는 전체 ${ALL.length.toLocaleString()}개 중 ${mentionRankExact}개뿐입니다. <strong>언급 횟수가 가장 많은 브랜드가 1위가 아닌 카테고리도 ${top1NotMentionMax.length}개</strong>입니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>카테고리</th><th>공식 1위 (총 언급 · 점수)</th><th>언급 최다 브랜드 (순위 · 총 언급 · 점수)</th></tr>
+        ${top1NotMentionMax.slice(0, 4).map(x=>`<tr><th>${esc(x.cat.name)}</th><td><a href="?brand=${encodeURIComponent(x.top1.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.top1.row.name)}</a> (${x.top1.m.totalM}회 · ${x.top1.row.score.toFixed(1)}점)</td><td><a href="?brand=${encodeURIComponent(x.mentionMax.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.mentionMax.row.name)}</a> (${x.mentionMax.row.rank}위 · ${x.mentionMax.m.totalM}회 · ${x.mentionMax.row.score.toFixed(1)}점)</td></tr>`).join('\n')}
+      </table></div>
+      <p style="margin-top:14px">이유는 <strong>언급 1회당 점수</strong>(점수 ÷ 총 언급 횟수)가 브랜드마다 다르기 때문입니다. 총 언급 8회 이상인 브랜드 ${spmItems.length.toLocaleString()}개의 중앙값은 ${spmMedian.toFixed(2)}점이지만, 같은 카테고리 안에서도 최대·최소 비율의 중앙값이 ${spmRatioMedian.toFixed(2)}배이고 카테고리 ${DATA.categories.length}개 중 ${spmRatio15Cats}개는 1.5배 이상 벌어집니다. 카테고리 평균을 걷어낸 뒤에도 언급 1회당 점수는 가중치 큰 AI의 언급 비중과 상관 ${spmWeightedCorr.toFixed(2)}로 함께 움직입니다. 즉 몇 번 언급됐는지만이 아니라 <strong>어느 AI가 밀었는지</strong>가 순위를 바꿉니다.</p>
+      <p>그래서 점수를 AI별 언급 횟수 여섯 개로 선형 회귀해 <strong>점수 역산</strong>을 했습니다(절편 없음, 브랜드 ${scoreOls.n.toLocaleString()}개, 결정계수 R² ${scoreOls.r2.toFixed(3)}, 중앙값 상대오차 ${(scoreOls.medianRelErr * 100).toFixed(1)}%). 언급 1회의 추정 점수는 ${esc(MODELS[coefMaxIdx].name)} ${scoreOls.coef[coefMaxIdx].toFixed(2)}점으로 가장 높고 ${esc(MODELS[coefMinIdx].name)} ${scoreOls.coef[coefMinIdx].toFixed(2)}점으로 가장 낮아 ${(scoreOls.coef[coefMaxIdx] / scoreOls.coef[coefMinIdx]).toFixed(2)}배 차이입니다. 패널 가중치로 나눈 값은 높은 네 AI가 ${coefPerWeightSorted[2].toFixed(1)}~${coefPerWeightSorted[5].toFixed(1)}로 비슷하지만 ${esc(MODELS[perWeightOrder[0]].name)} ${coefPerWeight[perWeightOrder[0]].toFixed(1)}, ${esc(MODELS[perWeightOrder[1]].name)} ${coefPerWeight[perWeightOrder[1]].toFixed(1)}로 낮아, 가중치만으로는 설명되지 않습니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>AI</th><th>패널 가중치</th><th>언급 1회 추정 점수</th><th>가중치로 나눈 값</th></tr>
+        ${MODELS.map((model, i)=>`<tr><th>${esc(model.name)}</th><td>${model.weight}</td><td>${scoreOls.coef[i].toFixed(2)}점</td><td>${coefPerWeight[i].toFixed(1)}</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">회귀는 근사입니다. 실제 점수 공식은 수집한 데이터에 없고, 답변 안에서 브랜드가 등장한 순서처럼 data.json에 없는 요소가 남은 오차를 설명할 수 있어 계수를 공식으로 단정하지 않습니다. 총 언급 20회 이상 브랜드 ${scoreOls20.n.toLocaleString()}개만으로 다시 역산해도 R² ${scoreOls20.r2.toFixed(3)}, 최고·최저 AI의 언급 1회 추정 점수 비율은 ${(Math.max(...scoreOls20.coef) / Math.min(...scoreOls20.coef)).toFixed(2)}배로 결론이 유지됐습니다. "AI가 1위로 추천했다"는 말은 언급량 1위도 합의 1위도 아닌 점수 1위라는 뜻이니, 영수증의 총 언급 횟수와 합의도를 순위와 나란히 보세요.</p>
     </div>
   </section>
 
@@ -1090,14 +1196,15 @@ ${faqHTML}
       <dt>실효 AI 수</dt><dd>언급 비중 허핀달 지수의 역수입니다. 여섯 AI가 똑같이 밀면 6.0, 한 AI가 전부 밀면 1.0입니다. "몇 곳만큼의 목소리에 기대는 추천인가"를 한 숫자로 보여줍니다.</dd>
       <dt>패널 가중 언급률</dt><dd>GenRank.com이 공개한 AI별 패널 가중치(models API)를 반영한 평균 언급률입니다. 단순 평균과 크게 다르면 가중치가 큰 AI 쪽으로 쏠린 추천입니다.</dd>
       <dt>동반자 그늘 지수</dt><dd>브랜드가 등장한 답변 중 동시언급 1위 파트너도 함께 등장한 비율(graph API)입니다. 90 이상이면 거의 항상 다른 이름 옆에 끼어 나오는 브랜드라 단독 추천인지 구분해야 합니다.</dd>
-      <dt>합의 보정 순위</dt><dd>평균 언급률에 버팀 점수를 곱한 합의 보정 점수로 같은 카테고리 안에서 다시 줄 세운 순위입니다. 공식 순위와 크게 벌어지면 언급 총량과 고른 합의가 서로 다른 이야기를 하고 있다는 뜻입니다.</dd>
+      <dt>합의 보정 순위</dt><dd>평균 언급률에 버팀 점수를 곱한 합의 보정 점수로 같은 카테고리 안에서 다시 줄 세운 순위입니다. 공식 순위와 크게 벌어지면 공식 점수와 고른 합의가 서로 다른 이야기를 하고 있다는 뜻입니다.</dd>
       <dt>통계적 동률 그룹</dt><dd>같은 카테고리에서 통합 언급률 차이가 이항 표준오차 기준 z값 1.96 미만이라 95% 수준에서 구분할 수 없는 브랜드들입니다. 순위가 갈려 있어도 측정으로는 동률이라는 뜻입니다.</dd>
-      <dt>백분위</dt><dd>합의도가 전체 브랜드 중, 버팀 점수가 같은 카테고리 안에서 어느 위치인지입니다. 순위(언급 총량)와 합의(고름)가 다르다는 것을 보여줍니다.</dd>
+      <dt>백분위</dt><dd>합의도가 전체 브랜드 중, 버팀 점수가 같은 카테고리 안에서 어느 위치인지입니다. 순위(공식 점수)와 합의(고름)가 다르다는 것을 보여줍니다.</dd>
       <dt>증거 등급</dt><dd>답변 횟수와 카테고리 질문 수로 나눈 높음·보통·낮음입니다. 질문이 6개 이하이거나 답변이 120회 미만이면 낮음으로 표시해, 표본이 적은 판정을 과장하지 않습니다.</dd>
       <dt>AI 제외 시뮬레이터</dt><dd>영수증에서 특정 AI를 끄면 남은 AI만으로 합의도·지지·평균 언급률을 즉시 다시 계산합니다. 한 AI를 믿지 않을 때 판정이 유지되는지 직접 확인할 수 있습니다.</dd>
       <dt>교차 확인율</dt><dd>특정 AI가 언급률 10% 이상으로 민 브랜드 중 다른 AI 3곳 이상도 지지한 비율입니다. 어느 AI에서 본 추천인지에 따라 의심 정도를 달리하기 위한 값입니다.</dd>
       <dt>독주 강도·킹메이커 지수</dt><dd>독주 강도는 브랜드마다 특정 AI 언급률이 나머지 다섯 평균을 넘는 만큼만 모아 전체 브랜드로 평균한 %p입니다. 킹메이커 지수는 그 AI를 빼고 평균 언급률로 카테고리를 다시 줄 세웠을 때 바뀌는 1위 수·5위권 이탈 수·평균 순위 이동으로, 세게 미는 AI와 순위판을 흔드는 AI를 구분합니다.</dd>
       <dt>절사 합의도</dt><dd>최고·최저 언급률을 뺀 네 AI로 다시 계산한 합의도입니다. 한 곳의 침묵(언급 0회)이 합의도를 무조건 0으로 만드는 효과를 분리해 보기 위한 값이며, 질문이 적은 카테고리일수록 원래 합의도와 차이가 큽니다.</dd>
+      <dt>언급 1회당 점수·점수 역산</dt><dd>언급 1회당 점수는 공식 점수(score)를 총 언급 횟수로 나눈 값입니다. 점수 역산은 공식 점수를 AI별 언급 횟수 여섯 개로 선형 회귀(절편 없음)해 어느 AI의 언급 1회가 몇 점으로 환산되는지 추정한 것으로, 실제 점수 공식이 아니라 근사입니다. 공식 순위가 언급 횟수 순서와 왜 다른지 보기 위한 값입니다.</dd>
       <dt>한 우물 지수</dt><dd>카테고리 상위 출처 인용 중 1위 도메인의 비중입니다. 50 이상이면 여섯 AI의 합의가 같은 출처에서 왔을 가능성을 함께 봐야 합니다.</dd>
       <dt>증거량</dt><dd>영수증에는 언급 횟수, 답변 횟수, 통합 언급률의 Wilson 95% 구간을 함께 표시합니다. 구간이 넓으면 표본이 적어 판정을 덜 단정해야 합니다.</dd>
       <dt>순위 흔들림</dt><dd>rankings API의 지난주 순위(previous_rank)와 이번 주 순위의 차이입니다. 한 AI만 미는 브랜드일수록 크게 움직이는 것을 실측으로 확인했습니다.</dd>
@@ -1139,7 +1246,7 @@ for (const [catIdx, cat] of DATA.categories.entries()) {
     { q: `${cat.name}에서 여섯 AI가 가장 합의한 브랜드는 무엇인가요?`,
       a: `${mostConsensus.row.name}입니다. 합의도 ${mostConsensus.m.consensus}, 지지 AI ${mostConsensus.m.support}/6, 공식 순위 ${mostConsensus.row.rank}위입니다. 이 카테고리 평균 합의도는 ${avg}로 전체 평균 ${avgConsensus}와 ${avg >= avgConsensus ? '같거나 높습니다' : '비교하면 낮습니다'}.` },
     { q: `${cat.name} 1위는 여섯 AI가 다 미는 브랜드인가요?`,
-      a: `공식 1위는 ${top1.row.name}이고 합의도 ${top1.m.consensus}, 지지 AI ${top1.m.support}/6, 편향도 ${top1.m.bias}입니다. 순위는 언급 총량에 가깝고 합의는 AI들 사이의 고름이라, 1위라고 여섯 AI가 합의한 것은 아닙니다.` },
+      a: `공식 1위는 ${top1.row.name}이고 합의도 ${top1.m.consensus}, 지지 AI ${top1.m.support}/6, 편향도 ${top1.m.bias}입니다. 순위는 공식 점수, 합의는 AI들 사이의 고름이라, 1위라고 여섯 AI가 합의한 것은 아닙니다.` },
     { q: `${cat.name}에서 한 AI만 미는 브랜드가 있나요?`,
       a: soloInCat.length
         ? `${soloInCat.length}개 있습니다: ${soloInCat.map(x => `${x.row.name}(${MODELS[x.m.topIdx].name} 비중 ${pct(x.m.topShare)})`).join(', ')}. 이런 브랜드는 다음 주 순위가 크게 흔들릴 수 있어 사기 전에 다른 AI 의견과 대안을 같이 보세요.`

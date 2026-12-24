@@ -219,6 +219,94 @@ const kingmakerRows = MODELS.map((model, i) => {
   const excess = avgOf(ALL.map(x => Math.max(0, x.m.rates[i] - avgOf(x.m.rates.filter((_, j) => j !== i))))) * 100;
   return `<tr><th>${model.name}</th><td>${soloPush}개</td><td>${soleSupport}개</td><td>${excess.toFixed(2)}%p</td><td>${top1Changed}곳</td><td>${top5Out}개</td><td>${avgOf(shifts).toFixed(2)}계단</td></tr>`;
 });
+// 공식 점수 감사: score 순서·언급 역전·언급 순위·언급 1회당 점수·점수 역산
+// 회귀를 원시 cells(mentions)와 row.score만으로 독립 재계산한다. 회귀는
+// build.mjs의 가우스 소거와 다른 촐레스키 분해로 풀어 구현 오류를 가른다.
+// 중앙값은 화면 표기 규칙대로 정렬 후 가운데 위쪽 값(floor(n/2))을 쓴다.
+const medianUp = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const corrOf = (xs, ys) => {
+  const mx = avgOf(xs), my = avgOf(ys);
+  let num = 0, dx = 0, dy = 0;
+  xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); dx += (x - mx) ** 2; dy += (ys[i] - my) ** 2; });
+  return dx && dy ? num / Math.sqrt(dx * dy) : 0;
+};
+let scorePairN = 0, scoreViol = 0, mentionInv = 0, mentionEq = 0;
+const inversionCatKeys = new Set();
+const mentionRankDiffs = [];
+const top1NotMax = [];
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key).sort((a, b) => a.row.rank - b.row.rank);
+  for (let i = 0; i + 1 < items.length; i++) {
+    scorePairN++;
+    if (items[i].row.score < items[i + 1].row.score) scoreViol++;
+    if (items[i].m.totalM < items[i + 1].m.totalM) { mentionInv++; inversionCatKeys.add(cat.key); }
+    if (items[i].m.totalM === items[i + 1].m.totalM) mentionEq++;
+  }
+  for (const x of items)
+    mentionRankDiffs.push(Math.abs(1 + items.filter(o => o.m.totalM > x.m.totalM).length - x.row.rank));
+  const mentionMax = [...items].sort((a, b) => b.m.totalM - a.m.totalM || a.row.rank - b.row.rank)[0];
+  if (mentionMax.row.rank !== 1)
+    top1NotMax.push({ cat, top1: items[0], mentionMax, gap: mentionMax.m.totalM - items[0].m.totalM });
+}
+top1NotMax.sort((a, b) => b.gap - a.gap);
+const spmRows = ALL.filter(x => x.m.totalM >= 8).map(x => ({ x,
+  spm: x.row.score / x.m.totalM,
+  weightedShare: x.m.mentions.reduce((a, m, i) => a + m * MODELS[i].weight, 0) / x.m.totalM }));
+const spmRatios = DATA.categories.map(cat => {
+  const vals = spmRows.filter(r => r.x.cat.key === cat.key).map(r => r.spm);
+  return vals.length ? Math.max(...vals) / Math.min(...vals) : 1;
+});
+const demeanedOf = get => DATA.categories.flatMap(cat => {
+  const rows = spmRows.filter(r => r.x.cat.key === cat.key);
+  const mean = avgOf(rows.map(get));
+  return rows.map(r => get(r) - mean);
+});
+function olsCholesky(items) {
+  const k = N;
+  const xtx = Array.from({ length: k }, () => new Array(k).fill(0));
+  const xty = new Array(k).fill(0);
+  for (const x of items) for (let i = 0; i < k; i++) {
+    for (let j = 0; j < k; j++) xtx[i][j] += x.m.mentions[i] * x.m.mentions[j];
+    xty[i] += x.m.mentions[i] * x.row.score;
+  }
+  const L = Array.from({ length: k }, () => new Array(k).fill(0));
+  for (let i = 0; i < k; i++) for (let j = 0; j <= i; j++) {
+    let sum = xtx[i][j];
+    for (let t = 0; t < j; t++) sum -= L[i][t] * L[j][t];
+    L[i][j] = i === j ? Math.sqrt(Math.max(sum, 0)) : (L[j][j] ? sum / L[j][j] : 0);
+  }
+  const z = new Array(k).fill(0), coef = new Array(k).fill(0);
+  for (let i = 0; i < k; i++) {
+    let sum = xty[i];
+    for (let t = 0; t < i; t++) sum -= L[i][t] * z[t];
+    z[i] = L[i][i] ? sum / L[i][i] : 0;
+  }
+  for (let i = k - 1; i >= 0; i--) {
+    let sum = z[i];
+    for (let t = i + 1; t < k; t++) sum -= L[t][i] * coef[t];
+    coef[i] = L[i][i] ? sum / L[i][i] : 0;
+  }
+  const meanY = avgOf(items.map(x => x.row.score));
+  let ssRes = 0, ssTot = 0; const relErrs = [];
+  for (const x of items) {
+    const pred = coef.reduce((sum, c, i) => sum + c * x.m.mentions[i], 0);
+    ssRes += (x.row.score - pred) ** 2; ssTot += (x.row.score - meanY) ** 2;
+    if (x.row.score > 0) relErrs.push(Math.abs(x.row.score - pred) / x.row.score);
+  }
+  return { coef, r2: ssTot ? 1 - ssRes / ssTot : 0, medianRelErr: medianUp(relErrs), n: items.length };
+}
+const auditOls = olsCholesky(ALL);
+const auditOls20 = olsCholesky(ALL.filter(x => x.m.totalM >= 20));
+const auditCoefMax = Math.max(...auditOls.coef), auditCoefMin = Math.min(...auditOls.coef);
+const auditPerWeight = auditOls.coef.map((c, i) => c / MODELS[i].weight);
+const auditPerWeightSorted = [...auditPerWeight].sort((a, b) => a - b);
+const auditPerWeightOrder = MODELS.map((_, i) => i).sort((a, b) => auditPerWeight[a] - auditPerWeight[b]);
+const auditExampleRows = top1NotMax.slice(0, 4).map(({ cat, top1, mentionMax }) =>
+  `<tr><th>${escHtml(cat.name)}</th><td><a href="?brand=${encodeURIComponent(top1.row.name)}&cat=${encodeURIComponent(cat.key)}">${escHtml(top1.row.name)}</a> (${top1.m.totalM}회 · ${top1.row.score.toFixed(1)}점)</td><td><a href="?brand=${encodeURIComponent(mentionMax.row.name)}&cat=${encodeURIComponent(cat.key)}">${escHtml(mentionMax.row.name)}</a> (${mentionMax.row.rank}위 · ${mentionMax.m.totalM}회 · ${mentionMax.row.score.toFixed(1)}점)</td></tr>`);
+const auditCoefRows = MODELS.map((model, i) =>
+  `<tr><th>${model.name}</th><td>${model.weight}</td><td>${auditOls.coef[i].toFixed(2)}점</td><td>${auditPerWeight[i].toFixed(1)}</td></tr>`);
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -230,6 +318,20 @@ for (const [label, needle] of [
   ['절사 합의도 전체 평균', `절사 합의도 ${avgOf(ALL.map(x => x.trimConsensus)).toFixed(1)}이고`],
   ...trialBandRows.map((row, i) => [`표본 해상도 구간 표 ${i + 1}행`, row]),
   ...kingmakerRows.map((row, i) => [`킹메이커 표 ${MODELS[i].name} 행`, row]),
+  ['점수 감사 이웃 쌍·어긋남', `이웃 순위 ${scorePairN.toLocaleString()}쌍 전부 일치합니다(어긋난 쌍 ${scoreViol}쌍)`],
+  ['점수 감사 언급 역전 쌍', `총 언급 횟수가 적은 쌍이 ${mentionInv}쌍(${Math.round(mentionInv / scorePairN * 100)}%)`],
+  ['점수 감사 언급 동률 쌍·역전 카테고리', `언급 횟수가 같은 쌍도 ${mentionEq}쌍입니다. 이런 역전은 카테고리 ${DATA.categories.length}개 중 ${inversionCatKeys.size}개 전부`],
+  ['점수 감사 언급 순위 차이', `평균 ${avgOf(mentionRankDiffs).toFixed(2)}계단 벌어지고, ${mentionRankDiffs.filter(d => d >= 5).length}개 브랜드는 5계단 이상 차이 나며, 정확히 일치하는 브랜드는 전체 ${ALL.length.toLocaleString()}개 중 ${mentionRankDiffs.filter(d => d === 0).length}개뿐`],
+  ['점수 감사 언급 최다≠1위 카테고리 수', `언급 횟수가 가장 많은 브랜드가 1위가 아닌 카테고리도 ${top1NotMax.length}개`],
+  ...auditExampleRows.map((row, i) => [`점수 감사 예시 표 ${i + 1}행`, row]),
+  ['점수 감사 언급 1회당 점수 중앙값', `총 언급 8회 이상인 브랜드 ${spmRows.length.toLocaleString()}개의 중앙값은 ${medianUp(spmRows.map(r => r.spm)).toFixed(2)}점`],
+  ['점수 감사 카테고리 안 비율', `최대·최소 비율의 중앙값이 ${medianUp(spmRatios).toFixed(2)}배이고 카테고리 ${DATA.categories.length}개 중 ${spmRatios.filter(r => r >= 1.5).length}개는 1.5배 이상`],
+  ['점수 감사 가중 비중 상관', `가중치 큰 AI의 언급 비중과 상관 ${corrOf(demeanedOf(r => r.spm), demeanedOf(r => r.weightedShare)).toFixed(2)}로`],
+  ['점수 역산 결정계수·상대오차', `브랜드 ${auditOls.n.toLocaleString()}개, 결정계수 R² ${auditOls.r2.toFixed(3)}, 중앙값 상대오차 ${(auditOls.medianRelErr * 100).toFixed(1)}%`],
+  ['점수 역산 최고·최저 AI', `언급 1회의 추정 점수는 ${MODELS[auditOls.coef.indexOf(auditCoefMax)].name} ${auditCoefMax.toFixed(2)}점으로 가장 높고 ${MODELS[auditOls.coef.indexOf(auditCoefMin)].name} ${auditCoefMin.toFixed(2)}점으로 가장 낮아 ${(auditCoefMax / auditCoefMin).toFixed(2)}배 차이`],
+  ['점수 역산 가중치당 값', `높은 네 AI가 ${auditPerWeightSorted[2].toFixed(1)}~${auditPerWeightSorted[5].toFixed(1)}로 비슷하지만 ${MODELS[auditPerWeightOrder[0]].name} ${auditPerWeight[auditPerWeightOrder[0]].toFixed(1)}, ${MODELS[auditPerWeightOrder[1]].name} ${auditPerWeight[auditPerWeightOrder[1]].toFixed(1)}로 낮아`],
+  ...auditCoefRows.map((row, i) => [`점수 역산 표 ${MODELS[i].name} 행`, row]),
+  ['점수 역산 민감도(언급 20회 이상)', `총 언급 20회 이상 브랜드 ${auditOls20.n.toLocaleString()}개만으로 다시 역산해도 R² ${auditOls20.r2.toFixed(3)}, 최고·최저 AI의 언급 1회 추정 점수 비율은 ${(Math.max(...auditOls20.coef) / Math.min(...auditOls20.coef)).toFixed(2)}배`],
 ]) {
   checks++;
   if (!indexHTML.includes(needle)) mismatches.push(`화면 index ${label}: 본문에 "${needle}" 없음 (빌드가 원본과 어긋남)`);

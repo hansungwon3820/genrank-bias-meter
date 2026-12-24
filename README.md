@@ -1,33 +1,63 @@
 # AI 추천 편향 계기판
 
-여섯 AI(ChatGPT, 네이버 AI 브리핑, Claude, Gemini, 구글 AI 개요, 네이버 AI탭)가
-같은 브랜드를 미는지, 한 AI만 미는지를 재는 정적 웹앱입니다.
-GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.
+> **AI가 추천한 브랜드, 사기 전에 10초 검사.**
+> 여섯 AI(ChatGPT, 네이버 AI 브리핑, Claude, Gemini, 구글 AI 개요, 네이버 AI탭)가
+> 같은 브랜드를 고르게 미는지, 한 AI만 미는지를 **구매 전 검증 영수증** 한 장으로 보여줍니다.
+> GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작 · 출처: GenRank.com
 
-출처: GenRank.com
+**바로 써보기:** https://hansungwon3820.github.io/genrank-bias-meter/
+(카테고리 72개 · 브랜드 1,440개 실측, API 키 없이 열립니다)
 
-## GenRank.com API를 실제로 쓰는 코드 (심사 확인용)
+## 핵심 발견 (전부 실측, 지어낸 숫자 없음)
 
-이 작품의 모든 숫자는 GenRank.com API v2 응답에서 옵니다. 호출 코드는 저장소에 있습니다.
+1. **한 AI만 미는 추천은 다음 주에 흔들립니다.** 한 AI만 미는 브랜드 18개는 순위가 평균 **2.5계단**,
+   여섯 AI 합의 브랜드는 **0.31계단**만 움직였습니다(약 8배, 부트스트랩 95% 구간 1.1~3.6계단).
+2. **세게 미는 AI와 순위판을 흔드는 AI는 다릅니다.** AI를 하나씩 빼고 다시 줄 세우면
+   Naver AI Tab을 뺄 때 카테고리 1위가 **13/72곳** 바뀌는데, 독주 강도는 여섯 AI 중 가장 낮고(1.12%p)
+   혼자 미는 브랜드는 0개입니다.
+3. **합의도 0은 대부분 "한 곳의 침묵"입니다.** 합의도 0인 브랜드 **397/1,440개(28%)** 전부
+   한 AI 이상이 한 번도 언급하지 않은 경우이고, 그중 164개는 지지 AI가 4곳 이상입니다.
+   최고·최저를 뺀 **절사 합의도**를 함께 계산해 완전 불일치와 구분합니다.
+4. **여섯 화면은 네 가족입니다.** Google·Naver가 각 2곳이라 같은 가족끼리 상관이 가장 높습니다
+   (0.82·0.76). 가족 합의도·가족 지지(/4)와 실효 AI 수(중앙값 5.2곳, 90개는 3곳 미만)를 따로 찍습니다.
+5. **순위 대부분은 통계적 동률입니다.** 이웃 순위 1,368쌍 중 **93%**는 측정 오차(z<1.96) 안이고,
+   1·2위도 72개 중 57개 카테고리가 동률입니다. 합의로 다시 줄 세우면 **18/72곳(25%)에서 1위가 바뀝니다.**
 
-- [`src/genrank-api.mjs`](src/genrank-api.mjs) — API 클라이언트. `fetch`로 `https://www.genrank.com/api/v2`를 호출하고 `Authorization: Bearer` 헤더를 붙입니다. 키는 `.env`의 `GENRANK_API_KEY`에서만 읽습니다.
-- [`scripts/collect.mjs`](scripts/collect.mjs) — 전체 수집. 아래 엔드포인트를 카테고리마다 호출해 `data/data.json`을 만듭니다.
-- [`scripts/collect-rankings.mjs`](scripts/collect-rankings.mjs) — 순위 변동만 다시 수집해 합칩니다.
-- [`scripts/collect-graph.mjs`](scripts/collect-graph.mjs) — 동시언급 그래프와 인용 출처를 수집해 합칩니다.
-- [`scripts/collect-questions.mjs`](scripts/collect-questions.mjs) — 카테고리별 실제 질문을 수집해 합칩니다.
+## 실행법 (키 불필요)
 
-호출하는 엔드포인트:
+```bash
+npm run build     # data/data.json → index.html + 카테고리 72개 페이지 생성
+npm run verify    # 원본 mentions/trials에서 전 지표 독립 재계산·대조 (33,407건, 불일치 0)
+npm test          # 단위·경계 테스트
+npm run serve     # http://localhost:8000
+```
 
-- `GET /models?language=ko` — AI 패널 6곳과 가중치
-- `GET /categories?language=ko&limit=1000` — 카테고리 목록
-- `GET /categories/{key}/matrix?language=ko&limit=20` — 브랜드×AI mentions/trials 매트릭스 (합의도·편향도의 원자료)
-- `GET /categories/{key}/rankings?language=ko&limit=20` — 이번 주 순위와 지난주 순위 `previous_rank` (순위 흔들림 분석의 원자료)
-- `GET /categories/{key}/graph?language=ko` — 브랜드 동시언급 그래프 (영수증의 "같이 언급되는 브랜드")
-- `GET /categories/{key}/citations?language=ko` — 답변 인용 출처 도메인과 AI별 인용률 ("근거 출처" 섹션)
-- `GET /categories/{key}/questions?language=ko` — 실제 측정 질문 (영수증의 "어떤 질문에 답하다 나온 추천인가")
+## GenRank.com API 사용 위치 (심사 확인용)
 
-프론트엔드(`app.js`)는 키를 브라우저에 넣지 않기 위해 수집된 `data/data.json`만 읽습니다. API 문서도 "키를 브라우저에 넣지 말 것"이라고 명시합니다. 새 주 측정이 나오면 `node scripts/collect.mjs && node scripts/build.mjs`로 갱신합니다.
+모든 숫자는 GenRank.com API v2 응답에서 옵니다. 호출 코드는 저장소에 그대로 있습니다.
 
+| 파일 | 역할 |
+|---|---|
+| [`src/genrank-api.mjs`](src/genrank-api.mjs) | API 클라이언트 — `fetch`로 `https://www.genrank.com/api/v2` 호출, `Authorization: Bearer` 헤더. 키는 `.env`의 `GENRANK_API_KEY`에서만 읽음 |
+| [`scripts/collect.mjs`](scripts/collect.mjs) | `GET /models`, `/categories`, `/categories/{key}/matrix` 수집 → `data/data.json` |
+| [`scripts/collect-rankings.mjs`](scripts/collect-rankings.mjs) | `GET /categories/{key}/rankings` — 지난주 순위 `previous_rank` (흔들림 검증의 원자료) |
+| [`scripts/collect-graph.mjs`](scripts/collect-graph.mjs) | `GET /categories/{key}/graph`·`/citations` — 동시언급 그래프·인용 출처 |
+| [`scripts/collect-questions.mjs`](scripts/collect-questions.mjs) | `GET /categories/{key}/questions` — 실제 측정 질문 |
+| `app.js` (프론트엔드) | 키를 브라우저에 넣지 않기 위해 수집된 `data/data.json`만 읽음 (API 문서 지침대로) |
+
+## 재현 명령 (수집부터)
+
+```bash
+cp .env.example .env   # GENRANK_API_KEY 입력 (.env는 저장소에 없음)
+npm run collect        # API 수집 → data/data.json (collect 4종 순차 실행)
+npm run build && npm run verify && npm test
+npm run serve          # http://localhost:8000
+```
+
+키가 없으면 수집만 건너뛰고 위 "실행법"대로 저장소의 `data/data.json`으로 전부 재현됩니다.
+`scripts/verify.mjs`는 화면 코드(`app.js`·`build.mjs`)를 가져다 쓰지 않고 공식대로 다시 구현해
+대조하므로, 화면 숫자가 원본에서 재현되지 않으면 종료 코드 1로 드러납니다.
+상세 공식·데이터 필드·주간 갱신 절차는 아래에 있습니다.
 
 ## 무엇을 보여주나
 
@@ -100,7 +130,7 @@ GenRank.com 개발·영상 공모전 2027 개발 트랙 출품작입니다.
 - `citations`: `weekStart`, `answers[]` = AI별 `{model, asked, cited}`,
   `domains[]` = `{domain, type, responses, models}` 인용 출처
 
-## 재현 절차 (수집 → 빌드 → 검증)
+## 상세 재현 절차 (수집 → 빌드 → 검증)
 
 ```bash
 # 0) 준비: API 키는 .env에만 둡니다 (브라우저·저장소에 넣지 않음)

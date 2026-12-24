@@ -34,7 +34,7 @@ for (const token of ['fragility', 'robustScore', 'restSupport', 'ciLow', 'counte
   assert.ok(appCode.includes(token), `반사실 검사 ${token} 있음`);
 const indexCode = readFileSync(root + 'index.html', 'utf8');
 assert.ok(indexCode.includes('무너짐 지수'), '정적 본문에 무너짐 지수 설명 있음');
-for (const token of ['부트스트랩 95% 구간', '민감도 분석', '교차 확인율', '한 우물 지수', '한계와 재현 방법', '인과를 증명하지 않습니다', '실효 AI 수', '가족 합의도', '네 가족', '1위라고 여섯 AI가 합의한 건 아닙니다', '같은 브랜드도', '동반자 그늘 지수', '출처 유형', '한 AI만 인용한 곳', '합의 보정 재순위', '합의로 다시 줄 세우면', '통계적 동률입니다', '동률 그룹', '킹메이커 지수', '독주 강도', '단독 지지 브랜드', '합의도 0의 함정', '절사 합의도', '한 곳의 침묵'])
+for (const token of ['부트스트랩 95% 구간', '민감도 분석', '교차 확인율', '한 우물 지수', '한계와 재현 방법', '인과를 증명하지 않습니다', '실효 AI 수', '가족 합의도', '네 가족', '1위라고 여섯 AI가 합의한 건 아닙니다', '같은 브랜드도', '동반자 그늘 지수', '출처 유형', '한 AI만 인용한 곳', '합의 보정 재순위', '합의로 다시 줄 세우면', '통계적 동률입니다', '동률 그룹', '킹메이커 지수', '독주 강도', '단독 지지 브랜드', '합의도 0의 함정', '절사 합의도', '한 곳의 침묵', '공식 점수 감사', '1위는 가장 많이 언급된 브랜드가 아닙니다', '언급 1회당 점수', '점수 역산', 'id="score-audit"'])
   assert.ok(indexCode.includes(token), `정적 본문에 ${token} 있음`);
 // 정적 산출물 무결성: 중복 id, 깨진 내부 카테고리 링크, JSON-LD 파싱, sitemap 수
 const htmlFiles = ['index.html', ...data.categories.map(c => `c/${c.key}/index.html`)];
