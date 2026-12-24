@@ -739,7 +739,13 @@ const supConsRowsV = [
   { label: '지지 2곳 이하 · 합의도 30 미만', g: ALL.filter(x => x.m.support <= 2 && x.m.consensus < 30) },
 ].map(r => ({ ...r, meanRate: avgOf(r.g.map(x => x.m.mean)) }));
 
+// 전체 브랜드 탐색기 정적 상위 20행: 버팀 점수 내림차순(동점 평균 언급률)으로
+// 다시 줄 세워 행 문자열을 그대로 대조한다.
+const explorerTopV = [...ALL].sort((a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean).slice(0, 20);
 for (const [label, needle] of [
+  ['탐색기 전체 수 문구', `전체 ${ALL.length.toLocaleString('ko-KR')}개 중 버팀 점수 상위 20개입니다`],
+  ...explorerTopV.map((x, i) => [`탐색기 정적 ${i + 1}행 ${x.row.name}`,
+    `<td>${escHtml(x.cat.rootName)} · ${escHtml(x.cat.name)}</td><td>${x.row.rank}위</td><td>${x.m.verdict}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.row.cells[0].trials}</td>`]),
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
   ['통계적 동률 이웃 쌍', `이웃 순위 ${tiePairs.toLocaleString()}쌍 중 <strong>${tieTied.toLocaleString()}쌍(${Math.round(tieTied / tiePairs * 100)}%)`],

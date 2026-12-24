@@ -31,7 +31,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(code + `
-;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport,
+;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport, explorerRows, explorerRowHTML,
   setData(d) { DATA = d; MODELS = d.models;
     ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
     for (const cat of d.categories) {
@@ -110,5 +110,25 @@ for (const cat of data.categories) {
   assert.equal(dirty[0].snap, null, '숫자 아닌 스냅샷 제거');
   const merged = api.mergeWatchImport(list, [...list, { name: '새것', cat: 'x', snap: null }]);
   assert.equal(merged.length, 3, '중복 병합 방지');
+}
+// 전체 브랜드 탐색기: 필터 총합·정렬 순서·원본 병기를 독립 재계산과 대조
+{
+  const all = api.explorerRows(ALL, {});
+  assert.equal(all.total, 1440, '탐색기 전체 수');
+  assert.equal(all.rows.length, 50, '탐색기 표시 상한');
+  for (let i = 1; i < all.rows.length; i++)
+    assert.ok(all.rows[i-1].m.robustScore >= all.rows[i].m.robustScore, '탐색기 버팀 내림차순');
+  const solo = api.explorerRows(ALL, { verdictText: '한 AI만 밉니다' });
+  assert.equal(solo.total, ALL.filter(x => api.verdict(x.m)[0] === '한 AI만 밉니다').length, '탐색기 판정 필터');
+  const sup6 = api.explorerRows(ALL, { minSupport: 6, sort: 'consensus' });
+  assert.ok(sup6.rows.every(x => x.m.support === 6), '탐색기 지지 필터');
+  for (let i = 1; i < sup6.rows.length; i++)
+    assert.ok(sup6.rows[i-1].m.consensus >= sup6.rows[i].m.consensus, '탐색기 합의도 정렬');
+  const rootName = ALL[0].cat.rootName;
+  assert.equal(api.explorerRows(ALL, { root: rootName }).total,
+    ALL.filter(x => x.cat.rootName === rootName).length, '탐색기 분야 필터');
+  const html = api.explorerRowHTML(all.rows[0]);
+  assert.ok(html.includes(all.rows[0].m.mentions.join('·') + '/' + all.rows[0].row.cells[0].trials), '탐색기 원본 mentions 병기');
+  assert.ok(!html.includes('NaN') && !html.includes('undefined'), '탐색기 NaN 없음');
 }
 console.log(`app.js 실행 테스트 통과: 브랜드 ${checked}개 지표 독립 재계산 일치, 행동 가이드·2축 요약·교차검증 질문 전수 생성`);

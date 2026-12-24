@@ -850,3 +850,11 @@ summary,label{touch-action:manipulation}
 .heat-filter[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 table.heatmap td.heat-dim{opacity:.15}
 @media print{.heat-filters{display:none!important}table.heatmap td.heat-dim{opacity:1}}
+
+/* 전체 브랜드 탐색기 */
+.explorer-controls{display:flex;flex-wrap:wrap;gap:10px 14px;margin:14px 0 8px}
+.explorer-controls label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.explorer-controls input,.explorer-controls select{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;min-height:40px}
+.explorer-table{min-width:820px}
+.explorer-table td.bname{font-family:inherit;font-weight:600;text-align:left}
+@media (max-width:640px){.explorer-controls label{flex:1 1 140px}.explorer-controls input,.explorer-controls select{width:100%}}

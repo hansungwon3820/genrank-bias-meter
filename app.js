@@ -1362,6 +1362,7 @@ document.addEventListener('click', e => {
 });
 
 function render() {
+  renderExplorer();
   const w = DATA.window;
   $('#metaLine').textContent =
     `측정 구간 ${w.from_week} ~ ${w.to_week} (최근 4주) · 카테고리 ${DATA.categories.length}개 · 브랜드 ${ALL.length}개 · 방법론 v${DATA.methodology}`;
@@ -1512,6 +1513,47 @@ $('#brandInput')?.addEventListener('search', e => {
 }));
 // 결과 전체가 aria-live로 쏟아지지 않게 끄고, announce() 요약만 읽힌다.
 ['#brandResult', '#cmpResult'].forEach(sel => $(sel)?.setAttribute('aria-live', 'off'));
+
+// 전체 브랜드 탐색기: 조건 필터+정렬은 순수 함수로 분리해 테스트가
+// 전 브랜드에서 대조한다. 표시는 상위 50개까지만 그려 DOM을 가볍게 둔다.
+function explorerRows(items, { q = '', root = '', verdictText = '', minSupport = 0, sort = 'robust', limit = 50 } = {}) {
+  const query = normalizeName(q);
+  const filtered = items.filter(x =>
+    (!query || normalizeName(x.row.name).includes(query))
+    && (!root || x.cat.rootName === root)
+    && (!verdictText || verdict(x.m)[0] === verdictText)
+    && x.m.support >= minSupport);
+  const by = {
+    robust: (a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean,
+    consensus: (a, b) => b.m.consensus - a.m.consensus || b.m.mean - a.m.mean,
+    mean: (a, b) => b.m.mean - a.m.mean || b.m.consensus - a.m.consensus,
+    support: (a, b) => b.m.support - a.m.support || b.m.robustScore - a.m.robustScore,
+    fragility: (a, b) => a.m.fragility - b.m.fragility || b.m.robustScore - a.m.robustScore,
+    rank: (a, b) => a.row.rank - b.row.rank || b.m.robustScore - a.m.robustScore,
+  }[sort] || (() => 0);
+  return { total: filtered.length, rows: [...filtered].sort(by).slice(0, limit) };
+}
+function explorerRowHTML(x) {
+  return `<tr><td class="bname"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></td><td>${esc(x.cat.rootName)} · ${esc(x.cat.name)}</td><td>${x.row.rank}위</td><td>${esc(verdict(x.m)[0])}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.row.cells[0].trials}</td></tr>`;
+}
+function renderExplorer() {
+  const body = $('#explorerBody'); if (!body || !ALL.length) return;
+  const { total, rows } = explorerRows(ALL, {
+    q: $('#explorerQ')?.value || '', root: $('#explorerRoot')?.value || '',
+    verdictText: $('#explorerVerdict')?.value || '',
+    minSupport: Number($('#explorerSupport')?.value || 0),
+    sort: $('#explorerSort')?.value || 'robust',
+  });
+  body.innerHTML = rows.length ? rows.map(explorerRowHTML).join('')
+    : '<tr><td colspan="9">조건에 맞는 브랜드가 없습니다. 지지 AI나 판정 조건을 풀어 보세요.</td></tr>';
+  const status = $('#explorerStatus');
+  if (status) status.textContent = `조건에 맞는 브랜드 ${total.toLocaleString('ko-KR')}개 중 상위 ${rows.length}개를 보여줍니다. 원본 칸은 AI별 mentions 여섯 개와 AI당 trials입니다.`;
+}
+['#explorerQ', '#explorerRoot', '#explorerVerdict', '#explorerSupport', '#explorerSort'].forEach(sel => {
+  const el = $(sel); if (!el) return;
+  el.addEventListener('input', () => { if (ALL.length) renderExplorer(); else loadData(); });
+  el.addEventListener('change', () => { if (ALL.length) renderExplorer(); else loadData(); });
+});
 
 // 히트맵 판정 필터: 고른 판정의 칸만 남기고 나머지는 흐리게 해,
 // 1,440칸에서 "한 AI만 미는 브랜드가 어디 몰렸나"를 눈으로 찾게 한다.

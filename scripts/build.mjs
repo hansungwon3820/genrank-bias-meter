@@ -991,6 +991,27 @@ const overviewHTML = `<p>판정 분포: ${Object.entries(verdictCounts).sort((a,
 <div class="heat-filters" role="group" aria-label="히트맵 판정 필터">${['전체', ...Object.entries(verdictCounts).sort((a,b)=>b[1]-a[1]).map(([v])=>v)].map((v,i)=>`<button type="button" class="alt-btn heat-filter" data-heat-filter="${esc(v)}" aria-pressed="${i===0}">${esc(v)}${v==='전체' ? ` ${ALL.length}` : ` ${verdictCounts[v]}`}</button>`).join('')}<span class="hint" id="heatFilterStatus" role="status"></span></div>
 <div class="table-scroll" tabindex="0" role="region" aria-label="전체 브랜드 합의도 히트맵 (좌우 스크롤 가능)"><table class="corr heatmap"><tr><th>카테고리 (평균)</th>${Array.from({length:20},(_,i)=>`<th>${i+1}위</th>`).join('')}</tr>${heatRows}</table></div>`;
 
+// 전체 브랜드 탐색기: 히트맵이 "어디가 갈리나"의 조망이라면, 탐색기는
+// 1,440개를 이름·분야·판정·지지로 걸러 정렬해 후보를 좁히는 도구다.
+// 정적 HTML에는 버팀 점수 상위 20개를 박아 스크립트 없이도 읽히고,
+// app.js가 데이터 도착 후 같은 표를 조건대로 다시 그린다.
+const explorerTop = [...ALL].sort((a, b) => b.m.robustScore - a.m.robustScore || b.m.mean - a.m.mean).slice(0, 20);
+const explorerRowHTML = x => `<tr><td class="bname"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></td><td>${esc(x.cat.rootName)} · ${esc(x.cat.name)}</td><td>${x.row.rank}위</td><td>${esc(verdict(x.m)[0])}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.m.cellTrials[0]}</td></tr>`;
+const explorerHTML = `<div class="explorer-controls">
+      <label>이름 <input id="explorerQ" type="search" placeholder="브랜드 이름 일부" autocomplete="off"></label>
+      <label>분야 <select id="explorerRoot"><option value="">전체 분야</option>${rootsList.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('')}</select></label>
+      <label>판정 <select id="explorerVerdict"><option value="">전체 판정</option>${Object.keys(verdictCounts).map(v => `<option value="${esc(v)}">${esc(v)} ${verdictCounts[v]}개</option>`).join('')}</select></label>
+      <label>지지 AI <select id="explorerSupport"><option value="0">제한 없음</option><option value="4">4곳 이상</option><option value="5">5곳 이상</option><option value="6">6곳 전부</option></select></label>
+      <label>정렬 <select id="explorerSort"><option value="robust">버팀 점수 높은 순</option><option value="consensus">합의도 높은 순</option><option value="mean">평균 언급률 높은 순</option><option value="support">지지 AI 많은 순</option><option value="fragility">무너짐 낮은 순</option><option value="rank">공식 순위 높은 순</option></select></label>
+    </div>
+    <p class="hint" id="explorerStatus" role="status">전체 ${ALL.length.toLocaleString('ko-KR')}개 중 버팀 점수 상위 20개입니다. 조건을 바꾸면 데이터 도착 후 바로 다시 걸러집니다. 원본 칸은 AI별 mentions 여섯 개와 AI당 trials입니다.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="전체 브랜드 탐색 표 (좌우 스크롤 가능)"><table class="corr explorer-table">
+      <tr><th scope="col">브랜드</th><th scope="col">분야 · 카테고리</th><th scope="col">공식 순위</th><th scope="col">판정</th><th scope="col">합의도</th><th scope="col">지지 AI</th><th scope="col">평균 언급률</th><th scope="col">버팀 점수</th><th scope="col">원본 mentions/trials</th></tr>
+      <tbody id="explorerBody">
+${explorerTop.map(explorerRowHTML).join('\n')}
+      </tbody>
+    </table></div>`;
+
 const gauges = [
   [avgConsensus, '전체 평균 합의도', '#c47b12'],
   [solo.length, '한 AI만 미는 브랜드', '#b3372a'],
@@ -1441,7 +1462,7 @@ const supFullLow = supConsRows[0], supLowHigh = supConsRows[2];
 // 섹션 순서는 바꾸지 않고, 장 구분선에 그 장의 질문과 핵심 수치를 요약한다.
 const CHAPTERS = [
   { id: 'checker', no: '01', title: '검사·둘러보기',
-    links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
+    links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#explorer', '전체 브랜드 탐색기'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#move-asymmetry', '이동 비대칭']] },
@@ -1554,7 +1575,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   isAccessibleForFree: true, dateModified: DATA.collectedAt,
   creator: { '@type': 'Person', name: '한승원' },
   keywords: 'AI 추천, 브랜드 추천, 합의도, 편향도, ChatGPT, Claude, Gemini, 네이버 AI, GenRank',
-  featureList: ['구매 전 검증 영수증', 'AI 답변 붙여넣기 검사(답변 속 브랜드 일괄 판정, 브라우저 내 처리)', '내 AI 프로필(쓰는 AI별 교차 확인율·독주·킹메이커 개인 카드)', '순위권 밖 브랜드 교차검증 질문 생성기(다른 AI에 붙여넣을 중립 질문)', '브랜드 1440개 개별 착지 페이지', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)', '전체 1440개 브랜드 히트맵 조망', '원본 mentions/trials 병기·재현 검증'],
+  featureList: ['구매 전 검증 영수증', 'AI 답변 붙여넣기 검사(답변 속 브랜드 일괄 판정, 브라우저 내 처리)', '내 AI 프로필(쓰는 AI별 교차 확인율·독주·킹메이커 개인 카드)', '순위권 밖 브랜드 교차검증 질문 생성기(다른 AI에 붙여넣을 중립 질문)', '브랜드 1440개 개별 착지 페이지', '한 AI를 빼는 반사실 검사', 'AI별 교차 확인율', 'AI별 독주·킹메이커 지수(한 AI 제외 재정렬)', '합의도 0의 함정·절사 합의도·표본 해상도 분석', '출처 한 우물 지수', '순위 흔들림 검증', '독립 목소리 검사(네 가족·실효 AI 수)', '1위 착시 분석', '같은 브랜드 다른 판정', '동반자 그늘 지수', 'AI 제외 시뮬레이터', '증거 등급', '합의 보정 재순위', '통계적 동률 그룹', '공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)', '전체 1440개 브랜드 히트맵 조망', '전체 브랜드 탐색기(분야·판정·지지 필터와 정렬)', '원본 mentions/trials 병기·재현 검증'],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'WebSite',
@@ -1680,6 +1701,14 @@ ${gauges}
       <p>카테고리마다 따로 보지 않아도 됩니다. 판정 분포부터 72×20 히트맵까지, 수집한 전부를 한 화면에 폈습니다.</p>
     </div>
 ${overviewHTML}
+  </section>
+
+  <section id="explorer" aria-label="전체 브랜드 탐색기">
+    <div class="sec-head">
+      <h2>전체 ${ALL.length.toLocaleString('ko-KR')}개 브랜드, 조건으로 좁혀 보기</h2>
+      <p>히트맵이 조망이라면 여기는 후보를 좁히는 자리입니다. 분야·판정·지지 AI로 걸러 버팀 점수나 합의도 순으로 줄 세우면, 카테고리를 하나씩 열지 않아도 "여섯 AI가 고르게 미는 브랜드"만 모아 볼 수 있습니다. 브랜드 이름을 누르면 그 영수증으로 갑니다.</p>
+    </div>
+${explorerHTML}
   </section>
 
   <section id="solo-brands" aria-label="한 AI만 미는 브랜드">
