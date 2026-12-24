@@ -30,11 +30,11 @@ def metrics(row):
     sup = sum(1 for r in rates if r >= .1); mean = sum(rates)/6
     topIdx = shares.index(max(shares)); rest = [r for i, r in enumerate(rates) if i != topIdx]
     frag = round(100*max(0, (mean-sum(rest)/5)/mean)) if mean else 0
-    robust = round(.4*cons+.3*(sup/6*100)+.2*(100-bias)+.1*(100-frag))
+    robust = int(.4*cons+.3*(sup/6*100)+.2*(100-bias)+.1*(100-frag)+0.5)  # JS Math.round와 동일하게
     tr = sorted(rates)[1:-1]  # 절사 합의도: 최고·최저 언급률을 뺀 네 AI로 재계산
     tcons = round(100*(1-(max(tr)-min(tr))/(max(tr)+min(tr)))) if max(tr)+min(tr) else 0
     return dict(rates=rates, cons=cons, tcons=tcons, bias=bias, sup=sup,
-                top=max(shares), topIdx=topIdx, totalM=t, adj=mean*robust/100)
+                top=max(shares), topIdx=topIdx, totalM=t, adj=mean*robust/100, robust=robust)
 
 ALL = [(cat, row, metrics(row)) for cat in DATA['categories'] for row in cat['rows']]
 solo = sorted([x for x in ALL if x[2]['top'] >= .5 and x[2]['sup'] <= 2 and x[2]['totalM'] >= 8],
@@ -85,6 +85,13 @@ zero = [x for x in ALL if x[2]['cons'] == 0]
 zero_sup4 = sum(1 for x in zero if x[2]['sup'] >= 4)
 zero_tcons = sum(x[2]['tcons'] for x in zero)/len(zero) if zero else 0
 
+# 버팀 점수 5분위 사후 검증 (라운드108): 하위/상위 평균 순위 변동
+_rsorted = sorted(with_prev, key=lambda x: x[2].get('robust', 0))
+def _quintile(q):
+    g = _rsorted[int(q*len(_rsorted)/5):int((q+1)*len(_rsorted)/5)]
+    return sum(abs(x[3]) for x in g)/len(g)
+robust_q1, robust_q5 = _quintile(0), _quintile(4)
+
 # ---------- 그리기 공통 ----------
 def base(idx, total, accent, caption, dark=False):
     img = Image.new('RGB', (W, H), INK if dark else PAPER)
@@ -123,7 +130,10 @@ def slide(idx, total, title_lines, body, caption, accent=INK, stat=None):
         big, label, color = stat
         d.rounded_rectangle([W-620, 300, W-110, 640], radius=24, fill=PANEL, outline='#ddd3bd', width=3)
         d.rectangle([W-620, 300, W-110, 316], fill=color)
-        d.text(((W-620+W-110)/2, 470), big, font=font(150, True), fill=color, anchor='mm')
+        _bs = 150
+        while _bs > 60 and d.textlength(big, font=font(_bs, True)) > 460:
+            _bs -= 10
+        d.text(((W-620+W-110)/2, 470), big, font=font(_bs, True), fill=color, anchor='mm')
         d.text(((W-620+W-110)/2, 585), label, font=font(38), fill=MUTED, anchor='mm')
     return img
 
@@ -192,7 +202,9 @@ SCENES = [
     ('family', 6.5, '독립 목소리 검사 · AI 제외 시뮬레이터'),
     ('adj', 6.5, '순위표 맨 위가 가장 고르게 미는 이름은 아닙니다'),
     ('cite', 5.5, '인용 출처까지 확인하는 영수증'),
-    ('tie', 6.5, '이웃 순위 93%는 통계적 동률'),
+    ('tie', 6.0, '이웃 순위 93%는 통계적 동률'),
+    ('explorer', 6.5, '전체 1,440개 탐색기 · 계산 과정 그대로 재현'),
+    ('robust', 6.5, f'버팀 점수 검증 — 하위 {robust_q1:.2f}계단 대 상위 {robust_q5:.2f}계단'),
     ('cta', 5.5, 'AI 추천 편향 계기판 — 지금 검사해 보세요'),
 ]
 TOTAL = len(SCENES)
@@ -269,6 +281,24 @@ def render(i):
                       '영수증에 동률 그룹을 함께 찍어 순위 한 칸을',
                       '실력 차이로 읽지 않게 합니다.'],
                      SCENES[i][2], GREEN, stat=('93%', '이웃 순위 동률 비율', GREEN))
+    if kind == 'explorer':
+        return slide(i, TOTAL,
+                     [('전체 브랜드를 조건으로 좁히고,', INK), ('계산은 그대로 재현합니다', GREEN)],
+                     ['탐색기에서 분야·판정·지지 AI로 걸러',
+                      '버팀 점수·합의도 순으로 후보를 좁힙니다.',
+                      '영수증과 브랜드 페이지에는 원본 mentions/trials를',
+                      '공식에 대입한 계산 과정이 그대로 있어,',
+                      '숫자를 계산기로 다시 확인할 수 있습니다.'],
+                     SCENES[i][2], GREEN, stat=('1,440개', '탐색·재현 가능한 브랜드', GREEN))
+    if kind == 'robust':
+        return slide(i, TOTAL,
+                     [('버팀 점수가 높을수록', INK), ('순위가 덜 흔들렸습니다', GREEN)],
+                     ['지난주 순위가 있는 브랜드를 버팀 점수',
+                      '5분위로 나눈 사후 검증입니다.', '',
+                      f'하위 20%: 평균 {robust_q1:.2f}계단 변동',
+                      f'상위 20%: 평균 {robust_q5:.2f}계단 변동'],
+                     SCENES[i][2], GREEN,
+                     stat=(f'{robust_q1/max(robust_q5,.01):.1f}배', '하위 대 상위 흔들림', GREEN))
     raise ValueError(i)
 
 # ---------- 렌더 + ffmpeg ----------
