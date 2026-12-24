@@ -684,6 +684,8 @@ for (const [label, needle] of [
       ['EN TOP5 겹침', `two AIs share only ${top5OverallV.toFixed(2)} of 5 brands`],
       ['EN 1위 수성', `${top1KeptV} of ${DATA.categories.length} previous #1 brands kept #1`],
       ['EN 판정 뒤집힘', `For ${borderFlipBrandsV.size} of ${ALL.length.toLocaleString()} brands, one more or one fewer mention`],
+      ['EN 가중치 역설', `sole lowest-mentioning AI for ${ALL.filter(x => x.m.rates[0] === Math.min(...x.m.rates) && x.m.rates.filter(r => r === x.m.rates[0]).length === 1).length} of ${ALL.length.toLocaleString()} brands`],
+      ['EN 자기인용', `genrank.com is the #${selfRankV} most-cited domain (${selfCiteV.responses.toLocaleString()} citations across ${selfCiteV.cats} of ${DATA.categories.length} categories)`],
       ['EN FAQ 구조화 데이터', '"@type":"FAQPage"'],
       ['EN 데이터셋 링크', 'href="../data/categories.json"'],
     ]) {
