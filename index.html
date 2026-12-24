@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 42개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 43개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -196,7 +196,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-ai"><span class="chapter-no">03</span>AI별 편향</a>
       <ul><li><a href="#fingerprint">AI 편향 지문</a></li><li><a href="#corroboration">교차 확인율</a></li><li><a href="#kingmaker">독주·킹메이커</a></li><li><a href="#top-picks">AI별 1위 픽</a></li><li><a href="#top5-overlap">TOP5 겹침</a></li><li><a href="#weight-paradox">가중치 역설</a></li><li><a href="#families">독립 목소리</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-rank"><span class="chapter-no">04</span>순위의 착시</a>
-      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li></ul></div>
+      <ul><li><a href="#rank-illusion">1위 착시</a></li><li><a href="#rerank">합의 보정 재순위</a></li><li><a href="#tie">통계적 동률</a></li><li><a href="#score-audit">공식 점수 감사</a></li><li><a href="#silence">합의도 0의 함정</a></li><li><a href="#silence-who">침묵하는 AI</a></li><li><a href="#borderline">판정 경계</a></li><li><a href="#support-bias">지지 기준선 왜곡</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
       <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#sources">근거 출처</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
@@ -901,6 +901,30 @@
     </div>
     <a class="chapter-toc-link" href="#toc">목차 ↑</a>
   </div>
+
+
+  <section id="support-bias" aria-label="지지 기준선의 카테고리 왜곡">
+    <div class="sec-head">
+      <h2>지지 0/6인데 1위인 카테고리가 8곳 있습니다</h2>
+      <p>지지 AI 수는 언급률 10% 이상인 AI를 세는 고정 기준선입니다. 그런데 브랜드 풀이 넓은 카테고리는 언급률이 전반적으로 낮아, <strong>72개 중 8개 카테고리(도서 및 문학, 홈 및 리빙, 뷰티 및 퍼스널케어, 식품 및 음료, 베이비 및 키즈, 전자기기 및 가젯, 반려동물 용품, 스포츠 및 아웃도어 장비)에서는 상위 20개 브랜드 전부 지지 AI가 0곳</strong>이고, 평균 지지가 1곳 미만인 카테고리가 18곳입니다. 카테고리 평균 지지와 브랜드 풀 크기의 상관은 -0.85, 질문 수와의 상관은 -0.81로, 지지가 낮은 이유가 AI들의 외면이 아니라 카테고리의 넓이인 경우가 많습니다. 전체 브랜드 중 지지 0/6은 415개인데, 이 숫자를 카테고리 구분 없이 읽으면 넓은 카테고리의 1위까지 "아무도 안 미는 브랜드"로 오독합니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>분야</th><th>카테고리</th><th>평균 지지 AI (고정 10%)</th><th>평균 상대 지지 (카테고리 평균 기준)</th></tr>
+        <tr><th>제품</th><td>8개</td><td>0.06/6</td><td>2.69/6</td></tr>
+<tr><th>서비스</th><td>8개</td><td>0.79/6</td><td>2.40/6</td></tr>
+<tr><th>콘텐츠 및 미디어</th><td>9개</td><td>2.35/6</td><td>2.82/6</td></tr>
+<tr><th>개념 및 지식</th><td>1개</td><td>2.95/6</td><td>1.90/6</td></tr>
+<tr><th>소프트웨어 및 디지털 제품</th><td>8개</td><td>2.99/6</td><td>2.46/6</td></tr>
+<tr><th>이벤트 및 경험</th><td>6개</td><td>3.58/6</td><td>3.11/6</td></tr>
+<tr><th>디지털 및 가상 자산</th><td>2개</td><td>3.70/6</td><td>2.27/6</td></tr>
+<tr><th>장소 및 위치</th><td>8개</td><td>4.01/6</td><td>2.74/6</td></tr>
+<tr><th>동물 및 자연</th><td>4개</td><td>4.41/6</td><td>2.60/6</td></tr>
+<tr><th>인물</th><td>8개</td><td>4.47/6</td><td>2.53/6</td></tr>
+<tr><th>조직</th><td>9개</td><td>4.56/6</td><td>2.81/6</td></tr>
+<tr><th>활동 및 실천</th><td>1개</td><td>4.75/6</td><td>3.25/6</td></tr>
+      </table></div>
+      <p class="hint" style="margin-top:12px">그래서 카테고리 평균 언급률을 기준선으로 삼는 <strong>상대 지지</strong>(그 카테고리 평균 이상으로 미는 AI 수)를 함께 계산했습니다. 가장 왜곡이 큰 제품 분야는 고정 지지 평균 0.06/6이 상대 지지로는 2.69/6이 됩니다. 상대 지지 분포는 0곳 234개부터 6곳 162개까지 고르게 퍼져, 고정 기준선의 지지 0곳 415개 쏠림이 사라집니다. 영수증의 지지 AI 수는 같은 카테고리 안에서 비교하고, 카테고리를 넘나들 때는 합의도와 상대 지지를 같이 보세요.</p>
+    </div>
+  </section>
 
   <section id="context" aria-label="같은 브랜드 다른 판정">
     <div class="sec-head">

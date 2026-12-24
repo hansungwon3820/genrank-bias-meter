@@ -1143,6 +1143,35 @@ for (const cat of DATA.categories) {
 const weightedMeanGap = avg(weightedGaps);
 const weightedAbsDiff = avg(ALL.map(x => Math.abs(x.m.weightedMean - x.m.mean)));
 
+
+// 지지 기준선의 카테고리 왜곡: 지지 AI(언급률 10% 이상)는 고정 기준선이라,
+// 브랜드 풀이 넓어 언급률이 전반적으로 낮은 카테고리에서는 상위 20개 전부
+// 지지가 0이 될 수 있다. 같은 "지지 0/6"이 카테고리마다 다른 뜻이 되는 문제를
+// 재고, 카테고리 평균 언급률을 기준선으로 삼는 상대 지지와 나란히 놓는다.
+const relSupportOf = new Map();
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const catMeanRate = avg(items.map(x => x.m.mean));
+  for (const x of items) relSupportOf.set(x, x.m.rates.filter(r => r >= catMeanRate).length);
+}
+const supportCats = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  return { cat, avgSup: avg(items.map(x => x.m.support)),
+    avgRel: avg(items.map(x => relSupportOf.get(x))), meanRate: avg(items.map(x => x.m.mean)) };
+});
+const supportZeroCats = supportCats.filter(c => c.avgSup === 0);
+const supportLowCats = supportCats.filter(c => c.avgSup < 1);
+const supportPoolCorr = corr(supportCats.map(c => Math.log(c.cat.brands)), supportCats.map(c => c.avgSup));
+const supportQuestionCorr = corr(supportCats.map(c => c.cat.questions), supportCats.map(c => c.avgSup));
+const relSupportDist = [0,1,2,3,4,5,6].map(k => ALL.filter(x => relSupportOf.get(x) === k).length);
+const supportDist = [0,1,2,3,4,5,6].map(k => ALL.filter(x => x.m.support === k).length);
+const supportRootRows = [...new Set(DATA.categories.map(c => c.rootName))].map(rn => {
+  const items = ALL.filter(x => x.cat.rootName === rn);
+  return { rn, cats: DATA.categories.filter(c => c.rootName === rn).length,
+    sup: avg(items.map(x => x.m.support)), rel: avg(items.map(x => relSupportOf.get(x))) };
+}).sort((a, b) => a.sup - b.sup);
+const supportWorstRoot = supportRootRows[0];
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1158,7 +1187,7 @@ const CHAPTERS = [
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#top5-overlap', 'TOP5 겹침'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
-    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계']] },
+    links: [['#rank-illusion', '1위 착시'], ['#rerank', '합의 보정 재순위'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#density', '카테고리 밀도 305배'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#entities', '중복 개체 1,351개'], ['#fields', '분야별 합의 지도'], ['#sources', '근거 출처']] },
@@ -1701,6 +1730,19 @@ ${chapterDivider('chapter-rank')}
   </section>
 
 ${chapterDivider('chapter-context')}
+
+
+  <section id="support-bias" aria-label="지지 기준선의 카테고리 왜곡">
+    <div class="sec-head">
+      <h2>지지 0/6인데 1위인 카테고리가 ${supportZeroCats.length}곳 있습니다</h2>
+      <p>지지 AI 수는 언급률 10% 이상인 AI를 세는 고정 기준선입니다. 그런데 브랜드 풀이 넓은 카테고리는 언급률이 전반적으로 낮아, <strong>${DATA.categories.length}개 중 ${supportZeroCats.length}개 카테고리(${supportZeroCats.map(c => esc(c.cat.name)).join(', ')})에서는 상위 20개 브랜드 전부 지지 AI가 0곳</strong>이고, 평균 지지가 1곳 미만인 카테고리가 ${supportLowCats.length}곳입니다. 카테고리 평균 지지와 브랜드 풀 크기의 상관은 ${supportPoolCorr.toFixed(2)}, 질문 수와의 상관은 ${supportQuestionCorr.toFixed(2)}로, 지지가 낮은 이유가 AI들의 외면이 아니라 카테고리의 넓이인 경우가 많습니다. 전체 브랜드 중 지지 0/6은 ${supportDist[0]}개인데, 이 숫자를 카테고리 구분 없이 읽으면 넓은 카테고리의 1위까지 "아무도 안 미는 브랜드"로 오독합니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>분야</th><th>카테고리</th><th>평균 지지 AI (고정 10%)</th><th>평균 상대 지지 (카테고리 평균 기준)</th></tr>
+        ${supportRootRows.map(r => `<tr><th>${esc(r.rn)}</th><td>${r.cats}개</td><td>${r.sup.toFixed(2)}/6</td><td>${r.rel.toFixed(2)}/6</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">그래서 카테고리 평균 언급률을 기준선으로 삼는 <strong>상대 지지</strong>(그 카테고리 평균 이상으로 미는 AI 수)를 함께 계산했습니다. 가장 왜곡이 큰 ${esc(supportWorstRoot.rn)} 분야는 고정 지지 평균 ${supportWorstRoot.sup.toFixed(2)}/6이 상대 지지로는 ${supportWorstRoot.rel.toFixed(2)}/6이 됩니다. 상대 지지 분포는 0곳 ${relSupportDist[0]}개부터 6곳 ${relSupportDist[6]}개까지 고르게 퍼져, 고정 기준선의 지지 0곳 ${supportDist[0]}개 쏠림이 사라집니다. 영수증의 지지 AI 수는 같은 카테고리 안에서 비교하고, 카테고리를 넘나들 때는 합의도와 상대 지지를 같이 보세요.</p>
+    </div>
+  </section>
 
   <section id="context" aria-label="같은 브랜드 다른 판정">
     <div class="sec-head">

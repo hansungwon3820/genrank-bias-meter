@@ -505,6 +505,29 @@ const catCiteV = DATA.categories.map(cat => {
     cons: avgOf(ALL.filter(x => x.cat.key === cat.key).map(x => x.m.consensus)) };
 });
 const citeCorrV = corrOf(catCiteV.map(x => x.rate), catCiteV.map(x => x.cons));
+// 지지 기준선 왜곡: 카테고리 평균 지지·상대 지지를 원시 rates에서 재계산한다.
+const relSupV = new Map();
+for (const cat of DATA.categories) {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const cm = avgOf(items.map(x => x.m.mean));
+  for (const x of items) relSupV.set(x, x.m.rates.filter(r => r >= cm).length);
+}
+const supCatsV = DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  return { cat, avgSup: avgOf(items.map(x => x.m.support)) };
+});
+const supZeroCatsV = supCatsV.filter(c => c.avgSup === 0);
+const supLowCatsV = supCatsV.filter(c => c.avgSup < 1);
+const supPoolCorrV = corrOf(supCatsV.map(c => Math.log(c.cat.brands)), supCatsV.map(c => c.avgSup));
+const supQCorrV = corrOf(supCatsV.map(c => c.cat.questions), supCatsV.map(c => c.avgSup));
+const supRootRowsV = [...new Set(DATA.categories.map(c => c.rootName))].map(rn => {
+  const items = ALL.filter(x => x.cat.rootName === rn);
+  return { rn, cats: DATA.categories.filter(c => c.rootName === rn).length,
+    sup: avgOf(items.map(x => x.m.support)), rel: avgOf(items.map(x => relSupV.get(x))) };
+}).sort((a, b) => a.sup - b.sup)
+  .map(r => `<tr><th>${escHtml(r.rn)}</th><td>${r.cats}개</td><td>${r.sup.toFixed(2)}/6</td><td>${r.rel.toFixed(2)}/6</td></tr>`);
+
+
 // 가중치 역설: 단독 최고/최저 AI 수와 가중 재정렬을 원시 rates에서 재계산한다.
 const weightRowsV = MODELS.map((model, i) => `<tr><th>${model.name}</th><td>${model.weight}</td><td>${(avgOf(ALL.map(x => x.m.rates[i])) * 100).toFixed(1)}%</td><td>${ALL.filter(x => x.m.rates[i] === Math.max(...x.m.rates) && x.m.rates.filter(r => r === x.m.rates[i]).length === 1).length}개</td><td>${ALL.filter(x => x.m.rates[i] === Math.min(...x.m.rates) && x.m.rates.filter(r => r === x.m.rates[i]).length === 1).length}개</td></tr>`);
 let wTopMeanV = 0, wTopOffV = 0, wGap5V = 0; const wGapsV = [];
@@ -571,6 +594,10 @@ for (const [label, needle] of [
   ...citeRowsV.map((row, i) => [`인용 습관 표 ${MODELS[i].name} 행`, row]),
   ...weightRowsV.map((row, i) => [`가중치 역설 표 ${MODELS[i].name} 행`, row]),
   ['가중 재정렬 1위 갈림', `단순 평균 언급률 기준과 1위가 ${wTopMeanV}곳, 공식 1위와는 ${wTopOffV}/${DATA.categories.length}곳 갈리고, 브랜드별 순위는 평균 ${avgOf(wGapsV).toFixed(2)}계단 움직입니다(5계단 이상 ${wGap5V}개)`],
+  ['지지 0 카테고리 수', `지지 0/6인데 1위인 카테고리가 ${supZeroCatsV.length}곳 있습니다`],
+  ['지지 왜곡 상관', `브랜드 풀 크기의 상관은 ${supPoolCorrV.toFixed(2)}, 질문 수와의 상관은 ${supQCorrV.toFixed(2)}`],
+  ['지지 1곳 미만 카테고리', `평균 지지가 1곳 미만인 카테고리가 ${supLowCatsV.length}곳입니다`],
+  ...supRootRowsV.map((row, i) => [`지지 왜곡 분야 표 ${i + 1}행`, row]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
