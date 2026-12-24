@@ -923,6 +923,35 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3f) 화면값 대조: 측정 질문 CSV 전 행 ────────────────────────────────
+{
+  const csvFile = join(root, 'data/questions.csv');
+  if (!existsSync(csvFile)) mismatches.push('data/questions.csv 없음 (npm run build 필요)');
+  else {
+    const cell = v => { const t = String(v ?? ''); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const expected = [
+      'category_key,category,root,questions_total,question_index,question',
+      ...DATA.categories.flatMap(cat => (cat.questionTexts || []).map((q, i) =>
+        [cat.key, cat.name, cat.rootName, cat.questions, i + 1, q].map(cell).join(','))),
+    ].join('\n') + '\n';
+    const actual = readFileSync(csvFile, 'utf8');
+    eq('질문 CSV 전체 내용', actual, expected);
+    for (const cat of DATA.categories) {
+      checks++;
+      const n = actual.split('\n').filter(line => line.startsWith(cat.key + ',')).length;
+      if (n !== (cat.questionTexts || []).length)
+        mismatches.push(`질문 CSV ${cat.key}: 행 ${n} vs 공개 질문 ${(cat.questionTexts || []).length}`);
+    }
+    checks++;
+    if (!indexHTML.includes('href="data/questions.csv"'))
+      mismatches.push('루트 본문에 측정 질문 CSV 다운로드 링크 없음');
+    checks++;
+    if (!indexHTML.includes('data/questions.csv'))
+      mismatches.push('Dataset 구조화 데이터에 질문 CSV 배포 주소 없음');
+  }
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];

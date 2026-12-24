@@ -1462,7 +1462,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   temporalCoverage: `${W.from_week}/${W.to_week}`,
   creator: { '@type': 'Person', name: '한승원' },
   variableMeasured: ['합의도', '편향도', '지지 AI 수', '무너짐 지수', '버팀 점수', '실효 AI 수', '가족 합의도', '언급 1회당 점수'],
-  distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: BASE + 'data/data.json' }, { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: BASE + 'data/brands.csv' }, { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: BASE + 'data/brands.json' }, { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: BASE + 'data/categories.json' }, { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: BASE + 'data/citations.csv' }],
+  distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: BASE + 'data/data.json' }, { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: BASE + 'data/brands.csv' }, { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: BASE + 'data/brands.json' }, { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: BASE + 'data/categories.json' }, { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: BASE + 'data/citations.csv' }, { '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: BASE + 'data/questions.csv' }],
 })}</script>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'ItemList',
@@ -2129,7 +2129,7 @@ ${chapterDivider('chapter-method')}
     <div class="sec-head">
       <h2>숫자는 어디서 왔나</h2>
       <p>모든 숫자는 GenRank.com API v2 응답입니다. 수집 코드는 공개 저장소에 있습니다: <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/src/genrank-api.mjs" target="_blank" rel="noopener">src/genrank-api.mjs</a>(API 클라이언트), <a href="https://github.com/hansungwon3820/genrank-bias-meter/blob/main/scripts/collect.mjs" target="_blank" rel="noopener">scripts/collect.mjs</a>(전체 수집). 쓰는 엔드포인트는 <code>GET /models</code>, <code>GET /categories</code>, <code>GET /categories/{key}/matrix</code>(브랜드×AI 언급 매트릭스), <code>GET /categories/{key}/rankings</code>(이번 주·지난주 순위), <code>GET /categories/{key}/graph</code>(동시언급), <code>GET /categories/{key}/citations</code>(인용 출처), <code>GET /categories/{key}/questions</code>(실제 질문)입니다. API 키는 브라우저에 넣지 않는 것이 API 문서의 지침이라, 수집한 결과를 정적 데이터로 저장해 보여줍니다. 출처: GenRank.com</p>
-      <p>직접 분석하고 싶으면 <a href="data/brands.csv" download>브랜드 ${ALL.length.toLocaleString('ko-KR')}개 지표 CSV</a>(카테고리·순위·합의도·편향도·지지·버팀·무너짐·실효 AI 수·합의 보정 순위·AI별 mentions/trials 원본 포함)나 <a href="data/brands.json" download>같은 지표의 JSON</a>, <a href="data/categories.json" download>카테고리 ${DATA.categories.length}개 집계 JSON</a>(평균 합의도·독주 수·AI별 1위 픽 갈림·경계 진입자 수), <a href="data/citations.csv" download>인용 출처 CSV</a>(카테고리별 상위 인용 도메인·유형·인용 응답·인용한 AI 수·상위 도메인 안 비중), <a href="data/data.json">수집 원본 JSON</a>을 내려받아 같은 숫자를 재현할 수 있습니다. CSV·JSON도 빌드 때마다 원본에서 다시 만들고, 검증 스크립트가 전 행을 대조합니다.</p>
+      <p>직접 분석하고 싶으면 <a href="data/brands.csv" download>브랜드 ${ALL.length.toLocaleString('ko-KR')}개 지표 CSV</a>(카테고리·순위·합의도·편향도·지지·버팀·무너짐·실효 AI 수·합의 보정 순위·AI별 mentions/trials 원본 포함)나 <a href="data/brands.json" download>같은 지표의 JSON</a>, <a href="data/categories.json" download>카테고리 ${DATA.categories.length}개 집계 JSON</a>(평균 합의도·독주 수·AI별 1위 픽 갈림·경계 진입자 수), <a href="data/citations.csv" download>인용 출처 CSV</a>(카테고리별 상위 인용 도메인·유형·인용 응답·인용한 AI 수·상위 도메인 안 비중), <a href="data/questions.csv" download>측정 질문 CSV</a>(공개된 실제 질문 문장 전체와 카테고리별 전체 질문 수 — 질문 프레이밍을 직접 재현할 수 있습니다), <a href="data/data.json">수집 원본 JSON</a>을 내려받아 같은 숫자를 재현할 수 있습니다. CSV·JSON도 빌드 때마다 원본에서 다시 만들고, 검증 스크립트가 전 행을 대조합니다.</p>
       <p>엔드포인트별로 무엇을 받아 어떤 분석으로 바꿨는지 한 표로 정리했습니다. 전체 수집 한 번은 API 호출 ${2 + DATA.categories.length * 6}건입니다(모델·카테고리 각 1건 + 카테고리 ${DATA.categories.length}개 × 매트릭스·순위·순위 재확인·동시언급·인용·질문 6종).</p>
     </div>
     <div class="table-scroll" tabindex="0" role="region" aria-label="GenRank API 엔드포인트별 수집·분석 표 (좌우 스크롤 가능)"><table class="corr">
@@ -2687,6 +2687,15 @@ const citationsCSV = [
   }),
 ].join('\n') + '\n';
 
+
+// 측정 질문 CSV: 공개된 실제 질문 문장(questionTexts)을 카테고리·전체
+// 질문 수와 함께 한 행씩 내려받아, 질문 프레이밍 분석을 재현하게 한다.
+const questionsCSV = [
+  ['category_key', 'category', 'root', 'questions_total', 'question_index', 'question'].join(','),
+  ...DATA.categories.flatMap(cat => (cat.questionTexts || []).map((q, i) =>
+    [cat.key, cat.name, cat.rootName, cat.questions, i + 1, q].map(csvCell).join(','))),
+].join('\n') + '\n';
+
 // sitemap + robots. lastmod는 실제 수집일 그대로 둔다(오늘 날짜로 속이지 않는다).
 // 측정은 주 단위 갱신이라 changefreq는 weekly, 루트에만 og 이미지를 이미지 확장으로 단다.
 const lastmod = DATA.collectedAt.slice(0, 10);
@@ -2718,6 +2727,7 @@ writeFileSync(join(root, 'data/brands.csv'), brandsCSV);
 writeFileSync(join(root, 'data/brands.json'), brandsJSON);
 writeFileSync(join(root, 'data/categories.json'), categoriesJSON);
 writeFileSync(join(root, 'data/citations.csv'), citationsCSV);
+writeFileSync(join(root, 'data/questions.csv'), questionsCSV);
 // PWA: 매니페스트+서비스워커로 홈 화면 설치와 오프라인 재방문을 연다.
 // 화면·데이터는 네트워크 우선이라 낡은 영수증이 고정되지 않고, 오프라인일
 // 때만 마지막으로 받은 본문·데이터로 검사할 수 있다.
