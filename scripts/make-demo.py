@@ -147,7 +147,7 @@ def slide(idx, total, title_lines, body, caption, accent=INK, stat=None):
     return img
 
 def hook(idx, total):
-    img, d = base(idx, total, RED, 'AI 추천 편향 계기판 — 구매 전 검증 영수증', dark=True)
+    img, d = base(idx, total, RED, '순위표가 아닙니다 — AI 추천의 반품 가능성 검사', dark=True)
     d.text((110, 150), '사기 전에 10초 검사', font=font(40, True), fill='#e8c87a')
     d.text((110, 250), 'AI가 1위로 추천한 브랜드,', font=font(96, True), fill=PAPER)
     d.text((110, 380), '진짜 1위일까요?', font=font(120, True), fill='#e07a6b')
@@ -188,7 +188,7 @@ def bars_frame(idx, total, t):
     return img
 
 def cta(idx, total):
-    img, d = base(idx, total, GREEN, 'AI 추천 편향 계기판 — 지금 검사해 보세요', dark=True)
+    img, d = base(idx, total, GREEN, 'GenRank가 재고, 계기판이 감사합니다 — 지금 검사', dark=True)
     d.text((W/2, 240), '지금 검사해 보세요', font=font(104, True), fill=PAPER, anchor='mm')
     d.text((W/2, 380), '브랜드 이름만 넣으면 구매 전 검증 영수증이 나옵니다',
            font=font(46), fill='#d8d0bc', anchor='mm')
@@ -202,8 +202,8 @@ def cta(idx, total):
 # ---------- 장면 구성 (길이 초) ----------
 ratio = round(solo_abs/max(cons_abs, .01))
 SCENES = [
-    ('hook', 4.0, 'AI 추천 편향 계기판 — 구매 전 검증 영수증'),
-    ('paste', 6.5, '첫 화면에서 바로 검사 — 언급 수준 × 합의 수준 두 축 판정'),
+    ('hook', 4.0, '순위표가 아닙니다 — AI 추천의 반품 가능성 검사'),
+    ('paste', 6.5, '결제 직전·답변 받았을 때·후보 좁힐 때, 10초 검사'),
     ('bars', 8.0, f"한 AI만 밉니다 — 언급의 {round(example[2]['top']*100)}%가 {MODELS[example[2]['topIdx']]['name']}에서"),
     ('shake', 7.0, 'matrix API × rankings API 결합 분석'),
     ('king', 7.0, f'킹메이커 검사 — {king_name}를 빼면 1위 {king_changed}/{NCAT} 변경'),
@@ -215,7 +215,7 @@ SCENES = [
     ('explorer', 6.5, '전체 1,440개 탐색기 · 계산 과정 그대로 재현'),
     ('robust', 6.5, f'버팀 점수 검증 — 하위 {robust_q1:.2f}계단 대 상위 {robust_q5:.2f}계단'),
     ('design', 6.5, '설계 층화 — 카테고리는 두 종류, 결론은 두 층 모두 유지'),
-    ('cta', 5.5, 'AI 추천 편향 계기판 — 지금 검사해 보세요'),
+    ('cta', 5.5, 'GenRank가 재고, 계기판이 감사합니다 — 지금 검사'),
 ]
 TOTAL = len(SCENES)
 
