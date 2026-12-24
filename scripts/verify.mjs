@@ -1421,6 +1421,28 @@ for (const [label, needle] of [
   if (points !== ALL.length) mismatches.push(`산점도 점 ${points}개 vs 브랜드 ${ALL.length}개`);
 }
 
+
+// ── 3m) 화면값 대조: AI별 후회 지수 (라운드137) ─────────────────────────
+{
+  const med = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  MODELS.forEach((model, i) => {
+    const gaps = DATA.categories.map(cat => {
+      const items = ALL.filter(x => x.cat.key === cat.key);
+      const best = items.reduce((a, x) => x.m.robustScore > a.m.robustScore ? x : a);
+      const pick = [...items].sort((a, b) => b.m.rates[i] - a.m.rates[i] || a.row.rank - b.row.rank)[0];
+      return { gap: best.m.robustScore - pick.m.robustScore, same: pick === best,
+        consGap: best.m.consensus - pick.m.consensus };
+    });
+    const mean = gaps.reduce((a, g) => a + g.gap, 0) / gaps.length;
+    const row = `<tr><th scope="row">${model.name}</th><td>${mean.toFixed(1)}점</td><td>${med(gaps.map(g => g.gap))}점</td>` +
+      `<td>${gaps.filter(g => g.same).length}/${DATA.categories.length}곳</td>` +
+      `<td>${gaps.filter(g => g.gap >= 20).length}곳</td>` +
+      `<td>${(gaps.reduce((a, g) => a + g.consGap, 0) / gaps.length).toFixed(1)}</td></tr>`;
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`후회 지수 ${model.name} 행이 재계산과 다름`);
+  });
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];

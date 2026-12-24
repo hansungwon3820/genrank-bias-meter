@@ -1728,6 +1728,32 @@ const scatterPoints = ALL.map(x => {
   return `<circle cx="${cx}" cy="${cy}" r="2.4" class="${scatterClass(x)}"/>`;
 }).join('');
 
+
+// 후회 지수: 카테고리마다 버팀 점수가 가장 높은 브랜드를 기준으로,
+// 한 AI의 1위 픽(언급률 최고)만 보고 골랐을 때 버팀 점수를 얼마나
+// 놓치는지 잰다. singleTrust(공식 순위 기준)와 달리 기준이 버팀 최고다.
+const regretRows = MODELS.map((model, i) => {
+  const gaps = DATA.categories.map(cat => {
+    const items = ALL.filter(x => x.cat.key === cat.key);
+    const best = items.reduce((a, x) => x.m.robustScore > a.m.robustScore ? x : a);
+    const pick = [...items].sort((a, b) => b.m.rates[i] - a.m.rates[i] || a.row.rank - b.row.rank)[0];
+    return { gap: best.m.robustScore - pick.m.robustScore, same: pick === best,
+      consGap: best.m.consensus - pick.m.consensus };
+  });
+  return { model, mean: avg(gaps.map(g => g.gap)), median: median(gaps.map(g => g.gap)),
+    same: gaps.filter(g => g.same).length, consGap: avg(gaps.map(g => g.consGap)),
+    big: gaps.filter(g => g.gap >= 20).length };
+});
+const regretAll = { mean: avg(regretRows.map(r => r.mean)), same: regretRows.reduce((a, r) => a + r.same, 0),
+  total: regretRows.length * DATA.categories.length, big: regretRows.reduce((a, r) => a + r.big, 0) };
+const regretWorst = [...regretRows].sort((a, b) => b.mean - a.mean)[0];
+const regretBest = [...regretRows].sort((a, b) => a.mean - b.mean)[0];
+const rank1Regret = avg(DATA.categories.map(cat => {
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  const best = Math.max(...items.map(x => x.m.robustScore));
+  return best - items.find(x => x.row.rank === 1).m.robustScore;
+}));
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1740,7 +1766,7 @@ const CHAPTERS = [
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#robust-validation', '버팀 점수 검증'], ['#auc', '지표 판별력 AUC'], ['#consensus-calibration', '합의도 구간 캘리브레이션'], ['#move-asymmetry', '이동 비대칭']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
-    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#single-trust', '한 AI만 믿으면'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림'], ['#strong-rec', '강한 추천의 희소성']] },
+    links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#single-trust', '한 AI만 믿으면'], ['#regret', '후회 지수'], ['#top5-overlap', 'TOP5 겹침'], ['#list-length', '답변 목록 길이'], ['#weight-paradox', '가중치 역설'], ['#families', '독립 목소리'], ['#family-gap', '가족 내 갈림'], ['#strong-rec', '강한 추천의 희소성']] },
   { id: 'chapter-rank', no: '04', title: '순위의 착시',
     summary: `1위와 2위는 카테고리 ${DATA.categories.length}곳 중 ${tie12}곳에서 통계적 동률이고, 공식 순위는 언급 횟수와 ${Math.round(mentionInversions.length / scorePairs.length * 100)}% 거꾸로입니다. 순위가 무엇을 뜻하는지 하나씩 분리합니다.`,
     links: [['#rank-illusion', '1위 착시'], ['#spearman', '순위-지표 상관'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#jackknife', '합의도 잭나이프'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
@@ -2279,6 +2305,19 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
       </table></div>
       <p class="hint" style="margin-top:12px">공식 순위가 정답이라는 뜻은 아닙니다. 공식 순위는 점수 순위이고, 이 표는 "한 AI의 1위 픽이 나머지 AI들과 얼마나 어긋나는지"를 공식 순위를 자로 써서 잰 것입니다. 픽 평균 합의도와 지지를 함께 보세요.</p>
     </div>
+  </section>
+
+
+  <section id="regret" aria-label="한 AI만 보고 골랐을 때 후회 지수">
+    <div class="sec-head">
+      <h2>AI 하나의 1위 픽만 보고 사면 버팀 점수를 평균 ${regretAll.mean.toFixed(1)}점 놓칩니다</h2>
+      <p>카테고리마다 버팀 점수가 가장 높은 브랜드를 기준으로, 평소 쓰는 AI 하나의 1위 픽(그 AI 언급률 최고)만 보고 골랐을 때의 차이를 "후회 지수"로 쟀습니다. AI 6곳 × 카테고리 ${DATA.categories.length}곳 = ${regretAll.total}번 중 픽이 버팀 최고와 같은 경우는 <strong>${regretAll.same}번(${Math.round(regretAll.same / regretAll.total * 100)}%)</strong>뿐이고, 평균 후회는 <strong>${regretAll.mean.toFixed(1)}점</strong>, 20점 이상 놓치는 경우가 ${regretAll.big}번입니다. 가장 후회가 큰 AI는 ${esc(regretWorst.model.name)}(평균 ${regretWorst.mean.toFixed(1)}점), 가장 작은 AI는 ${esc(regretBest.model.name)}(${regretBest.mean.toFixed(1)}점)입니다. 공식 1위만 보고 골라도 평균 후회는 ${rank1Regret.toFixed(1)}점이라, 순위표 맨 위와 가장 버티는 후보는 다릅니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="AI별 후회 지수 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>이 AI만 보고 고르면</th><th>평균 후회 (버팀 점수 차)</th><th>중앙값</th><th>버팀 최고와 일치</th><th>20점 이상 놓침</th><th>평균 합의도 차</th></tr>
+      ${regretRows.map(r => `<tr><th>${esc(r.model.name)}</th><td>${r.mean.toFixed(1)}점</td><td>${r.median}점</td><td>${r.same}/${DATA.categories.length}곳</td><td>${r.big}곳</td><td>${r.consGap.toFixed(1)}</td></tr>`).join('\n')}
+    </table></div>
+    <p class="hint" style="margin-top:12px">버팀 점수는 이 작품의 합성 점수라 후회 지수도 그 기준 안의 값입니다. 품질·가격 후회가 아니라 "고르게 미는 후보를 놓치는 정도"로 읽어 주세요. 영수증의 더 버티는 대안 3개가 이 후회를 줄이는 장치입니다.</p>
   </section>
 
   <section id="top5-overlap" aria-label="AI 쌍별 TOP5 겹침">
