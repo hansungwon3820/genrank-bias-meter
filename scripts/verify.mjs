@@ -532,6 +532,36 @@ for (const [label, needle] of [
   }
 }
 
+// ── 3c) 화면값 대조: 전체 지표 JSON 전 행 ────────────────────────────────
+{
+  const jsonFile = join(root, 'data/brands.json');
+  if (!existsSync(jsonFile)) mismatches.push('data/brands.json 없음 (npm run build 필요)');
+  else {
+    const parsed = JSON.parse(readFileSync(jsonFile, 'utf8'));
+    eq('JSON 출처', parsed.source, 'GenRank.com');
+    eq('JSON 측정 구간', `${parsed.window.from_week}~${parsed.window.to_week}`,
+      `${DATA.window.from_week}~${DATA.window.to_week}`);
+    eq('JSON 행 수', parsed.brands.length, ALL.length);
+    parsed.brands.forEach((r, i) => {
+      const item = ALL[i];
+      if (!item) return;
+      const id = `JSON ${item.cat.key}/${item.row.name}`;
+      eq(`${id} 카테고리`, r.categoryKey, item.cat.key);
+      eq(`${id} 순위`, r.rank, item.row.rank);
+      eq(`${id} 이름`, r.brand, item.row.name);
+      eq(`${id} 합의도`, r.consensus, item.m.consensus);
+      eq(`${id} 편향도`, r.bias, item.m.bias);
+      eq(`${id} 지지`, r.support, item.m.support);
+      eq(`${id} 버팀`, r.robust, item.m.robustScore);
+      eq(`${id} 무너짐`, r.fragility, item.m.fragility);
+      eq(`${id} 보정 순위`, r.adjRank, item.adjRank);
+      eq(`${id} 총 언급`, r.totalMentions, item.m.totalM);
+      eq(`${id} 총 시행`, r.totalTrials, item.m.trials);
+      eq(`${id} 셀 합계`, r.cells.reduce((a, c) => a + c.mentions, 0), item.m.totalM);
+    });
+  }
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];
