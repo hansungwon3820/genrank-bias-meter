@@ -804,7 +804,20 @@ const citeConcLowV = citeConcSortedV.slice(0, Math.floor(citeConcSortedV.length 
 const citeConcHighV = citeConcSortedV.slice(Math.floor(citeConcSortedV.length / 2));
 const citeConcTopV = [...citeConcRowsV].sort((a, b) => b.hhi - a.hhi).slice(0, 5);
 
+// 한 AI만 믿으면: AI별 1위 픽의 공식 순위 분포 재계산
+const singleTrustRowsV = MODELS.map((model, i) => {
+  const picks = DATA.categories.map(cat =>
+    ALL.filter(x => x.cat.key === cat.key)
+      .sort((a, b) => b.m.rates[i] - a.m.rates[i] || a.row.rank - b.row.rank)[0]);
+  const ranks = picks.map(x => x.row.rank).sort((a, b) => a - b);
+  return { model, medianRank: ranks[Math.floor(ranks.length / 2)],
+    meanRank: avgOf(ranks), outside5: picks.filter(x => x.row.rank > 5).length,
+    cons: avgOf(picks.map(x => x.m.consensus)), sup: avgOf(picks.map(x => x.m.support)) };
+});
+
 for (const [label, needle] of [
+  ...singleTrustRowsV.map(r => [`한 AI만 믿으면 표 ${r.model.name} 행`,
+    `<tr><th>${r.model.name}</th><td>${r.meanRank.toFixed(1)}위</td><td>${r.medianRank}위</td><td>${r.outside5}/${DATA.categories.length}곳</td><td>${r.cons.toFixed(1)}</td><td>${r.sup.toFixed(2)}/6</td></tr>`]),
   ['인용 집중도 상관·절반 비교', `집중도와 카테고리 평균 합의도의 상관은 <strong>${citeConcCorrV.toFixed(2)}</strong>입니다. 집중도가 낮은 절반(카테고리 ${citeConcLowV.length}개)의 평균 합의도는 ${avgOf(citeConcLowV.map(r => r.cons)).toFixed(1)}, 높은 절반(${citeConcHighV.length}개)은 ${avgOf(citeConcHighV.map(r => r.cons)).toFixed(1)}로`],
   ...citeConcTopV.map(r => [`인용 집중도 상위 행 ${r.cat.name}`,
     `<td>${r.hhi.toFixed(3)}</td><td>${pct(r.topShare)}</td><td>${r.cons.toFixed(1)}</td>`]),
