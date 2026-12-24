@@ -1886,7 +1886,7 @@ ${exampleChips}
     <h2>AI 답변을 통째로 붙여넣어 검사하기</h2>
     <p class="hint" id="pasteHint">ChatGPT·Claude·Gemini·네이버 AI가 준 추천 답변을 그대로 붙여넣으면, 그 안에 등장한 브랜드를 찾아 여섯 AI 합의인지 한 AI 독주인지 한 번에 판정합니다. 붙여넣은 글은 이 브라우저 안에서만 처리되고 어디에도 전송·저장되지 않습니다.</p>
     <label class="sr-only" for="pasteInput">검사할 AI 답변</label>
-    <textarea id="pasteInput" rows="6" maxlength="20000" placeholder="예: 강아지 사료로는 A, B, C를 추천합니다…" aria-describedby="pasteHint"></textarea>
+    <textarea id="pasteInput" rows="6" maxlength="20000" placeholder="예: 강아지 사료로는 A, B, C를 추천합니다…" aria-label="AI 답변 붙여넣기" aria-describedby="pasteHint"></textarea>
     <div class="paste-actions">
       <button id="pasteBtn" type="button">답변 속 브랜드 검사</button>
       <button id="pasteExample" type="button" class="alt-btn">예시 답변 넣어보기</button>
@@ -3321,15 +3321,29 @@ const sitemapXML =
 const robotsTXT = `User-agent: *\nAllow: /\nSitemap: ${BASE}sitemap.xml\n`;
 
 // 접근성: 스크린리더가 표를 읽을 때 머리글 방향을 알 수 있게, scope 없는
-// th에 첫 행은 col, 이후 행은 row를 붙인다. 템플릿 수백 곳을 고치는 대신
-// 완성된 HTML 한 번을 변환하고, verify가 전 페이지에서 잔여를 검사한다.
-const scopeTables = html => html.replace(/<table[\s\S]*?<\/table>/g, table => {
-  let rowIdx = -1;
-  return table.replace(/<tr[\s>][\s\S]*?<\/tr>/g, row => {
-    rowIdx++;
-    return row.replace(/<th>/g, `<th scope="${rowIdx === 0 ? 'col' : 'row'}">`);
+// th에 첫 행은 col, 이후 행은 row를 붙인다. 표마다 바로 앞 제목을 캡션으로
+// 붙여(화면에는 숨김) 표 목록 탐색에서도 어느 표인지 알 수 있게 한다.
+// 템플릿 수백 곳을 고치는 대신 완성된 HTML 한 번을 변환하고,
+// verify가 전 페이지에서 캡션·scope 잔여를 검사한다.
+const scopeTables = html => {
+  let heading = '데이터', tableNo = 0;
+  return html.replace(/<h([23])[^>]*>([\s\S]*?)<\/h\1>|<table[^>]*>[\s\S]*?<\/table>/g, token => {
+    if (!token.startsWith('<table')) {
+      heading = token.replace(/<[^>]+>/g, '').trim() || '데이터';
+      tableNo = 0;
+      return token;
+    }
+    tableNo++;
+    let rowIdx = -1;
+    const scoped = token.replace(/<tr[\s>][\s\S]*?<\/tr>/g, row => {
+      rowIdx++;
+      return row.replace(/<th>/g, `<th scope="${rowIdx === 0 ? 'col' : 'row'}">`);
+    });
+    if (scoped.includes('<caption')) return scoped;
+    const caption = `<caption class="sr-only">${heading} 표${tableNo > 1 ? ' ' + tableNo : ''}</caption>`;
+    return scoped.replace(/^(<table[^>]*>)/, `$1${caption}`);
   });
-});
+};
 
 // 쓰기는 여기서 한 번에: 검증·렌더링을 모두 통과한 뒤에만 기존 산출물을 교체한다.
 writeFileSync(join(root, 'index.html'), scopeTables(indexHTML));

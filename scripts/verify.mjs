@@ -1330,6 +1330,18 @@ for (const [label, needle] of [
     checks++;
     const noAlt = [...html.matchAll(/<img(?![^>]*\salt=)[^>]*>/g)].length;
     if (noAlt) mismatches.push(`${label}: alt 없는 img ${noAlt}개`);
+    checks++;
+    const tables = (html.match(/<table[\s>]/g) || []).length;
+    const captions = (html.match(/<caption[\s>]/g) || []).length;
+    if (tables !== captions)
+      mismatches.push(`${label}: 표 ${tables}개인데 캡션 ${captions}개`);
+    checks++;
+    const bareButtons = [...html.matchAll(/<button(?![^>]*\stype=)[^>]*>/g)].length;
+    if (bareButtons) mismatches.push(`${label}: type 없는 button ${bareButtons}개`);
+    checks++;
+    const unsafeBlank = [...html.matchAll(/<a [^>]*target="_blank"[^>]*>/g)]
+      .filter(m => !m[0].includes('rel="noopener"')).length;
+    if (unsafeBlank) mismatches.push(`${label}: rel=noopener 없는 target=_blank 링크 ${unsafeBlank}개`);
   };
   audit('루트 index.html', indexHTML);
   audit('영어 en/index.html', readFileSync(join(root, 'en/index.html'), 'utf8'));
