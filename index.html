@@ -186,7 +186,7 @@
 </article>
   </section>
 <details class="toc" id="toc">
-  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 81개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
+  <summary><span class="toc-title">전체 목차</span><span class="toc-note">주제 82개 · 6개 장 — 30초면 검사, 3분이면 핵심 발견 세 가지, 나머지는 근거입니다</span></summary>
   <p class="toc-guide"><strong>30초 동선</strong> 브랜드 검사 → 영수증 판정 · <strong>3분 동선</strong> 흔들림 검증 → 1위 착시 → 공식 점수 감사 · <strong>전부 보기</strong> 아래 장 순서대로. 각 섹션 제목만 읽어도 결론이 되고, 표와 카드는 그 근거입니다.</p>
   <div class="toc-grid">
     <div class="toc-chapter"><a class="toc-chapter-title" href="#checker"><span class="chapter-no">01</span>검사·둘러보기</a>
@@ -200,7 +200,7 @@
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-context"><span class="chapter-no">05</span>맥락·출처</a>
       <ul><li><a href="#context">같은 브랜드 다른 판정</a></li><li><a href="#name-script">이름 표기의 착시</a></li><li><a href="#name-length">이름 길이</a></li><li><a href="#density">카테고리 밀도 305배</a></li><li><a href="#pool-per-question">질문당 브랜드 풀</a></li><li><a href="#satellite">위성 브랜드</a></li><li><a href="#hub">동시언급 허브</a></li><li><a href="#reciprocity">파트너 상호성</a></li><li><a href="#entities">중복 개체 1,351개</a></li><li><a href="#dup-questions">중복 질문</a></li><li><a href="#fields">분야별 합의 지도</a></li><li><a href="#polarization">카테고리 양극화</a></li><li><a href="#gini">언급 지니계수</a></li><li><a href="#sources">근거 출처</a></li><li><a href="#self-citation">자기인용 루프</a></li><li><a href="#citation-types">인용 유형별 단독 인용</a></li><li><a href="#citation-concentration">인용 집중도와 합의</a></li><li><a href="#citation-entropy">인용 유형 다양성</a></li><li><a href="#citation-overlap">인용 출처 겹침</a></li></ul></div>
     <div class="toc-chapter"><a class="toc-chapter-title" href="#chapter-method"><span class="chapter-no">06</span>보관·방법</a>
-      <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#design-audit">측정 설계 감사</a></li><li><a href="#answers-audit">answers 필드 감사</a></li><li><a href="#sensitivity">기준 민감도 검증</a></li><li><a href="#metric-redundancy">지표 중복 감사</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
+      <ul><li><a href="#watch">검사 보관함</a></li><li><a href="#weekly">매주 갱신</a></li><li><a href="#api-source">숫자는 어디서 왔나</a></li><li><a href="#design-audit">측정 설계 감사</a></li><li><a href="#answers-audit">answers 필드 감사</a></li><li><a href="#citation-window">인용 측정 기간</a></li><li><a href="#sensitivity">기준 민감도 검증</a></li><li><a href="#metric-redundancy">지표 중복 감사</a></li><li><a href="#limits">한계와 재현</a></li><li><a href="#faq">자주 묻는 질문</a></li><li><a href="#glossary">바늘 읽는 법</a></li></ul></div>
   </div>
 </details>
 
@@ -1799,6 +1799,20 @@
       <tr><th scope="row">비율 중앙값 / 상위 10% 경계</th><td>1.08배 / 1.13배</td><td>answers는 언급 합계의 약 1.1배 규모입니다</td></tr>
     </table></div>
     <p class="hint" style="margin-top:12px">한계: answers의 정확한 정의(측정 기간·표면 범위)는 수집 데이터에 없습니다. 그래서 "답변 ${}회에 등장" 같은 절대 해석 대신 비율로만 읽고, 정의가 확인되면 이 감사를 다시 해야 합니다. 출처: GenRank.com</p>
+  </section>
+
+
+  <section id="citation-window" aria-label="인용 측정 기간 감사">
+    <div class="sec-head">
+      <h2>인용 출처는 최근 1주, 언급률은 최근 4주 측정입니다</h2>
+      <p>citations 응답의 AI별 <code>asked</code>(질문한 답변 수)는 카테고리 <strong>72/72곳 전부</strong>에서 질문 수와 정확히 같습니다. 반면 matrix의 AI당 trials는 67/72곳에서 질문 수의 4배입니다. 즉 인용 출처 분석은 최근 1주(2026-12-20 주) 답변 기준이고, 합의도·언급률은 최근 4주 누적 기준이라 기간이 다릅니다. 전체로 보면 인용 asked 합계 13,488회 대 matrix trials 합계(카테고리 대표 행 기준) 53,844회입니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="인용 측정 기간 표 (좌우 스크롤 가능)"><table class="corr"><caption class="sr-only">인용 출처는 최근 1주, 언급률은 최근 4주 측정입니다 표</caption>
+      <tr><th scope="col">데이터</th><th scope="col">AI당 답변 수</th><th scope="col">읽는 법</th></tr>
+      <tr><th scope="row">인용 출처 (citations)</th><td>질문 수와 일치 72/72곳</td><td>최근 1주 답변의 출처입니다</td></tr>
+      <tr><th scope="row">언급 매트릭스 (matrix)</th><td>질문 수 × 4와 일치 67/72곳</td><td>최근 4주 누적 언급률입니다</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:12px">그래서 "합의도가 높은데 출처가 한 우물" 같은 결합 해석은 4주 합의와 1주 출처를 나란히 보는 것임을 감안해야 합니다. 기간 차이는 수집 데이터에서 역추적한 구조이며, GenRank 방법론 문서가 보장하는 값은 아닙니다. 출처: GenRank.com</p>
   </section>
 
   <section id="sensitivity" aria-label="판정 기준 민감도 검증">

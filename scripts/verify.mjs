@@ -1631,6 +1631,21 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3x) 화면값 대조: 인용 측정 기간 (라운드149) ────────────────────────
+{
+  const askedExact = DATA.categories.filter(c => (c.citations?.answers || []).every(a => a.asked === c.questions)).length;
+  const trialsExact = DATA.categories.filter(c => c.rows[0].cells[0].trials === c.questions * 4).length;
+  const rows = [
+    `<tr><th scope="row">인용 출처 (citations)</th><td>질문 수와 일치 ${askedExact}/${DATA.categories.length}곳</td>`,
+    `<tr><th scope="row">언급 매트릭스 (matrix)</th><td>질문 수 × 4와 일치 ${trialsExact}/${DATA.categories.length}곳</td>`,
+  ];
+  for (const row of rows) {
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`인용 측정 기간 행이 재계산과 다름: ${row.slice(0, 50)}`);
+  }
+}
+
 // ── 3q) 접근성·성능 예산: 강제 색상 규칙 + 파일 용량 상한 (라운드141) ──
 {
   const css = readFileSync(join(root, 'style.css'), 'utf8');

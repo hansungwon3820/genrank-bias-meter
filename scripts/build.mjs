@@ -1930,6 +1930,17 @@ const citationOverlap = (() => {
     totalPairs: same.length + diff.length };
 })();
 
+
+// 인용 측정 기간 감사: citations의 AI별 asked가 질문 수와 정확히 같으면
+// 인용은 최근 1주, matrix(trials=질문 수×4)는 최근 4주 측정이다. 두 기간을
+// 섞어 읽지 않도록 전 카테고리에서 대조해 공개한다.
+const citationWindow = {
+  askedExact: DATA.categories.filter(c => (c.citations?.answers || []).every(a => a.asked === c.questions)).length,
+  trialsExact: DATA.categories.filter(c => c.rows[0].cells[0].trials === c.questions * 4).length,
+  askedTotal: DATA.categories.reduce((a, c) => a + (c.citations?.answers || []).reduce((x, y) => x + y.asked, 0), 0),
+  trialsTotal: DATA.categories.reduce((a, c) => a + c.rows[0].cells.reduce((x, y) => x + y.trials, 0), 0),
+};
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1951,7 +1962,7 @@ const CHAPTERS = [
     links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#pool-per-question', '질문당 브랜드 풀'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#dup-questions', '중복 질문'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성'], ['#citation-overlap', '인용 출처 겹침']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
-    links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#design-audit', '측정 설계 감사'], ['#answers-audit', 'answers 필드 감사'], ['#sensitivity', '기준 민감도 검증'], ['#metric-redundancy', '지표 중복 감사'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
+    links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#design-audit', '측정 설계 감사'], ['#answers-audit', 'answers 필드 감사'], ['#citation-window', '인용 측정 기간'], ['#sensitivity', '기준 민감도 검증'], ['#metric-redundancy', '지표 중복 감사'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
 ];
 const chapterNavHTML = CHAPTERS.map(c =>
   `<a href="#${c.id}"><span class="chapter-no">${c.no}</span>${c.title}</a>`).join('');
@@ -3144,6 +3155,20 @@ ${chapterDivider('chapter-method')}
       <tr><th>비율 중앙값 / 상위 10% 경계</th><td>${answersAudit.medianRatio.toFixed(2)}배 / ${answersAudit.p90Ratio.toFixed(2)}배</td><td>answers는 언급 합계의 약 1.1배 규모입니다</td></tr>
     </table></div>
     <p class="hint" style="margin-top:12px">한계: answers의 정확한 정의(측정 기간·표면 범위)는 수집 데이터에 없습니다. 그래서 "답변 ${'${}'}회에 등장" 같은 절대 해석 대신 비율로만 읽고, 정의가 확인되면 이 감사를 다시 해야 합니다. 출처: GenRank.com</p>
+  </section>
+
+
+  <section id="citation-window" aria-label="인용 측정 기간 감사">
+    <div class="sec-head">
+      <h2>인용 출처는 최근 1주, 언급률은 최근 4주 측정입니다</h2>
+      <p>citations 응답의 AI별 <code>asked</code>(질문한 답변 수)는 카테고리 <strong>${citationWindow.askedExact}/${DATA.categories.length}곳 전부</strong>에서 질문 수와 정확히 같습니다. 반면 matrix의 AI당 trials는 ${citationWindow.trialsExact}/${DATA.categories.length}곳에서 질문 수의 4배입니다. 즉 인용 출처 분석은 최근 1주(${weekStarts.join(', ')} 주) 답변 기준이고, 합의도·언급률은 최근 4주 누적 기준이라 기간이 다릅니다. 전체로 보면 인용 asked 합계 ${citationWindow.askedTotal.toLocaleString('ko-KR')}회 대 matrix trials 합계(카테고리 대표 행 기준) ${citationWindow.trialsTotal.toLocaleString('ko-KR')}회입니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="인용 측정 기간 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>데이터</th><th>AI당 답변 수</th><th>읽는 법</th></tr>
+      <tr><th>인용 출처 (citations)</th><td>질문 수와 일치 ${citationWindow.askedExact}/${DATA.categories.length}곳</td><td>최근 1주 답변의 출처입니다</td></tr>
+      <tr><th>언급 매트릭스 (matrix)</th><td>질문 수 × 4와 일치 ${citationWindow.trialsExact}/${DATA.categories.length}곳</td><td>최근 4주 누적 언급률입니다</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:12px">그래서 "합의도가 높은데 출처가 한 우물" 같은 결합 해석은 4주 합의와 1주 출처를 나란히 보는 것임을 감안해야 합니다. 기간 차이는 수집 데이터에서 역추적한 구조이며, GenRank 방법론 문서가 보장하는 값은 아닙니다. 출처: GenRank.com</p>
   </section>
 
   <section id="sensitivity" aria-label="판정 기준 민감도 검증">
