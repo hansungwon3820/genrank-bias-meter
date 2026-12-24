@@ -4,6 +4,7 @@
 // scripts/collect.mjs에 있고, 키를 브라우저에 넣지 않기 위해 여기서는 수집된
 // data/data.json만 읽는다. (API 문서: 키는 서버에만 둘 것)
 const $ = s => document.querySelector(s);
+const ASSET_V = (() => { try { return new URL(document.currentScript?.src || location.href).searchParams.get('v'); } catch { return null; } })();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = r => Math.round(r * 100) + '%';
 const scrollBehavior = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -613,7 +614,7 @@ function decisionGuide(item, altInfo = alternativesFor(item), seenIdx = -1) {
     { label: '한 AI 의존', state: (m.fragility >= 30 || m.topShare >= 0.5) ? 'fail' : m.fragility >= 15 ? 'warn' : 'pass',
       detail: `무너짐 지수 ${m.fragility} · 가장 많이 민 ${MODELS[m.topIdx].name} 비중 ${pct(m.topShare)}` },
     { label: '증거량', state: grade === '낮음' ? 'warn' : 'pass',
-      detail: `증거 등급 ${grade} · 답변 ${m.trials.toLocaleString()}회 · 질문 ${item.cat.questions}개` },
+      detail: `증거 등급 ${grade} · 답변 ${m.trials.toLocaleString('ko-KR')}회 · 질문 ${item.cat.questions}개` },
     { label: '출처 집중', state: sc && sc.share >= 0.5 ? 'warn' : 'pass',
       detail: sc ? `상위 출처 중 ${sc.top.domain}가 ${pct(sc.share)}` : '인용 출처 정보 없음' },
     { label: '더 버티는 대안', state: altInfo.stronger && alt && alt.m.robustScore - m.robustScore >= 8 ? 'warn' : 'pass',
@@ -769,13 +770,13 @@ function receiptHTML(item, seenIdx = -1) {
       <strong>가장 많이 민 ${esc(MODELS[m.topIdx].name)}를 빼면?</strong>
       나머지 다섯 AI의 평균 언급률은 ${pct(m.restMean)}, 지지 AI는 ${m.restSupport}/5, 합의도는 ${m.restConsensus}입니다.
       한 AI를 뺐을 때 평균 언급률이 줄어드는 비율인 <strong>무너짐 지수 ${m.fragility}</strong>가 높을수록 한 AI에 기대는 추천입니다.
-      <span class="evidence">증거량: 언급 ${m.totalM}회 / 답변 ${m.trials.toLocaleString()}회, 통합 언급률 ${pct(m.pooledRate)} (95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)})</span>
+      <span class="evidence">증거량: 언급 ${m.totalM}회 / 답변 ${m.trials.toLocaleString('ko-KR')}회, 통합 언급률 ${pct(m.pooledRate)} (95% 구간 ${pct(m.ciLow)}~${pct(m.ciHigh)})</span>
     </div>
     <div class="counterfactual simulator">
       <strong>AI 제외 시뮬레이터</strong> — 믿지 않는 AI를 꺼보세요. 남은 AI만으로 판정을 다시 계산합니다.
       <div class="sim-controls">${MODELS.map((model, i) => `<label class="sim-label"><input type="checkbox" class="sim-toggle" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" data-idx="${i}" checked> ${esc(model.name)}</label>`).join('')}</div>
       <p class="sim-result" role="status">여섯 AI 전부 포함: 합의도 ${m.consensus} · 지지 ${m.support}/6 · 평균 언급률 ${pct(m.mean)}</p>
-      <span class="evidence">증거 등급 <strong>${evidenceGrade(item)[0]}</strong> — ${evidenceGrade(item)[1]} (답변 ${m.trials.toLocaleString()}회 · 카테고리 질문 ${item.cat.questions}개)</span>
+      <span class="evidence">증거 등급 <strong>${evidenceGrade(item)[0]}</strong> — ${evidenceGrade(item)[1]} (답변 ${m.trials.toLocaleString('ko-KR')}회 · 카테고리 질문 ${item.cat.questions}개)</span>
     </div>
     <div class="counterfactual family-check">
       <strong>독립 목소리 검사 — 여섯 화면, 사실은 네 가족</strong>
@@ -793,7 +794,7 @@ function receiptHTML(item, seenIdx = -1) {
       const overall = pctile(ALL.map(x => x.m.consensus), m.consensus);
       const inCat = pctile(ALL.filter(x => x.cat.key === item.cat.key).map(x => x.m.robustScore), m.robustScore);
       return `<p class="rank-move">합의 보정 순위 <strong>${item.adjRank}위</strong>: 평균 언급률에 버팀 점수를 곱해 다시 줄 세우면 공식 ${item.row.rank}위와 ${Math.abs(item.adjGap)}계단 ${item.adjGap > 0 ? '밀립니다. 언급 총량으로 올라온 순위에 가깝습니다' : item.adjGap < 0 ? '오릅니다. 고른 합의가 순위보다 강합니다' : '같습니다. 언급량과 합의가 같은 이야기를 합니다'}.</p>
-      <p class="rank-move">상대 위치: 합의도 ${m.consensus}은 전체 ${ALL.length.toLocaleString()}개 브랜드 중 상위 ${100 - overall}% 수준이고, 버팀 점수 ${m.robustScore}은 ${esc(item.cat.name)} 안에서 상위 ${100 - inCat}% 수준입니다. 순위 ${item.row.rank}위와 합의 순위는 다를 수 있습니다.</p>`; })()}
+      <p class="rank-move">상대 위치: 합의도 ${m.consensus}은 전체 ${ALL.length.toLocaleString('ko-KR')}개 브랜드 중 상위 ${100 - overall}% 수준이고, 버팀 점수 ${m.robustScore}은 ${esc(item.cat.name)} 안에서 상위 ${100 - inCat}% 수준입니다. 순위 ${item.row.rank}위와 합의 순위는 다를 수 있습니다.</p>`; })()}
     ${(() => { const tieZ = (a, b) => { const pa = a.m.pooledRate, pb = b.m.pooledRate;
         const se = Math.sqrt(pa * (1 - pa) / a.m.trials + pb * (1 - pb) / b.m.trials);
         return se ? Math.abs(pa - pb) / se : 0; };
@@ -815,7 +816,7 @@ function receiptHTML(item, seenIdx = -1) {
       const otherMean = m.rates.filter((_, j) => j !== seenIdx).reduce((a, b) => a + b, 0) / 5;
       return `<div class="counterfactual seen-context"><strong>${esc(MODELS[seenIdx].name)}에서 본 추천이라면</strong>
         이 브랜드는 그 AI에서 ${pct(m.rates[seenIdx])} 언급됐고, 나머지 AI 중 ${otherSupport}/5곳이 지지합니다(평균 언급률 ${pct(otherMean)}).
-        전체 ${ALL.length.toLocaleString()}개 중 ${esc(MODELS[seenIdx].name)}가 10% 이상 언급한 브랜드 ${cs.n.toLocaleString()}개에서는 ${pct(cs.rate)}가 다른 AI 3곳 이상의 지지도 받았습니다.
+        전체 ${ALL.length.toLocaleString('ko-KR')}개 중 ${esc(MODELS[seenIdx].name)}가 10% 이상 언급한 브랜드 ${cs.n.toLocaleString('ko-KR')}개에서는 ${pct(cs.rate)}가 다른 AI 3곳 이상의 지지도 받았습니다.
         이 비율이 낮을수록 그 AI 한 곳의 추천을 그대로 믿기 어렵습니다.</div>`; })() : ''}
     ${alts.length ? `<div class="alts"><strong>${altInfo.stronger ? '여섯 AI가 더 합의한 대안' : '버팀 점수는 낮지만 같이 볼 대안'}</strong> (${esc(item.cat.name)} 안, 이 브랜드와 나란히)
       <p class="source-note">괄호는 이 브랜드와의 차이입니다. 숫자가 앞선다고 가격·용도까지 맞는 건 아니니, 1:1 비교에서 언급량과 합의를 같이 보세요.</p>
@@ -1448,7 +1449,7 @@ function loadData() {
   if (status && !DATA) status.textContent = '브랜드 검사 데이터를 불러오는 중입니다…';
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
-  fetch('data/data.json', { signal: controller.signal })
+  fetch('data/data.json' + (ASSET_V ? '?v=' + ASSET_V : ''), { signal: controller.signal })
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(d => {
       clearTimeout(timer);

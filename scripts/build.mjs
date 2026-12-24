@@ -3,11 +3,18 @@
 // 검색엔진·심사위원이 첫 HTML에서 바로 내용을 읽을 수 있게 하는 것이 목적.
 // 실행: node scripts/build.mjs
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = 'https://hansungwon3820.github.io/genrank-bias-meter/';
+// 캐시 버스팅: 배포 직후 구 app.js/style.css + 신 index 조합을 막는다.
+const ASSET_V = (() => { try {
+  return createHash('sha256')
+    .update(readFileSync(join(root, 'app.js'))).update(readFileSync(join(root, 'style.css')))
+    .digest('hex').slice(0, 8);
+} catch { return 'dev'; } })();
 
 // ── 데이터 사전 검증 ──────────────────────────────────────────────────────
 // 부분 수집·깨진 JSON·빈 카테고리가 조용히 게시되거나, 검증 도중 TypeError로
@@ -817,7 +824,7 @@ const heroFindings = [
   { href: '#score-audit', tone: 'ink', eyebrow: '발견 3 · 공식 점수 감사',
     num: Math.round(mentionInversions.length / scorePairs.length * 100), unit: '%',
     claim: '공식 순위는 언급 횟수와 자주 거꾸로입니다',
-    evidence: `이웃 순위 ${scorePairs.length.toLocaleString()}쌍 중 ${mentionInversions.length}쌍 역전 · 최다 언급 브랜드가 1위가 아닌 곳 ${top1NotMentionMax.length}/${DATA.categories.length}곳` },
+    evidence: `이웃 순위 ${scorePairs.length.toLocaleString('ko-KR')}쌍 중 ${mentionInversions.length}쌍 역전 · 최다 언급 브랜드가 1위가 아닌 곳 ${top1NotMentionMax.length}/${DATA.categories.length}곳` },
 ].map(f => `<li><a class="hero-card tone-${f.tone}" href="${f.href}">
 <span class="hero-eyebrow">${f.eyebrow}</span>
 <span class="hero-num">${f.num}<small>${f.unit}</small></span>
@@ -860,10 +867,10 @@ const catIndex = roots.map(([rootName, cats]) =>
 
 const topSoloNames = solo.slice(0, 3).map(x => `${x.row.name}(${MODELS[x.m.topIdx].name} ${pct(x.m.topShare)})`).join(', ');
 const topConsNames = consensusList.slice(0, 3).map(x => x.row.name).join(', ');
-const desc = `AI가 추천한 브랜드, 사기 전에 10초 검사. ChatGPT·Claude·Gemini·네이버 AI 등 여섯 AI의 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString()}개, 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개.`;
+const desc = `AI가 추천한 브랜드, 사기 전에 10초 검사. ChatGPT·Claude·Gemini·네이버 AI 등 여섯 AI의 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개, 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개.`;
 // 검색·공유 메타 공통 조각: og 이미지 크기·대체 텍스트, twitter 카드, 파비콘까지
 // 루트와 카테고리 72개 페이지가 같은 규칙으로 찍히게 한곳에서 만든다.
-const ogAlt = `AI 추천 편향 계기판 — 전체 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개, 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString()}개`;
+const ogAlt = `AI 추천 편향 계기판 — 전체 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개, 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개`;
 const favicon = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1a15'/%3E%3Cpath d='M10 44 A24 24 0 0 1 54 44' fill='none' stroke='%23f7f3ea' stroke-width='7'/%3E%3Cline x1='32' y1='44' x2='44' y2='28' stroke='%23c47b12' stroke-width='6'/%3E%3C/svg%3E">`;
 const socialMeta = (title, description, url, type = 'website', extra = '', opts = {}) => `<meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#f7f3ea">
@@ -889,7 +896,7 @@ ${favicon}`;
 const condSorted = [...conditional].sort((a, b) => a.rate - b.rate);
 const faqItems = [
   { q: 'AI 추천 편향 계기판은 무엇을 검사하나요?', href: '#checker', link: '브랜드 검사하기',
-    a: `여섯 AI(${MODELS.map(m => m.name).join(', ')})가 같은 브랜드를 고르게 미는지, 한 AI만 미는지를 GenRank.com API 데이터로 검사해 구매 전 검증 영수증으로 보여줍니다. 지금 측정 구간은 ${W.from_week}부터 ${W.to_week}까지 최근 4주이고, 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString()}개를 잽니다.` },
+    a: `여섯 AI(${MODELS.map(m => m.name).join(', ')})가 같은 브랜드를 고르게 미는지, 한 AI만 미는지를 GenRank.com API 데이터로 검사해 구매 전 검증 영수증으로 보여줍니다. 지금 측정 구간은 ${W.from_week}부터 ${W.to_week}까지 최근 4주이고, 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개를 잽니다.` },
   { q: '합의도가 높으면 좋은 제품인가요?', href: '#overview', link: '전체 조망 보기',
     a: `아닙니다. 합의도는 AI들이 같은 말을 하는 정도만 재며 품질이나 판매 순위를 뜻하지 않습니다. 전체 평균 합의도는 ${avgConsensus}이고, 합의도 80 이상에 여섯 AI가 모두 언급률 30% 이상으로 미는 브랜드는 ${consensusList.length}개뿐입니다. 같은 출처를 본 결과일 수도 있어 근거 출처의 한 우물 지수도 함께 표시합니다.` },
   { q: '한 AI만 미는 브랜드는 왜 조심해야 하나요?', href: '#shake', link: '흔들림 검증 보기',
@@ -897,11 +904,11 @@ const faqItems = [
   { q: '카테고리 1위면 여섯 AI가 합의한 건가요?', href: '#rank-illusion', link: '1위 착시 분석 보기',
     a: `아닙니다. 카테고리 1위 ${rankBands[0].n}개 중 지지 AI가 5곳에 못 미치는 브랜드가 ${rank1Weak.length}개이고, 1위와 2위는 카테고리 ${DATA.categories.length}개 중 ${tie12}개에서 언급률 차이가 측정 오차 안이라 통계적으로 동률입니다. 순위는 공식 점수, 합의는 AI들 사이의 고름이라 서로 다른 질문에 답합니다.` },
   { q: '공식 1위는 가장 많이 언급된 브랜드인가요?', href: '#score-audit', link: '공식 점수 감사 보기',
-    a: `아닙니다. 공식 순위는 rankings API의 점수(score) 순서와 이웃 순위 ${scorePairs.length.toLocaleString()}쌍 전부 일치하지만, 위 순위가 아래 순위보다 총 언급 횟수가 적은 쌍이 ${mentionInversions.length}쌍(${Math.round(mentionInversions.length / scorePairs.length * 100)}%)이고, 언급 횟수가 가장 많은 브랜드가 1위가 아닌 카테고리가 ${DATA.categories.length}개 중 ${top1NotMentionMax.length}개입니다. AI별 언급 횟수로 점수를 역산하면 언급 1회의 추정 점수가 ${MODELS[coefMaxIdx].name} ${scoreOls.coef[coefMaxIdx].toFixed(2)}점 대 ${MODELS[coefMinIdx].name} ${scoreOls.coef[coefMinIdx].toFixed(2)}점으로 어느 AI가 밀었는지에 따라 달라집니다.` },
+    a: `아닙니다. 공식 순위는 rankings API의 점수(score) 순서와 이웃 순위 ${scorePairs.length.toLocaleString('ko-KR')}쌍 전부 일치하지만, 위 순위가 아래 순위보다 총 언급 횟수가 적은 쌍이 ${mentionInversions.length}쌍(${Math.round(mentionInversions.length / scorePairs.length * 100)}%)이고, 언급 횟수가 가장 많은 브랜드가 1위가 아닌 카테고리가 ${DATA.categories.length}개 중 ${top1NotMentionMax.length}개입니다. AI별 언급 횟수로 점수를 역산하면 언급 1회의 추정 점수가 ${MODELS[coefMaxIdx].name} ${scoreOls.coef[coefMaxIdx].toFixed(2)}점 대 ${MODELS[coefMinIdx].name} ${scoreOls.coef[coefMinIdx].toFixed(2)}점으로 어느 AI가 밀었는지에 따라 달라집니다.` },
   { q: '여섯 AI 합의는 독립된 여섯 곳의 합의인가요?', href: '#families', link: '독립 목소리 검사 보기',
-    a: `아닙니다. 여섯 화면의 제공자는 ${familyNamesAll.join('·')} 네 가족뿐이라, Google과 Naver가 각각 두 화면을 차지합니다. 가족 지지 4/4인 브랜드는 ${famSupportDist[4].toLocaleString()}개이고, 언급 비중으로 잰 실효 AI 수의 중앙값은 ${effMedian.toFixed(1)}곳입니다. 영수증에 가족 합의도와 실효 AI 수를 따로 찍는 이유입니다.` },
+    a: `아닙니다. 여섯 화면의 제공자는 ${familyNamesAll.join('·')} 네 가족뿐이라, Google과 Naver가 각각 두 화면을 차지합니다. 가족 지지 4/4인 브랜드는 ${famSupportDist[4].toLocaleString('ko-KR')}개이고, 언급 비중으로 잰 실효 AI 수의 중앙값은 ${effMedian.toFixed(1)}곳입니다. 영수증에 가족 합의도와 실효 AI 수를 따로 찍는 이유입니다.` },
   { q: '합의도 0인 브랜드는 버려야 하나요?', href: '#silence', link: '합의도 0의 함정 보기',
-    a: `합의도 0인 브랜드는 전체 ${ALL.length.toLocaleString()}개 중 ${consZero.length}개인데, 그중 ${consZeroSup4}개는 지지 AI가 4곳 이상입니다. 최저 언급률이 0이면 합의도가 무조건 0이 되는 공식이라, 한 곳의 침묵이 점수를 0으로 만든 경우가 많습니다. 최고·최저를 뺀 절사 합의도와 지지 AI 수를 함께 읽어야 합니다.` },
+    a: `합의도 0인 브랜드는 전체 ${ALL.length.toLocaleString('ko-KR')}개 중 ${consZero.length}개인데, 그중 ${consZeroSup4}개는 지지 AI가 4곳 이상입니다. 최저 언급률이 0이면 합의도가 무조건 0이 되는 공식이라, 한 곳의 침묵이 점수를 0으로 만든 경우가 많습니다. 최고·최저를 뺀 절사 합의도와 지지 AI 수를 함께 읽어야 합니다.` },
   { q: '어느 AI의 추천을 가장 의심해야 하나요?', href: '#corroboration', link: '교차 확인율 보기',
     a: `각 AI가 언급률 10% 이상으로 민 브랜드 중 다른 AI 3곳 이상도 지지한 교차 확인율은 ${condSorted[0].model.name}가 ${Math.round(condSorted[0].rate * 100)}%로 가장 낮고, ${condSorted.at(-1).model.name}가 ${Math.round(condSorted.at(-1).rate * 100)}%로 가장 높습니다. 브랜드 검사에서 어느 AI에서 본 추천인지 고르면 이 기준을 영수증에 같이 찍어줍니다.` },
   { q: '무너짐 지수는 무엇인가요?', href: '#checker', link: '브랜드 검사하기',
@@ -909,7 +916,7 @@ const faqItems = [
   { q: '데이터는 어디서 오고 얼마나 자주 갱신되나요?', href: '#categories', link: '카테고리별 계기판 보기',
     a: `모든 숫자는 GenRank.com API v2 응답입니다. 모델·카테고리·매트릭스·순위·동시언급·인용 출처·실제 질문 엔드포인트를 수집해 정적 데이터로 저장하고, 수집 시각은 ${DATA.collectedAt.slice(0, 10)}입니다. GenRank.com 측정이 새 주로 넘어가면 다시 수집해 영수증을 새로 찍습니다.` },
   { q: 'AI가 준 답변을 통째로 검사할 수 있나요?', href: '#paste-audit', link: 'AI 답변 붙여넣기 검사',
-    a: `네. ChatGPT·Claude·Gemini·네이버 AI가 준 추천 답변을 붙여넣으면 그 안에 등장한 브랜드(카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString()}개 안에서)를 찾아 평균 합의도, 한 AI만 미는 브랜드가 몇 개인지, 가장 버티는 브랜드와 가장 약한 브랜드를 한 번에 판정합니다. 붙여넣은 글은 브라우저 안에서만 처리되고 전송·저장되지 않습니다.` },
+    a: `네. ChatGPT·Claude·Gemini·네이버 AI가 준 추천 답변을 붙여넣으면 그 안에 등장한 브랜드(카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개 안에서)를 찾아 평균 합의도, 한 AI만 미는 브랜드가 몇 개인지, 가장 버티는 브랜드와 가장 약한 브랜드를 한 번에 판정합니다. 붙여넣은 글은 브라우저 안에서만 처리되고 전송·저장되지 않습니다.` },
   { q: '검사하려는 브랜드가 없으면 어떻게 하나요?', href: '#categories', link: '카테고리별 계기판 보기',
     a: `이 계기판은 카테고리마다 상위 ${ALL.length / DATA.categories.length}개 브랜드만 검사합니다. 순위권 밖 브랜드는 없다고 단정하지 않고 못 찾음으로 표시하니, 띄어쓰기나 이름 표기를 바꿔 다시 검색해 보세요. 같은 이름이 여러 카테고리에 있으면 카테고리를 골라 각각 검사할 수 있습니다.` },
 ];
@@ -1012,7 +1019,7 @@ const indexHTML = `<!doctype html>
 <link rel="alternate" hreflang="en" href="${BASE}en/">
 <link rel="alternate" hreflang="x-default" href="${BASE}">
 ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, BASE)}
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=${ASSET_V}">
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'WebApplication',
   name: 'AI 추천 편향 계기판', url: BASE, applicationCategory: 'UtilitiesApplication',
@@ -1032,7 +1039,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'Dataset',
   name: `여섯 AI 브랜드 추천 합의도·편향도 측정 (${W.from_week}~${W.to_week})`,
-  description: `GenRank.com API로 수집한 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString()}개의 AI별 mentions/trials 원본과 합의도·편향도·지지 AI·무너짐 지수 지표. 전체 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개.`,
+  description: `GenRank.com API로 수집한 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개의 AI별 mentions/trials 원본과 합의도·편향도·지지 AI·무너짐 지수 지표. 전체 평균 합의도 ${avgConsensus}, 한 AI만 미는 브랜드 ${solo.length}개.`,
   url: BASE, inLanguage: 'ko', dateModified: DATA.collectedAt,
   temporalCoverage: `${W.from_week}/${W.to_week}`,
   creator: { '@type': 'Person', name: '한승원' },
@@ -1061,7 +1068,7 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
   <div class="wrap">
     <p class="kicker">GENRANK.COM 개발 트랙 · 출처: GenRank.com</p>
     <h1>AI 추천 편향 계기판</h1>
-    <p class="lede"><strong>AI가 추천한 그 브랜드, 사기 전에 10초 검사.</strong> 여섯 AI(ChatGPT·Claude·Gemini·네이버 AI 등)가 다 미는지, 한 AI만 미는지를 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString()}개 실측으로 재서 <strong>구매 전 검증 영수증</strong>으로 보여줍니다.</p>
+    <p class="lede"><strong>AI가 추천한 그 브랜드, 사기 전에 10초 검사.</strong> 여섯 AI(ChatGPT·Claude·Gemini·네이버 AI 등)가 다 미는지, 한 AI만 미는지를 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString('ko-KR')}개 실측으로 재서 <strong>구매 전 검증 영수증</strong>으로 보여줍니다.</p>
     <form class="hero-check" id="heroCheck" action="./" method="get" role="search">
       <label class="sr-only" for="heroBrand">검사할 브랜드 이름</label>
       <input id="heroBrand" name="brand" type="search" placeholder="브랜드 이름 입력 — 예: 맘스터치, 레고" autocomplete="off" enterkeyhint="search">
@@ -1215,7 +1222,7 @@ ${chapterDivider('chapter-shake')}
   <section id="shake" aria-label="흔들림 검증">
     <div class="sec-head">
       <h2>한 AI만 미는 브랜드는, 다음 주에 순위가 흔들립니다</h2>
-      <p>순위 API(rankings)의 지난주 순위와 매트릭스 API의 합의도를 결합해 ${withPrev.length.toLocaleString()}개 브랜드의 실제 순위 변동을 쟀습니다(${prevWeek} 주 → ${weekStart} 주). <strong>한 AI만 미는 브랜드 ${soloPrev.length}개는 평균 ${soloAbs.toFixed(1)}계단</strong> 움직였고, <strong>여섯 AI가 합의한 브랜드 ${consPrev.length}개는 평균 ${consAbs.toFixed(2)}계단</strong>만 움직였습니다. 편향도가 높은 구간일수록 변동 폭이 커집니다: ${biasQuartiles.map((q,i)=>`편향도 ${q.lo}~${q.hi} 구간 평균 ${q.abs.toFixed(1)}계단`).join(' → ')}.</p>
+      <p>순위 API(rankings)의 지난주 순위와 매트릭스 API의 합의도를 결합해 ${withPrev.length.toLocaleString('ko-KR')}개 브랜드의 실제 순위 변동을 쟀습니다(${prevWeek} 주 → ${weekStart} 주). <strong>한 AI만 미는 브랜드 ${soloPrev.length}개는 평균 ${soloAbs.toFixed(1)}계단</strong> 움직였고, <strong>여섯 AI가 합의한 브랜드 ${consPrev.length}개는 평균 ${consAbs.toFixed(2)}계단</strong>만 움직였습니다. 편향도가 높은 구간일수록 변동 폭이 커집니다: ${biasQuartiles.map((q,i)=>`편향도 ${q.lo}~${q.hi} 구간 평균 ${q.abs.toFixed(1)}계단`).join(' → ')}.</p>
       <p>그래서 영수증 판정은 장식이 아닙니다. "한 AI만 밉니다"가 뜨면, 그 추천은 다음 주 측정에서 사라질 수 있는 추천입니다. 사기 전에 다른 AI 의견과 대안을 같이 보세요.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>그룹</th><th>브랜드</th><th>평균 변동</th><th>중앙값</th><th>3계단 이상 변동</th></tr>
@@ -1224,7 +1231,7 @@ ${chapterDivider('chapter-shake')}
         <tr><th>무너짐 지수 25 이상</th><td>${fragileShake.n}개</td><td>${fragileShake.mean.toFixed(1)}계단</td><td>${fragileShake.median}계단</td><td>${Math.round(fragileShake.bigMoveRate*100)}%</td></tr>
         <tr><th>무너짐 지수 10 미만</th><td>${sturdyShake.n}개</td><td>${sturdyShake.mean.toFixed(1)}계단</td><td>${sturdyShake.median}계단</td><td>${Math.round(sturdyShake.bigMoveRate*100)}%</td></tr>
       </table></div>
-      <p class="hint" style="margin-top:12px">평균 차이의 부트스트랩 95% 구간은 ${shakeDiffCI[0].toFixed(1)}~${shakeDiffCI[1].toFixed(1)}계단입니다. 지난주 30위 밖 극단값과 언급 8회 미만 브랜드를 뺀 민감도 분석(${robustPrev.length.toLocaleString()}개)에서도 한 AI만 미는 브랜드 ${robustSolo.mean.toFixed(1)}계단 vs 합의 브랜드 ${robustCons.mean.toFixed(2)}계단으로 결론이 유지됐습니다. 한 주치 관찰이라 인과를 단정하지는 않습니다.</p>
+      <p class="hint" style="margin-top:12px">평균 차이의 부트스트랩 95% 구간은 ${shakeDiffCI[0].toFixed(1)}~${shakeDiffCI[1].toFixed(1)}계단입니다. 지난주 30위 밖 극단값과 언급 8회 미만 브랜드를 뺀 민감도 분석(${robustPrev.length.toLocaleString('ko-KR')}개)에서도 한 AI만 미는 브랜드 ${robustSolo.mean.toFixed(1)}계단 vs 합의 브랜드 ${robustCons.mean.toFixed(2)}계단으로 결론이 유지됐습니다. 한 주치 관찰이라 인과를 단정하지는 않습니다.</p>
     </div>
     <div class="gauges">
       <div class="gauge"><div class="num">${soloAbs.toFixed(1)}</div><div class="lab">한 AI만 미는 브랜드 평균 순위 변동(계단)</div></div>
@@ -1269,14 +1276,14 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
     </div>
     <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
       <tr><th>추천을 본 AI</th><th>10% 이상 언급한 브랜드</th><th>다른 AI 3곳 이상도 지지</th><th>교차 확인율</th></tr>
-      ${[...conditional].sort((a,b)=>a.rate-b.rate).map(x=>`<tr><th>${esc(x.model.name)}</th><td>${x.n.toLocaleString()}개</td><td>${x.corroborated.toLocaleString()}개</td><td><strong>${Math.round(x.rate*100)}%</strong></td></tr>`).join('\n')}
+      ${[...conditional].sort((a,b)=>a.rate-b.rate).map(x=>`<tr><th>${esc(x.model.name)}</th><td>${x.n.toLocaleString('ko-KR')}개</td><td>${x.corroborated.toLocaleString('ko-KR')}개</td><td><strong>${Math.round(x.rate*100)}%</strong></td></tr>`).join('\n')}
     </table></div>
   </section>
 
   <section id="kingmaker" aria-label="AI별 독주·킹메이커 지수">
     <div class="sec-head">
       <h2>가장 세게 미는 AI와, 순위판을 가장 흔드는 AI는 다릅니다</h2>
-      <p>AI마다 <strong>독주 강도</strong>(브랜드마다 나머지 다섯 AI 평균을 넘는 만큼만 모아 ${ALL.length.toLocaleString()}개로 평균한 %p)와, 그 AI를 패널에서 빼고 평균 언급률로 다시 줄 세웠을 때 바뀌는 카테고리 1위를 쟀습니다. 혼자 미는 브랜드는 ${esc(kingBySolo.model.name)}가 ${kingBySolo.soloPush}개로 가장 많고, 다른 AI는 다 외면하는데 혼자 지지하는 브랜드는 ${esc(kingBySole.model.name)}가 ${kingBySole.soleSupport}개로 가장 많습니다. 그런데 빼면 1위가 가장 많이 바뀌는 AI는 ${esc(kingByTop1.model.name)}(${DATA.categories.length}개 카테고리 중 ${kingByTop1.top1Changed}곳)입니다. 빼는 AI가 외면하던 브랜드가 상대적으로 올라오기 때문으로, 실제로 ${kingByTop1.top1Changed}곳 모두 새 1위의 ${esc(kingByTop1.model.name)} 언급률이 옛 1위보다 낮았습니다(${kingByTop1.newTopLower}/${kingByTop1.top1Changed}곳).</p>
+      <p>AI마다 <strong>독주 강도</strong>(브랜드마다 나머지 다섯 AI 평균을 넘는 만큼만 모아 ${ALL.length.toLocaleString('ko-KR')}개로 평균한 %p)와, 그 AI를 패널에서 빼고 평균 언급률로 다시 줄 세웠을 때 바뀌는 카테고리 1위를 쟀습니다. 혼자 미는 브랜드는 ${esc(kingBySolo.model.name)}가 ${kingBySolo.soloPush}개로 가장 많고, 다른 AI는 다 외면하는데 혼자 지지하는 브랜드는 ${esc(kingBySole.model.name)}가 ${kingBySole.soleSupport}개로 가장 많습니다. 그런데 빼면 1위가 가장 많이 바뀌는 AI는 ${esc(kingByTop1.model.name)}(${DATA.categories.length}개 카테고리 중 ${kingByTop1.top1Changed}곳)입니다. 빼는 AI가 외면하던 브랜드가 상대적으로 올라오기 때문으로, 실제로 ${kingByTop1.top1Changed}곳 모두 새 1위의 ${esc(kingByTop1.model.name)} 언급률이 옛 1위보다 낮았습니다(${kingByTop1.newTopLower}/${kingByTop1.top1Changed}곳).</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>AI</th><th>혼자 미는 브랜드</th><th>단독 지지 브랜드</th><th>독주 강도</th><th>빼면 바뀌는 카테고리 1위</th><th>5위권 이탈</th><th>평균 순위 이동</th></tr>
         ${kingmaker.map(k=>`<tr><th>${esc(k.model.name)}</th><td>${k.soloPush}개</td><td>${k.soleSupport}개</td><td>${k.excess.toFixed(2)}%p</td><td>${k.top1Changed}곳</td><td>${k.top5Out}개</td><td>${k.avgShift.toFixed(2)}계단</td></tr>`).join('\n')}
@@ -1288,7 +1295,7 @@ ${f.soloBrands.length ? `혼자 미는 브랜드: ${f.soloBrands.map(x=>`<a href
   <section id="families" aria-label="독립 목소리 검사">
     <div class="sec-head">
       <h2>여섯 AI 합의, 사실은 네 가족의 합의일 수 있습니다</h2>
-      <p>패널 여섯 화면의 제공자는 ${familyNamesAll.join('·')} 네 곳뿐입니다. Google은 Gemini와 AI 개요, Naver는 AI 브리핑과 AI탭으로 각각 두 화면을 차지하고, 실제로 같은 가족끼리의 언급률 상관이 가장 높습니다(Gemini–Google AI 개요 ${corr(series[3], series[4]).toFixed(2)}, Naver AI 브리핑–Naver AI Tab ${corr(series[1], series[5]).toFixed(2)}). 그래서 이 계기판은 같은 가족을 평균으로 접은 <strong>가족 합의도</strong>(전체 평균 ${avgFamilyConsensus})와 <strong>가족 지지</strong>를 영수증에 따로 찍습니다. 가족 지지가 4/4인 브랜드는 ${famSupportDist[4].toLocaleString()}개, 1곳 이하인 브랜드는 ${(famSupportDist[0] + famSupportDist[1]).toLocaleString()}개입니다.</p>
+      <p>패널 여섯 화면의 제공자는 ${familyNamesAll.join('·')} 네 곳뿐입니다. Google은 Gemini와 AI 개요, Naver는 AI 브리핑과 AI탭으로 각각 두 화면을 차지하고, 실제로 같은 가족끼리의 언급률 상관이 가장 높습니다(Gemini–Google AI 개요 ${corr(series[3], series[4]).toFixed(2)}, Naver AI 브리핑–Naver AI Tab ${corr(series[1], series[5]).toFixed(2)}). 그래서 이 계기판은 같은 가족을 평균으로 접은 <strong>가족 합의도</strong>(전체 평균 ${avgFamilyConsensus})와 <strong>가족 지지</strong>를 영수증에 따로 찍습니다. 가족 지지가 4/4인 브랜드는 ${famSupportDist[4].toLocaleString('ko-KR')}개, 1곳 이하인 브랜드는 ${(famSupportDist[0] + famSupportDist[1]).toLocaleString('ko-KR')}개입니다.</p>
       <p>또 언급 비중의 허핀달 역수인 <strong>실효 AI 수</strong>는 "여섯 곳이라지만 실제로는 몇 곳만큼의 목소리인가"를 보여줍니다. 중앙값은 ${effMedian.toFixed(1)}곳이고, ${effUnder3}개 브랜드는 3곳도 안 되는 목소리에 기대고 있습니다. 합의 숫자만 보지 말고 독립된 목소리가 몇 개인지 같이 보세요.</p>
     </div>
   </section>
@@ -1311,7 +1318,7 @@ ${chapterDivider('chapter-rank')}
   <section id="rerank" aria-label="합의 보정 재순위">
     <div class="sec-head">
       <h2>합의로 다시 줄 세우면, 1위가 ${rerankTop1Changed}곳에서 바뀝니다</h2>
-      <p>공식 순위는 언급 횟수가 아니라 공식 점수 순서입니다(<a href="#score-audit">점수 감사</a>). 평균 언급률에 버팀 점수(합의도·지지·편향·무너짐)를 곱한 <strong>합의 보정 점수</strong>로 카테고리마다 다시 줄 세우면, 카테고리 ${DATA.categories.length}개 중 <strong>${rerankTop1Changed}개(${Math.round(rerankTop1Changed / DATA.categories.length * 100)}%)에서 1위가 바뀝니다</strong>. 전체 ${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는 공식 순위와 보정 순위가 5계단 이상 벌어지고, 평균 이동 폭은 ${rerankMeanGap.toFixed(1)}계단입니다. 순위표 맨 위 이름이 "여섯 AI가 가장 고르게 미는 이름"은 아니라는 뜻입니다.</p>
+      <p>공식 순위는 언급 횟수가 아니라 공식 점수 순서입니다(<a href="#score-audit">점수 감사</a>). 평균 언급률에 버팀 점수(합의도·지지·편향·무너짐)를 곱한 <strong>합의 보정 점수</strong>로 카테고리마다 다시 줄 세우면, 카테고리 ${DATA.categories.length}개 중 <strong>${rerankTop1Changed}개(${Math.round(rerankTop1Changed / DATA.categories.length * 100)}%)에서 1위가 바뀝니다</strong>. 전체 ${ALL.length.toLocaleString('ko-KR')}개 브랜드 중 ${rerankGap5}개는 공식 순위와 보정 순위가 5계단 이상 벌어지고, 평균 이동 폭은 ${rerankMeanGap.toFixed(1)}계단입니다. 순위표 맨 위 이름이 "여섯 AI가 가장 고르게 미는 이름"은 아니라는 뜻입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>구분</th><th>브랜드 (카테고리)</th><th>공식 순위</th><th>합의 보정 순위</th><th>합의도·지지</th></tr>
         ${rerankDemoted.map(x=>`<tr><th>보정하면 밀림</th><td><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.row.name)}</a> (${esc(x.cat.name)})</td><td>${x.row.rank}위</td><td>${x.adjRank}위</td><td>${x.m.consensus} · ${x.m.support}/6</td></tr>`).join('\n')}
@@ -1325,7 +1332,7 @@ ${chapterDivider('chapter-rank')}
   <section id="tie" aria-label="순위의 해상도">
     <div class="sec-head">
       <h2>1위와 2위, 대부분은 통계적 동률입니다</h2>
-      <p>순위는 한 칸 차이로 보이지만 언급률로 재면 이웃 순위 ${tiePairs.length.toLocaleString()}쌍 중 <strong>${tiePairCount.toLocaleString()}쌍(${Math.round(tiePairCount / tiePairs.length * 100)}%)은 측정 오차 안에서 구분되지 않습니다</strong>(통합 언급률 차이의 z값 1.96 미만). 1위와 2위도 카테고리 ${DATA.categories.length}개 중 ${tie12}개(${Math.round(tie12 / DATA.categories.length * 100)}%)가 동률이고, ${exact12}개 카테고리는 언급 횟수가 완전히 같은데도 순위가 갈렸습니다. 카테고리마다 1위와 동률인 브랜드가 중앙값 ${tieFirstMedian}개씩 있습니다.</p>
+      <p>순위는 한 칸 차이로 보이지만 언급률로 재면 이웃 순위 ${tiePairs.length.toLocaleString('ko-KR')}쌍 중 <strong>${tiePairCount.toLocaleString('ko-KR')}쌍(${Math.round(tiePairCount / tiePairs.length * 100)}%)은 측정 오차 안에서 구분되지 않습니다</strong>(통합 언급률 차이의 z값 1.96 미만). 1위와 2위도 카테고리 ${DATA.categories.length}개 중 ${tie12}개(${Math.round(tie12 / DATA.categories.length * 100)}%)가 동률이고, ${exact12}개 카테고리는 언급 횟수가 완전히 같은데도 순위가 갈렸습니다. 카테고리마다 1위와 동률인 브랜드가 중앙값 ${tieFirstMedian}개씩 있습니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>순위 경계</th><th>이웃 쌍</th><th>통계적 동률 비율</th></tr>
         ${tieBands.map(b=>`<tr><th>${b.label}</th><td>${b.n}쌍</td><td>${Math.round(b.tied / b.n * 100)}%</td></tr>`).join('\n')}
@@ -1337,31 +1344,31 @@ ${chapterDivider('chapter-rank')}
   <section id="score-audit" aria-label="공식 점수 감사">
     <div class="sec-head">
       <h2>1위는 가장 많이 언급된 브랜드가 아닙니다 — 공식 점수 감사</h2>
-      <p>공식 순위는 rankings API의 점수(score) 내림차순과 이웃 순위 ${scorePairs.length.toLocaleString()}쌍 전부 일치합니다(어긋난 쌍 ${scoreOrderViolations}쌍). 그런데 <strong>위 순위가 아래 순위보다 총 언급 횟수가 적은 쌍이 ${mentionInversions.length}쌍(${Math.round(mentionInversions.length / scorePairs.length * 100)}%)</strong>이고, 언급 횟수가 같은 쌍도 ${mentionEqualPairs}쌍입니다. 이런 역전은 카테고리 ${DATA.categories.length}개 중 ${inversionCats}개 전부에서 최소 한 번 일어납니다. 언급 횟수만으로 다시 줄 세운 순위(동률은 같은 순위)와 공식 순위는 평균 ${mentionRankMeanDiff.toFixed(2)}계단 벌어지고, ${mentionRankGap5}개 브랜드는 5계단 이상 차이 나며, 정확히 일치하는 브랜드는 전체 ${ALL.length.toLocaleString()}개 중 ${mentionRankExact}개뿐입니다. <strong>언급 횟수가 가장 많은 브랜드가 1위가 아닌 카테고리도 ${top1NotMentionMax.length}개</strong>입니다.</p>
+      <p>공식 순위는 rankings API의 점수(score) 내림차순과 이웃 순위 ${scorePairs.length.toLocaleString('ko-KR')}쌍 전부 일치합니다(어긋난 쌍 ${scoreOrderViolations}쌍). 그런데 <strong>위 순위가 아래 순위보다 총 언급 횟수가 적은 쌍이 ${mentionInversions.length}쌍(${Math.round(mentionInversions.length / scorePairs.length * 100)}%)</strong>이고, 언급 횟수가 같은 쌍도 ${mentionEqualPairs}쌍입니다. 이런 역전은 카테고리 ${DATA.categories.length}개 중 ${inversionCats}개 전부에서 최소 한 번 일어납니다. 언급 횟수만으로 다시 줄 세운 순위(동률은 같은 순위)와 공식 순위는 평균 ${mentionRankMeanDiff.toFixed(2)}계단 벌어지고, ${mentionRankGap5}개 브랜드는 5계단 이상 차이 나며, 정확히 일치하는 브랜드는 전체 ${ALL.length.toLocaleString('ko-KR')}개 중 ${mentionRankExact}개뿐입니다. <strong>언급 횟수가 가장 많은 브랜드가 1위가 아닌 카테고리도 ${top1NotMentionMax.length}개</strong>입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>카테고리</th><th>공식 1위 (총 언급 · 점수)</th><th>언급 최다 브랜드 (순위 · 총 언급 · 점수)</th></tr>
         ${top1NotMentionMax.slice(0, 4).map(x=>`<tr><th>${esc(x.cat.name)}</th><td><a href="?brand=${encodeURIComponent(x.top1.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.top1.row.name)}</a> (${x.top1.m.totalM}회 · ${x.top1.row.score.toFixed(1)}점)</td><td><a href="?brand=${encodeURIComponent(x.mentionMax.row.name)}&cat=${encodeURIComponent(x.cat.key)}">${esc(x.mentionMax.row.name)}</a> (${x.mentionMax.row.rank}위 · ${x.mentionMax.m.totalM}회 · ${x.mentionMax.row.score.toFixed(1)}점)</td></tr>`).join('\n')}
       </table></div>
-      <p style="margin-top:14px">이유는 <strong>언급 1회당 점수</strong>(점수 ÷ 총 언급 횟수)가 브랜드마다 다르기 때문입니다. 총 언급 8회 이상인 브랜드 ${spmItems.length.toLocaleString()}개의 중앙값은 ${spmMedian.toFixed(2)}점이지만, 같은 카테고리 안에서도 최대·최소 비율의 중앙값이 ${spmRatioMedian.toFixed(2)}배이고 카테고리 ${DATA.categories.length}개 중 ${spmRatio15Cats}개는 1.5배 이상 벌어집니다. 카테고리 평균을 걷어낸 뒤에도 언급 1회당 점수는 가중치 큰 AI의 언급 비중과 상관 ${spmWeightedCorr.toFixed(2)}로 함께 움직입니다. 즉 몇 번 언급됐는지만이 아니라 <strong>어느 AI가 밀었는지</strong>가 순위를 바꿉니다.</p>
-      <p>그래서 점수를 AI별 언급 횟수 여섯 개로 선형 회귀해 <strong>점수 역산</strong>을 했습니다(절편 없음, 브랜드 ${scoreOls.n.toLocaleString()}개, 결정계수 R² ${scoreOls.r2.toFixed(3)}, 중앙값 상대오차 ${(scoreOls.medianRelErr * 100).toFixed(1)}%). 언급 1회의 추정 점수는 ${esc(MODELS[coefMaxIdx].name)} ${scoreOls.coef[coefMaxIdx].toFixed(2)}점으로 가장 높고 ${esc(MODELS[coefMinIdx].name)} ${scoreOls.coef[coefMinIdx].toFixed(2)}점으로 가장 낮아 ${(scoreOls.coef[coefMaxIdx] / scoreOls.coef[coefMinIdx]).toFixed(2)}배 차이입니다. 패널 가중치로 나눈 값은 높은 네 AI가 ${coefPerWeightSorted[2].toFixed(1)}~${coefPerWeightSorted[5].toFixed(1)}로 비슷하지만 ${esc(MODELS[perWeightOrder[0]].name)} ${coefPerWeight[perWeightOrder[0]].toFixed(1)}, ${esc(MODELS[perWeightOrder[1]].name)} ${coefPerWeight[perWeightOrder[1]].toFixed(1)}로 낮아, 가중치만으로는 설명되지 않습니다.</p>
+      <p style="margin-top:14px">이유는 <strong>언급 1회당 점수</strong>(점수 ÷ 총 언급 횟수)가 브랜드마다 다르기 때문입니다. 총 언급 8회 이상인 브랜드 ${spmItems.length.toLocaleString('ko-KR')}개의 중앙값은 ${spmMedian.toFixed(2)}점이지만, 같은 카테고리 안에서도 최대·최소 비율의 중앙값이 ${spmRatioMedian.toFixed(2)}배이고 카테고리 ${DATA.categories.length}개 중 ${spmRatio15Cats}개는 1.5배 이상 벌어집니다. 카테고리 평균을 걷어낸 뒤에도 언급 1회당 점수는 가중치 큰 AI의 언급 비중과 상관 ${spmWeightedCorr.toFixed(2)}로 함께 움직입니다. 즉 몇 번 언급됐는지만이 아니라 <strong>어느 AI가 밀었는지</strong>가 순위를 바꿉니다.</p>
+      <p>그래서 점수를 AI별 언급 횟수 여섯 개로 선형 회귀해 <strong>점수 역산</strong>을 했습니다(절편 없음, 브랜드 ${scoreOls.n.toLocaleString('ko-KR')}개, 결정계수 R² ${scoreOls.r2.toFixed(3)}, 중앙값 상대오차 ${(scoreOls.medianRelErr * 100).toFixed(1)}%). 언급 1회의 추정 점수는 ${esc(MODELS[coefMaxIdx].name)} ${scoreOls.coef[coefMaxIdx].toFixed(2)}점으로 가장 높고 ${esc(MODELS[coefMinIdx].name)} ${scoreOls.coef[coefMinIdx].toFixed(2)}점으로 가장 낮아 ${(scoreOls.coef[coefMaxIdx] / scoreOls.coef[coefMinIdx]).toFixed(2)}배 차이입니다. 패널 가중치로 나눈 값은 높은 네 AI가 ${coefPerWeightSorted[2].toFixed(1)}~${coefPerWeightSorted[5].toFixed(1)}로 비슷하지만 ${esc(MODELS[perWeightOrder[0]].name)} ${coefPerWeight[perWeightOrder[0]].toFixed(1)}, ${esc(MODELS[perWeightOrder[1]].name)} ${coefPerWeight[perWeightOrder[1]].toFixed(1)}로 낮아, 가중치만으로는 설명되지 않습니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>AI</th><th>패널 가중치</th><th>언급 1회 추정 점수</th><th>가중치로 나눈 값</th></tr>
         ${MODELS.map((model, i)=>`<tr><th>${esc(model.name)}</th><td>${model.weight}</td><td>${scoreOls.coef[i].toFixed(2)}점</td><td>${coefPerWeight[i].toFixed(1)}</td></tr>`).join('\n')}
       </table></div>
-      <p class="hint" style="margin-top:12px">회귀는 근사입니다. 실제 점수 공식은 수집한 데이터에 없고, 답변 안에서 브랜드가 등장한 순서처럼 data.json에 없는 요소가 남은 오차를 설명할 수 있어 계수를 공식으로 단정하지 않습니다. 총 언급 20회 이상 브랜드 ${scoreOls20.n.toLocaleString()}개만으로 다시 역산해도 R² ${scoreOls20.r2.toFixed(3)}, 최고·최저 AI의 언급 1회 추정 점수 비율은 ${(Math.max(...scoreOls20.coef) / Math.min(...scoreOls20.coef)).toFixed(2)}배로 결론이 유지됐습니다. "AI가 1위로 추천했다"는 말은 언급량 1위도 합의 1위도 아닌 점수 1위라는 뜻이니, 영수증의 총 언급 횟수와 합의도를 순위와 나란히 보세요.</p>
+      <p class="hint" style="margin-top:12px">회귀는 근사입니다. 실제 점수 공식은 수집한 데이터에 없고, 답변 안에서 브랜드가 등장한 순서처럼 data.json에 없는 요소가 남은 오차를 설명할 수 있어 계수를 공식으로 단정하지 않습니다. 총 언급 20회 이상 브랜드 ${scoreOls20.n.toLocaleString('ko-KR')}개만으로 다시 역산해도 R² ${scoreOls20.r2.toFixed(3)}, 최고·최저 AI의 언급 1회 추정 점수 비율은 ${(Math.max(...scoreOls20.coef) / Math.min(...scoreOls20.coef)).toFixed(2)}배로 결론이 유지됐습니다. "AI가 1위로 추천했다"는 말은 언급량 1위도 합의 1위도 아닌 점수 1위라는 뜻이니, 영수증의 총 언급 횟수와 합의도를 순위와 나란히 보세요.</p>
     </div>
   </section>
 
   <section id="silence" aria-label="합의도 0의 함정과 표본 해상도">
     <div class="sec-head">
       <h2>합의도 0은 "완전 불일치"가 아니라 "한 곳의 침묵"일 수 있습니다</h2>
-      <p>합의도 공식은 최저 언급률이 0이면 무조건 0이 됩니다. 실제로 합의도 0인 브랜드는 전체 ${ALL.length.toLocaleString()}개 중 <strong>${consZero.length}개(${Math.round(consZero.length / ALL.length * 100)}%)</strong>이고, 그 전부가 여섯 AI 중 한 곳 이상이 한 번도 언급하지 않은 브랜드입니다(${consZeroSilent}/${consZero.length}개). 그중 ${consZeroSup4}개는 지지 AI가 4곳 이상이라, 나머지 AI들은 대체로 동의하는데 한 곳의 침묵이 점수를 0으로 만든 경우입니다. 예를 들어 ${silenceExamples.map(x=>`${esc(x.row.name)}(${esc(x.cat.name)}, AI별 언급 ${x.m.mentions.join('·')}회/${x.m.cellTrials[0]}회, 지지 ${x.m.support}/6)`).join(', ')}처럼 다섯 AI가 비슷하게 밀어도 합의도는 0입니다.</p>
+      <p>합의도 공식은 최저 언급률이 0이면 무조건 0이 됩니다. 실제로 합의도 0인 브랜드는 전체 ${ALL.length.toLocaleString('ko-KR')}개 중 <strong>${consZero.length}개(${Math.round(consZero.length / ALL.length * 100)}%)</strong>이고, 그 전부가 여섯 AI 중 한 곳 이상이 한 번도 언급하지 않은 브랜드입니다(${consZeroSilent}/${consZero.length}개). 그중 ${consZeroSup4}개는 지지 AI가 4곳 이상이라, 나머지 AI들은 대체로 동의하는데 한 곳의 침묵이 점수를 0으로 만든 경우입니다. 예를 들어 ${silenceExamples.map(x=>`${esc(x.row.name)}(${esc(x.cat.name)}, AI별 언급 ${x.m.mentions.join('·')}회/${x.m.cellTrials[0]}회, 지지 ${x.m.support}/6)`).join(', ')}처럼 다섯 AI가 비슷하게 밀어도 합의도는 0입니다.</p>
       <p>침묵은 질문이 적은 카테고리에서 잦습니다. AI당 답변이 ${minCellTrials}회인 카테고리에서는 한 번의 언급이 ${(100 / minCellTrials).toFixed(2)}%p를 움직이지만, ${maxCellTrials}회인 카테고리에서는 ${(100 / maxCellTrials).toFixed(2)}%p에 불과합니다. 측정 해상도가 다른 카테고리의 합의도를 같은 자로 비교하면 안 되는 이유입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>카테고리 질문 수 (AI당 답변)</th><th>카테고리</th><th>브랜드</th><th>평균 합의도</th><th>합의도 0 비율</th><th>평균 절사 합의도</th></tr>
         ${trialBands.map(b=>`<tr><th>질문 ${b.qLo}~${b.qHi}개 (${b.tLo}~${b.tHi}회)</th><td>${b.cats}개</td><td>${b.items.length}개</td><td>${b.cons.toFixed(1)}</td><td>${b.items.length ? Math.round(b.zero / b.items.length * 100) : 0}% (${b.zero}개)</td><td>${b.trim.toFixed(1)}</td></tr>`).join('\n')}
       </table></div>
-      <p style="margin-top:14px">그래서 최고·최저 언급률을 뺀 네 AI로 다시 잰 <strong>절사 합의도</strong>를 함께 계산했습니다. 전체 평균은 합의도 ${avgConsensus} 대 절사 합의도 ${avgTrim.toFixed(1)}이고, 합의도 0인 브랜드의 절사 합의도 평균은 ${consZeroTrimAvg.toFixed(1)}, 그중 ${consZeroTrim80}개는 절사 합의도 80 이상입니다. 지난주 순위 흔들림(${withPrev.length.toLocaleString()}개)으로 검증하면, 절사 합의도 하위 25%의 평균 변동 ${trimQuartiles[0].toFixed(2)}계단 대 상위 25% ${trimQuartiles[3].toFixed(2)}계단으로 원래 합의도(${consQuartiles[0].toFixed(2)} 대 ${consQuartiles[3].toFixed(2)}계단)보다 조금 더 잘 갈랐고, 변동과의 상관도 ${trimShakeCorr.toFixed(3)} 대 ${consShakeCorr.toFixed(3)}이었습니다. 큰 카테고리는 분야 자체가 넓다는 차이도 있어 해상도만의 효과로 단정하지는 않지만, <strong>합의도 0만 보고 버리지 말고 지지 AI 수와 함께 읽어야</strong> 한다는 결론은 분명합니다.</p>
+      <p style="margin-top:14px">그래서 최고·최저 언급률을 뺀 네 AI로 다시 잰 <strong>절사 합의도</strong>를 함께 계산했습니다. 전체 평균은 합의도 ${avgConsensus} 대 절사 합의도 ${avgTrim.toFixed(1)}이고, 합의도 0인 브랜드의 절사 합의도 평균은 ${consZeroTrimAvg.toFixed(1)}, 그중 ${consZeroTrim80}개는 절사 합의도 80 이상입니다. 지난주 순위 흔들림(${withPrev.length.toLocaleString('ko-KR')}개)으로 검증하면, 절사 합의도 하위 25%의 평균 변동 ${trimQuartiles[0].toFixed(2)}계단 대 상위 25% ${trimQuartiles[3].toFixed(2)}계단으로 원래 합의도(${consQuartiles[0].toFixed(2)} 대 ${consQuartiles[3].toFixed(2)}계단)보다 조금 더 잘 갈랐고, 변동과의 상관도 ${trimShakeCorr.toFixed(3)} 대 ${consShakeCorr.toFixed(3)}이었습니다. 큰 카테고리는 분야 자체가 넓다는 차이도 있어 해상도만의 효과로 단정하지는 않지만, <strong>합의도 0만 보고 버리지 말고 지지 AI 수와 함께 읽어야</strong> 한다는 결론은 분명합니다.</p>
     </div>
   </section>
 
@@ -1370,12 +1377,12 @@ ${chapterDivider('chapter-context')}
   <section id="context" aria-label="같은 브랜드 다른 판정">
     <div class="sec-head">
       <h2>같은 브랜드도, 묻는 맥락이 바뀌면 판정이 바뀝니다</h2>
-      <p>전체 ${ALL.length.toLocaleString()}개 중 ${dupBrands.length}개 이름은 두 개 이상 카테고리에 등장합니다. 그중 ${dupSpread50}개는 카테고리 사이 합의도 차이가 50 이상 벌어집니다. 브랜드 자체가 아니라 "어떤 질문에 답하다 나온 이름인가"가 판정을 정한다는 뜻입니다.</p>
+      <p>전체 ${ALL.length.toLocaleString('ko-KR')}개 중 ${dupBrands.length}개 이름은 두 개 이상 카테고리에 등장합니다. 그중 ${dupSpread50}개는 카테고리 사이 합의도 차이가 50 이상 벌어집니다. 브랜드 자체가 아니라 "어떤 질문에 답하다 나온 이름인가"가 판정을 정한다는 뜻입니다.</p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
         <tr><th>브랜드</th><th>카테고리별 합의도</th><th>차이</th></tr>
         ${dupBrands.slice(0,6).map(d=>`<tr><th><a href="?brand=${encodeURIComponent(d.name)}">${esc(d.name)}</a></th><td>${d.v.map(x=>`${esc(x.cat.name)} ${x.m.consensus}`).join(' · ')}</td><td>${d.spread}</td></tr>`).join('\n')}
       </table></div>
-      <p>비슷한 착시가 동시언급에도 있습니다. <strong>동반자 그늘 지수</strong>는 브랜드가 나온 답변 중 가장 자주 같이 나온 파트너도 함께 나온 비율인데, ${shadowRows.length.toLocaleString()}개 중 ${shadow90}개 브랜드가 90 이상입니다. 거의 항상 더 큰 이름 옆에 끼어 등장하는 이름은, 단독 추천이 아니라 목록의 빈칸일 수 있습니다. 영수증에서 이 지수를 같이 확인하세요.</p>
+      <p>비슷한 착시가 동시언급에도 있습니다. <strong>동반자 그늘 지수</strong>는 브랜드가 나온 답변 중 가장 자주 같이 나온 파트너도 함께 나온 비율인데, ${shadowRows.length.toLocaleString('ko-KR')}개 중 ${shadow90}개 브랜드가 90 이상입니다. 거의 항상 더 큰 이름 옆에 끼어 등장하는 이름은, 단독 추천이 아니라 목록의 빈칸일 수 있습니다. 영수증에서 이 지수를 같이 확인하세요.</p>
     </div>
   </section>
 
@@ -1383,12 +1390,12 @@ ${chapterDivider('chapter-context')}
   <section id="density" aria-label="카테고리 밀도">
     <div class="sec-head">
       <h2>같은 TOP20, 다른 우주 — 카테고리 밀도 ${Math.round(densityRatio)}배 차이</h2>
-      <p>모든 카테고리가 상위 20개를 보여주지만, 그 20개가 차지하는 비중은 전혀 다릅니다. <strong>${esc(densityMin.name)}</strong>은 전체 브랜드가 ${densityMin.brands}개라 TOP20이 ${Math.round(20 / densityMin.brands * 100)}%이고, <strong>${esc(densityMax.name)}</strong>은 ${densityMax.brands.toLocaleString()}개 중 20개(${((20 / densityMax.brands) * 100).toFixed(1)}%)만 보입니다. 전체 브랜드 풀 중앙값은 ${densityMedian.toLocaleString()}개입니다.</p>
+      <p>모든 카테고리가 상위 20개를 보여주지만, 그 20개가 차지하는 비중은 전혀 다릅니다. <strong>${esc(densityMin.name)}</strong>은 전체 브랜드가 ${densityMin.brands}개라 TOP20이 ${Math.round(20 / densityMin.brands * 100)}%이고, <strong>${esc(densityMax.name)}</strong>은 ${densityMax.brands.toLocaleString('ko-KR')}개 중 20개(${((20 / densityMax.brands) * 100).toFixed(1)}%)만 보입니다. 전체 브랜드 풀 중앙값은 ${densityMedian.toLocaleString('ko-KR')}개입니다.</p>
     </div>
-    <p>좁은 카테고리에서는 순위권 밖 브랜드가 거의 없어 "못 찾음"이 드물고, 넓은 카테고리에서는 순위권 밖이 대부분이라 못 찾음이 정상입니다. 그래서 이 계기판은 못 찾은 브랜드에 교차검증 질문을 만들어 줍니다. 밀도 구간별 평균 합의도는 ${densityQuartiles.map((q, i) => `${i + 1}구간(${q.lo.toLocaleString()}~${q.hi.toLocaleString()}개) ${q.cons.toFixed(1)}`).join(' · ')}로, 넓은 카테고리일수록 상위 브랜드 합의도가 조금 높습니다. 경쟁이 치열한 곳의 상위권일수록 AI들이 같은 이름을 꼽는다는 뜻으로 읽을 수 있지만, 인과는 아닙니다.</p>
+    <p>좁은 카테고리에서는 순위권 밖 브랜드가 거의 없어 "못 찾음"이 드물고, 넓은 카테고리에서는 순위권 밖이 대부분이라 못 찾음이 정상입니다. 그래서 이 계기판은 못 찾은 브랜드에 교차검증 질문을 만들어 줍니다. 밀도 구간별 평균 합의도는 ${densityQuartiles.map((q, i) => `${i + 1}구간(${q.lo.toLocaleString('ko-KR')}~${q.hi.toLocaleString('ko-KR')}개) ${q.cons.toFixed(1)}`).join(' · ')}로, 넓은 카테고리일수록 상위 브랜드 합의도가 조금 높습니다. 경쟁이 치열한 곳의 상위권일수록 AI들이 같은 이름을 꼽는다는 뜻으로 읽을 수 있지만, 인과는 아닙니다.</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="카테고리 밀도 표 (좌우 스크롤 가능)"><table class="corr">
       <tr><th>가장 좁은 카테고리</th><th>전체 브랜드</th><th>TOP20 비중</th><th>가장 넓은 카테고리</th><th>전체 브랜드</th><th>TOP20 비중</th></tr>
-      ${[0,1,2,3,4].map(i => { const a = densityCats[i], b = densityCats.at(-1 - i); return `<tr><td><a href="c/${esc(a.key)}/">${esc(a.name)}</a></td><td>${a.brands.toLocaleString()}</td><td>${(20 / a.brands * 100).toFixed(1)}%</td><td><a href="c/${esc(b.key)}/">${esc(b.name)}</a></td><td>${b.brands.toLocaleString()}</td><td>${(20 / b.brands * 100).toFixed(1)}%</td></tr>`; }).join('')}
+      ${[0,1,2,3,4].map(i => { const a = densityCats[i], b = densityCats.at(-1 - i); return `<tr><td><a href="c/${esc(a.key)}/">${esc(a.name)}</a></td><td>${a.brands.toLocaleString('ko-KR')}</td><td>${(20 / a.brands * 100).toFixed(1)}%</td><td><a href="c/${esc(b.key)}/">${esc(b.name)}</a></td><td>${b.brands.toLocaleString('ko-KR')}</td><td>${(20 / b.brands * 100).toFixed(1)}%</td></tr>`; }).join('')}
     </table></div>
   </section>
 
@@ -1401,10 +1408,10 @@ ${chapterDivider('chapter-context')}
   </section>
   <section id="entities" aria-label="중복 개체">
     <div class="sec-head">
-      <h2>1,440개 슬롯, 실제 개체는 ${uniqueEntities.toLocaleString()}개</h2>
-      <p>카테고리 ${DATA.categories.length}개 × 상위 20개 = ${ALL.length.toLocaleString()}행이지만, slug 기준 고유 개체는 ${uniqueEntities.toLocaleString()}개로 ${(ALL.length - uniqueEntities)}개 슬롯(${Math.round((ALL.length - uniqueEntities) / ALL.length * 100)}%)이 중복입니다. 두 개 이상 카테고리에 등장하는 개체는 ${dupEntities.length}개(${dupRows.length}행)이고, 가장 많이 겹치는 개체는 ${esc(dupEntities[0][0].row.name)}(${dupEntities[0].length}개 카테고리: ${dupEntities[0].map(x => `${esc(x.cat.name)} ${x.row.rank}위`).join(' · ')})입니다.</p>
+      <h2>1,440개 슬롯, 실제 개체는 ${uniqueEntities.toLocaleString('ko-KR')}개</h2>
+      <p>카테고리 ${DATA.categories.length}개 × 상위 20개 = ${ALL.length.toLocaleString('ko-KR')}행이지만, slug 기준 고유 개체는 ${uniqueEntities.toLocaleString('ko-KR')}개로 ${(ALL.length - uniqueEntities)}개 슬롯(${Math.round((ALL.length - uniqueEntities) / ALL.length * 100)}%)이 중복입니다. 두 개 이상 카테고리에 등장하는 개체는 ${dupEntities.length}개(${dupRows.length}행)이고, 가장 많이 겹치는 개체는 ${esc(dupEntities[0][0].row.name)}(${dupEntities[0].length}개 카테고리: ${dupEntities[0].map(x => `${esc(x.cat.name)} ${x.row.rank}위`).join(' · ')})입니다.</p>
     </div>
-    <p>중복 개체의 행은 평균 순위 ${(dupRows.reduce((a, x) => a + x.row.rank, 0) / dupRows.length).toFixed(1)}위로, 한 번만 등장하는 개체(${(singleRows.reduce((a, x) => a + x.row.rank, 0) / singleRows.length).toFixed(1)}위)보다 상위에 몰립니다. 카테고리 쌍 중 겹침이 가장 큰 곳은 ${esc(maxOverlap.a.name)}와 ${esc(maxOverlap.b.name)}로 상위 20개 중 ${maxOverlap.n}개가 같습니다. 전체를 한눈에 볼 때는 1,440행이 아니라 중복을 뺀 ${uniqueEntities.toLocaleString()}개로 세는 게 맞습니다.</p>
+    <p>중복 개체의 행은 평균 순위 ${(dupRows.reduce((a, x) => a + x.row.rank, 0) / dupRows.length).toFixed(1)}위로, 한 번만 등장하는 개체(${(singleRows.reduce((a, x) => a + x.row.rank, 0) / singleRows.length).toFixed(1)}위)보다 상위에 몰립니다. 카테고리 쌍 중 겹침이 가장 큰 곳은 ${esc(maxOverlap.a.name)}와 ${esc(maxOverlap.b.name)}로 상위 20개 중 ${maxOverlap.n}개가 같습니다. 전체를 한눈에 볼 때는 1,440행이 아니라 중복을 뺀 ${uniqueEntities.toLocaleString('ko-KR')}개로 세는 게 맞습니다.</p>
   </section>
   <section id="fields" aria-label="분야별 합의 지도">
     <div class="sec-head">
@@ -1524,7 +1531,7 @@ ${faqHTML}
   <p>출처: <a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener">GenRank.com</a> · 데이터는 빌드 시점에 API로 수집해 저장했고, 새 주 측정이 나오면 다시 수집합니다.</p>
   <p id="footMeta">${stampText}<br>AI 패널: ${MODELS.map(m => esc(m.name)).join(', ')}</p>
 </footer>
-<script src="app.js"></script>
+<script src="app.js?v=${ASSET_V}"></script>
 </body>
 </html>
 `;
@@ -1642,7 +1649,7 @@ ${socialMeta(catTitle, cdesc, `${BASE}c/${cat.key}/`, 'article',
   `\n<meta property="article:modified_time" content="${DATA.collectedAt}">` +
   `\n<meta property="article:section" content="${esc(cat.rootName)}">` +
   `\n<meta property="article:tag" content="${esc(cat.name)}">`)}
-<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../style.css?v=${ASSET_V}">
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
   itemListElement: [
@@ -1705,7 +1712,7 @@ ${related.length ? `<h2>${esc(cat.rootName)}의 다른 카테고리</h2>
 <div class="cat-group"><ul>${related.map(c => `<li><a href="../${esc(c.key)}/">${esc(c.name)}</a> <span class="cat-avg">평균 합의도 ${catAvg.get(c.key)}</span></li>`).join('')}</ul></div>` : ''}
 <h2 style="margin-top:26px">평균 합의도가 비슷한 다른 분야 카테고리</h2>
 <div class="cat-group"><ul>${similar.map(c => `<li><a href="../${esc(c.key)}/">${esc(c.rootName)} · ${esc(c.name)}</a> <span class="cat-avg">평균 합의도 ${catAvg.get(c.key)}</span></li>`).join('')}</ul></div>
-<p><a href="../../#categories">전체 ${DATA.categories.length}개 카테고리 보기</a> · <a href="../../#overview">전체 ${ALL.length.toLocaleString()}개 브랜드 조망</a> · <a href="../../">브랜드 검사하기</a></p>
+<p><a href="../../#categories">전체 ${DATA.categories.length}개 카테고리 보기</a> · <a href="../../#overview">전체 ${ALL.length.toLocaleString('ko-KR')}개 브랜드 조망</a> · <a href="../../">브랜드 검사하기</a></p>
 <nav aria-label="카테고리 이동"><p>이전 카테고리: <a href="../${esc(prevCat.key)}/">${esc(prevCat.name)}</a> · 다음 카테고리: <a href="../${esc(nextCat.key)}/">${esc(nextCat.name)}</a></p></nav>
 </section>
 </main>
@@ -1760,7 +1767,7 @@ ${socialMeta(`${row.name} AI 추천 합의도 ${m.consensus} | AI 추천 편향 
   `\n<meta property="article:modified_time" content="${DATA.collectedAt}">` +
   `\n<meta property="article:section" content="${esc(cat.rootName)} · ${esc(cat.name)}">` +
   `\n<meta property="article:tag" content="${esc(row.name)}">`)}
-<link rel="stylesheet" href="../../../style.css">
+<link rel="stylesheet" href="../../../style.css?v=${ASSET_V}">
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
   itemListElement: [
@@ -1802,7 +1809,7 @@ ${row.partners?.length ? `<li>같이 언급되는 브랜드: ${row.partners.map(
 </ul>
 ${alts.length ? `<h2>같은 카테고리에서 더 버티는 대안</h2>
 <ul>${alts.map(y => `<li><a href="../${encodeURIComponent(y.row.slug)}/">${esc(y.row.name)}</a> — 합의도 ${y.m.consensus} · 지지 ${y.m.support}/6 · 버팀 ${y.m.robustScore} (공식 ${y.row.rank}위)</li>`).join('\n')}</ul>` : `<p class="hint">같은 카테고리 상위 ${items.length}개 중 버팀 점수와 지지가 모두 이 브랜드보다 높은 대안은 없습니다. 그래도 가격·실사용 후기는 AI 합의와 별개로 확인하세요.</p>`}
-<p><a href="${catUrl}">${esc(cat.name)} 전체 ${items.length}개 브랜드 표</a> · <a href="../../../#overview">전체 ${ALL.length.toLocaleString()}개 브랜드 조망</a> · <a href="../../../">다른 브랜드 검사하기</a></p>
+<p><a href="${catUrl}">${esc(cat.name)} 전체 ${items.length}개 브랜드 표</a> · <a href="../../../#overview">전체 ${ALL.length.toLocaleString('ko-KR')}개 브랜드 조망</a> · <a href="../../../">다른 브랜드 검사하기</a></p>
 </article>
 </section>
 <section class="method" aria-label="${esc(row.name)} 자주 묻는 질문">
@@ -1822,7 +1829,7 @@ ${alts.length ? `<h2>같은 카테고리에서 더 버티는 대안</h2>
 
 // 영어 랜딩: GenRank는 글로벌 서비스라 영어 검색·공유 진입점을 만든다.
 // 숫자는 한국어 본문과 같은 실측 변수를 그대로 쓴다(번역본이 따로 놀지 않게).
-const enDesc = `Do six AIs agree on the brand they recommend, or is one AI pushing it alone? Measured on ${ALL.length.toLocaleString()} brands in ${DATA.categories.length} categories from GenRank.com API data. Average consensus ${avgConsensus}, ${solo.length} brands pushed by a single AI.`;
+const enDesc = `Do six AIs agree on the brand they recommend, or is one AI pushing it alone? Measured on ${ALL.length.toLocaleString('ko-KR')} brands in ${DATA.categories.length} categories from GenRank.com API data. Average consensus ${avgConsensus}, ${solo.length} brands pushed by a single AI.`;
 const enHTML = `<!doctype html>
 <html lang="en">
 <head>
@@ -1834,14 +1841,14 @@ const enHTML = `<!doctype html>
 <link rel="alternate" hreflang="ko" href="${BASE}">
 <link rel="alternate" hreflang="en" href="${BASE}en/">
 <link rel="alternate" hreflang="x-default" href="${BASE}">
-${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BASE + 'en/', 'website', '', { locale: 'en_US', siteName: 'AI Recommendation Bias Meter', alt: `AI Recommendation Bias Meter — average consensus ${avgConsensus}, ${solo.length} single-AI brands, ${DATA.categories.length} categories and ${ALL.length.toLocaleString()} brands` })}
-<link rel="stylesheet" href="../style.css">
+${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BASE + 'en/', 'website', '', { locale: 'en_US', siteName: 'AI Recommendation Bias Meter', alt: `AI Recommendation Bias Meter — average consensus ${avgConsensus}, ${solo.length} single-AI brands, ${DATA.categories.length} categories and ${ALL.length.toLocaleString('ko-KR')} brands` })}
+<link rel="stylesheet" href="../style.css?v=${ASSET_V}">
 </head>
 <body>
 <header class="top"><div class="wrap">
 <p class="kicker">GENRANK.COM · Source: GenRank.com · <a href="../">한국어</a></p>
 <h1>AI Recommendation Bias Meter</h1>
-<p class="lede"><strong>An AI recommended a brand. Do the other five agree?</strong> We measure agreement and bias across six AIs (${MODELS.map(m => esc(m.name)).join(', ')}) for ${ALL.length.toLocaleString()} brands in ${DATA.categories.length} categories, using GenRank.com API data (${W.from_week} to ${W.to_week}).</p>
+<p class="lede"><strong>An AI recommended a brand. Do the other five agree?</strong> We measure agreement and bias across six AIs (${MODELS.map(m => esc(m.name)).join(', ')}) for ${ALL.length.toLocaleString('ko-KR')} brands in ${DATA.categories.length} categories, using GenRank.com API data (${W.from_week} to ${W.to_week}).</p>
 <form class="hero-check" action="../" method="get" role="search">
 <label class="sr-only" for="enBrand">Brand name to check</label>
 <input id="enBrand" name="brand" type="search" placeholder="Brand name — e.g. Lego" autocomplete="off" enterkeyhint="search">
@@ -1856,12 +1863,12 @@ ${socialMeta('AI Recommendation Bias Meter — check before you buy', enDesc, BA
 <ul class="brand-facts">
 <li><strong>Single-AI pushes wobble about 8x more.</strong> Brands pushed by one AI moved ${soloAbs.toFixed(1)} ranks on average the next week, versus ${consAbs.toFixed(2)} ranks for six-AI consensus brands.</li>
 <li><strong>#1 and #2 are usually a statistical tie.</strong> In ${tie12} of ${DATA.categories.length} categories, the top two brands are indistinguishable within measurement error.</li>
-<li><strong>The official rank is not a mention count.</strong> In ${mentionInversions.length} of ${scorePairs.length.toLocaleString()} adjacent pairs (${Math.round(mentionInversions.length / scorePairs.length * 100)}%), the higher-ranked brand was mentioned fewer times. Which AI pushes a brand changes its score.</li>
+<li><strong>The official rank is not a mention count.</strong> In ${mentionInversions.length} of ${scorePairs.length.toLocaleString('ko-KR')} adjacent pairs (${Math.round(mentionInversions.length / scorePairs.length * 100)}%), the higher-ranked brand was mentioned fewer times. Which AI pushes a brand changes its score.</li>
 <li><strong>Six screens, four families.</strong> Google and Naver each appear twice, so "six AIs agree" can be four independent voices agreeing.</li>
 <li><strong>Removing one AI reshuffles the board.</strong> Dropping ${esc(kingByTop1.model.name)} changes the #1 brand in ${kingByTop1.top1Changed} of ${DATA.categories.length} categories.</li>
 </ul>
 <p>Every brand gets a "pre-purchase verification receipt": per-AI mention rates with raw mentions/trials, consensus, bias, supporting AIs, a counterfactual fragility index (what happens if the loudest AI is removed), stronger alternatives, and a plain-language next action. Consensus is not quality — this meter only checks whether AIs say the same thing.</p>
-<p><a href="../">Open the meter</a> · <a href="../#overview">All ${ALL.length.toLocaleString()} brands at a glance</a> · <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></p>
+<p><a href="../">Open the meter</a> · <a href="../#overview">All ${ALL.length.toLocaleString('ko-KR')} brands at a glance</a> · <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></p>
 </section>
 </main>
 <footer class="wrap foot"><p>Source: GenRank.com · Panel: ${MODELS.map(m => esc(m.name)).join(', ')}</p></footer>
@@ -1896,6 +1903,21 @@ mkdirSync(join(root, 'en'), { recursive: true });
 writeFileSync(join(root, 'en', 'index.html'), enHTML);
 writeFileSync(join(root, 'sitemap.xml'), sitemapXML);
 writeFileSync(join(root, 'robots.txt'), robotsTXT);
+writeFileSync(join(root, '404.html'), `<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>페이지를 찾을 수 없습니다 — AI 추천 편향 계기판</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="/genrank-bias-meter/style.css?v=${ASSET_V}"></head>
+<body><header class="top"><div class="wrap">
+<p class="kicker">AI 추천 편향 계기판 · 출처: GenRank.com</p>
+<h1>페이지를 찾을 수 없습니다</h1>
+<p class="lede">주소가 바뀌었거나, 순위권 밖 브랜드일 수 있습니다. 브랜드 이름으로 바로 검사해 보세요.</p>
+<form class="hero-check" action="/genrank-bias-meter/" method="get" role="search">
+<label class="sr-only" for="nfBrand">검사할 브랜드 이름</label>
+<input id="nfBrand" name="brand" type="search" placeholder="브랜드 이름 입력" autocomplete="off">
+<button type="submit">10초 검사</button></form>
+<p><a href="/genrank-bias-meter/">계기판으로 돌아가기</a> · <a href="/genrank-bias-meter/#overview">전체 브랜드 조망</a></p>
+</div></header></body></html>
+`);
 
 console.log(`built: index.html, c/ x${DATA.categories.length}, b/ x${brandPages.length}, sitemap(${urls.length} urls), robots.txt`);
 console.log(`avgConsensus=${avgConsensus} solo=${solo.length} consensus=${consensusList.length} brands=${ALL.length}`);
