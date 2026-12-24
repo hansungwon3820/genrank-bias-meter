@@ -1575,6 +1575,15 @@ function explorerRows(items, { q = '', root = '', verdictText = '', minSupport =
   }[sort] || (() => 0);
   return { total: filtered.length, rows: [...filtered].sort(by).slice(0, limit) };
 }
+// 필터 결과 전체(표시 상한 50개와 무관)를 스프레드시트용 CSV로 만든다.
+// 쉼표 든 브랜드명이 실측에 있어 모든 칸을 따옴표로 감싸고 내부 따옴표는 겹친다.
+function explorerCSV(items) {
+  const head = ['brand', 'root', 'category', 'rank', 'verdict', 'consensus', 'bias', 'support', 'meanRate', 'robustScore', 'fragility', 'mentions', 'trialsPerAI'];
+  const rows = items.map(x => [x.row.name, x.cat.rootName, x.cat.name, x.row.rank, verdict(x.m)[0],
+    x.m.consensus, x.m.bias, x.m.support, x.m.mean.toFixed(4), x.m.robustScore, x.m.fragility,
+    x.m.mentions.join('·'), x.row.cells[0].trials]);
+  return '\ufeff' + [head, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+}
 function explorerRowHTML(x) {
   return `<tr><td class="bname"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></td><td>${esc(x.cat.rootName)} · ${esc(x.cat.name)}</td><td>${x.row.rank}위</td><td>${esc(verdict(x.m)[0])}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.row.cells[0].trials}</td></tr>`;
 }
@@ -1596,6 +1605,24 @@ function renderExplorer() {
   const el = $(sel); if (!el) return;
   el.addEventListener('input', () => { if (ALL.length) renderExplorer(); else loadData(); });
   el.addEventListener('change', () => { if (ALL.length) renderExplorer(); else loadData(); });
+});
+
+$('#explorerCsv')?.addEventListener('click', () => {
+  if (!ALL.length) { loadData(); return; }
+  const { total, rows } = explorerRows(ALL, {
+    q: $('#explorerQ')?.value || '', root: $('#explorerRoot')?.value || '',
+    verdictText: $('#explorerVerdict')?.value || '',
+    minSupport: Number($('#explorerSupport')?.value || 0),
+    sort: $('#explorerSort')?.value || 'robust',
+    preset: document.querySelector('[data-explorer-preset][aria-pressed="true"]')?.dataset.explorerPreset || '',
+    limit: ALL.length,
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([explorerCSV(rows)], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'genrank-explorer.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  announce(`필터 결과 ${total}개를 CSV 파일로 내보냈습니다.`);
 });
 
 // 탐색기 프리셋: 같은 버튼을 다시 누르면 풀리고, 다른 프리셋을 누르면 교체된다.

@@ -28,7 +28,7 @@
 <meta name="twitter:image" content="https://hansungwon3820.github.io/genrank-bias-meter/og.png">
 <meta name="twitter:image:alt" content="AI 추천 편향 계기판 — 전체 평균 합의도 40, 한 AI만 미는 브랜드 18개, 카테고리 72개·브랜드 1,440개">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231c1a15'/%3E%3Cpath d='M10 44 A24 24 0 0 1 54 44' fill='none' stroke='%23f7f3ea' stroke-width='7'/%3E%3Cline x1='32' y1='44' x2='44' y2='28' stroke='%23c47b12' stroke-width='6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=a6dc5f4c">
+<link rel="stylesheet" href="style.css?v=6d688e05">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-512.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"AI 추천 편향 계기판","url":"https://hansungwon3820.github.io/genrank-bias-meter/","applicationCategory":"UtilitiesApplication","description":"AI가 추천한 브랜드, 사기 전에 10초 검사. ChatGPT·Claude·Gemini·네이버 AI 등 여섯 AI의 합의도·편향도를 GenRank.com 데이터로 잽니다. 카테고리 72개·브랜드 1,440개, 평균 합의도 40, 한 AI만 미는 브랜드 18개.","inLanguage":"ko","image":"https://hansungwon3820.github.io/genrank-bias-meter/og.png","isAccessibleForFree":true,"dateModified":"2026-12-22T22:11:51.696Z","creator":{"@type":"Person","name":"한승원"},"keywords":"AI 추천, 브랜드 추천, 합의도, 편향도, ChatGPT, Claude, Gemini, 네이버 AI, GenRank","featureList":["구매 전 검증 영수증","AI 답변 붙여넣기 검사(답변 속 브랜드 일괄 판정, 브라우저 내 처리)","내 AI 프로필(쓰는 AI별 교차 확인율·독주·킹메이커 개인 카드)","순위권 밖 브랜드 교차검증 질문 생성기(다른 AI에 붙여넣을 중립 질문)","브랜드 1440개 개별 착지 페이지","한 AI를 빼는 반사실 검사","AI별 교차 확인율","AI별 독주·킹메이커 지수(한 AI 제외 재정렬)","합의도 0의 함정·절사 합의도·표본 해상도 분석","출처 한 우물 지수","순위 흔들림 검증","독립 목소리 검사(네 가족·실효 AI 수)","1위 착시 분석","같은 브랜드 다른 판정","동반자 그늘 지수","AI 제외 시뮬레이터","증거 등급","합의 보정 재순위","통계적 동률 그룹","공식 점수 감사(언급 역전·AI별 언급 1회 점수 역산)","전체 1440개 브랜드 히트맵 조망","전체 브랜드 탐색기(분야·판정·지지 필터와 정렬)","원본 mentions/trials 병기·재현 검증"]}</script>
@@ -324,6 +324,7 @@
       <label>분야 <select id="explorerRoot"><option value="">전체 분야</option><option value="동물 및 자연">동물 및 자연</option><option value="콘텐츠 및 미디어">콘텐츠 및 미디어</option><option value="디지털 및 가상 자산">디지털 및 가상 자산</option><option value="이벤트 및 경험">이벤트 및 경험</option><option value="조직">조직</option><option value="제품">제품</option><option value="장소 및 위치">장소 및 위치</option><option value="활동 및 실천">활동 및 실천</option><option value="인물">인물</option><option value="서비스">서비스</option><option value="소프트웨어 및 디지털 제품">소프트웨어 및 디지털 제품</option><option value="개념 및 지식">개념 및 지식</option></select></label>
       <label>판정 <select id="explorerVerdict"><option value="">전체 판정</option><option value="여섯 AI 합의">여섯 AI 합의 107개</option><option value="대체로 합의">대체로 합의 374개</option><option value="의견 갈림">의견 갈림 899개</option><option value="한 AI만 밉니다">한 AI만 밉니다 60개</option></select></label>
       <label>지지 AI <select id="explorerSupport"><option value="0">제한 없음</option><option value="4">4곳 이상</option><option value="5">5곳 이상</option><option value="6">6곳 전부</option></select></label>
+      <button type="button" class="alt-btn" id="explorerCsv">필터 결과 전체 CSV</button>
       <label>정렬 <select id="explorerSort"><option value="robust">버팀 점수 높은 순</option><option value="consensus">합의도 높은 순</option><option value="mean">평균 언급률 높은 순</option><option value="support">지지 AI 많은 순</option><option value="fragility">무너짐 낮은 순</option><option value="rank">공식 순위 높은 순</option></select></label>
     </div>
     <p class="hint" id="explorerStatus" role="status">전체 1,440개 중 버팀 점수 상위 20개입니다. 조건을 바꾸면 데이터 도착 후 바로 다시 걸러집니다. 원본 칸은 AI별 mentions 여섯 개와 AI당 trials입니다.</p>
@@ -1602,6 +1603,6 @@
   <p>출처: <a href="https://www.genrank.com/ko-kr/contest" target="_blank" rel="noopener">GenRank.com</a> · 데이터는 빌드 시점에 API로 수집해 저장했고, 새 주 측정이 나오면 다시 수집합니다.</p>
   <p id="footMeta">측정 구간 2026-11-29 ~ 2026-12-20 (최근 4주) · 수집 2026-12-22~2026-12-23 · 방법론 v7.2 · 출처: GenRank.com<br>AI 패널: GPT-6 Luna, Naver AI Briefing, Claude Haiku 5.5, Gemini 3.5 Flash-Lite, Google AI Overviews, Naver AI Tab</p>
 </footer>
-<script src="app.js?v=a6dc5f4c"></script>
+<script src="app.js?v=6d688e05"></script>
 </body>
 </html>

@@ -1022,6 +1022,7 @@ const explorerHTML = `<div class="heat-filters" role="group" aria-label="탐색�
       <label>분야 <select id="explorerRoot"><option value="">전체 분야</option>${rootsList.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('')}</select></label>
       <label>판정 <select id="explorerVerdict"><option value="">전체 판정</option>${Object.keys(verdictCounts).map(v => `<option value="${esc(v)}">${esc(v)} ${verdictCounts[v]}개</option>`).join('')}</select></label>
       <label>지지 AI <select id="explorerSupport"><option value="0">제한 없음</option><option value="4">4곳 이상</option><option value="5">5곳 이상</option><option value="6">6곳 전부</option></select></label>
+      <button type="button" class="alt-btn" id="explorerCsv">필터 결과 전체 CSV</button>
       <label>정렬 <select id="explorerSort"><option value="robust">버팀 점수 높은 순</option><option value="consensus">합의도 높은 순</option><option value="mean">평균 언급률 높은 순</option><option value="support">지지 AI 많은 순</option><option value="fragility">무너짐 낮은 순</option><option value="rank">공식 순위 높은 순</option></select></label>
     </div>
     <p class="hint" id="explorerStatus" role="status">전체 ${ALL.length.toLocaleString('ko-KR')}개 중 버팀 점수 상위 20개입니다. 조건을 바꾸면 데이터 도착 후 바로 다시 걸러집니다. 원본 칸은 AI별 mentions 여섯 개와 AI당 trials입니다.</p>

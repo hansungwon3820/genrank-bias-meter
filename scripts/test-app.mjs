@@ -31,7 +31,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(code + `
-;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport, explorerRows, explorerRowHTML, worksheetLines,
+;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport, explorerRows, explorerRowHTML, explorerCSV, worksheetLines,
   setData(d) { DATA = d; MODELS = d.models;
     ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
     for (const cat of d.categories) {
@@ -136,6 +136,13 @@ for (const cat of data.categories) {
   assert.equal(risk.total, ALL.filter(x => x.m.fragility >= 40).length, '프리셋 흔들릴 위험');
   assert.ok(risk.rows.every(x => x.m.fragility >= 40), '프리셋 위험 조건');
   assert.equal(api.explorerRows(ALL, { preset: '없는프리셋' }).total, 1440, '모르는 프리셋은 무시');
+  const csv = api.explorerCSV(api.explorerRows(ALL, { preset: 'hidden', limit: ALL.length }).rows);
+  const csvLines = csv.replace(/^\ufeff/, '').split('\n');
+  assert.equal(csvLines.length, 1 + api.explorerRows(ALL, { preset: 'hidden' }).total, '탐색기 CSV 행 수(상한 무관)');
+  assert.ok(csvLines[0].startsWith('"brand","root","category"'), '탐색기 CSV 머리글');
+  const commaBrand = ALL.find(x => x.row.name.includes(','));
+  assert.ok(api.explorerCSV([commaBrand]).includes(`"${commaBrand.row.name}"`), '쉼표 브랜드명 따옴표 처리');
+  assert.ok(!csv.includes('NaN') && !csv.includes('undefined'), '탐색기 CSV NaN 없음');
   const html = api.explorerRowHTML(all.rows[0]);
   assert.ok(html.includes(all.rows[0].m.mentions.join('·') + '/' + all.rows[0].row.cells[0].trials), '탐색기 원본 mentions 병기');
   assert.ok(!html.includes('NaN') && !html.includes('undefined'), '탐색기 NaN 없음');

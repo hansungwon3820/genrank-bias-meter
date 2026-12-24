@@ -839,6 +839,7 @@ for (const [label, needle] of [
     ['hidden', '숨은 합의', ALL.filter(x => x.row.rank >= 11 && x.m.consensus >= 80).length],
     ['risk', '흔들릴 위험', ALL.filter(x => x.m.fragility >= 40).length]]
     .map(([key, label, n]) => [`탐색기 프리셋 ${label} 표기`, `>${label} ${n}개</button>`]),
+  ['탐색기 CSV 버튼', '<button type="button" class="alt-btn" id="explorerCsv">필터 결과 전체 CSV</button>'],
   ['탐색기 전체 수 문구', `전체 ${ALL.length.toLocaleString('ko-KR')}개 중 버팀 점수 상위 20개입니다`],
   ...explorerTopV.map((x, i) => [`탐색기 정적 ${i + 1}행 ${x.row.name}`,
     `<td>${escHtml(x.cat.rootName)} · ${escHtml(x.cat.name)}</td><td>${x.row.rank}위</td><td>${x.m.verdict}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.row.cells[0].trials}</td>`]),
