@@ -58,6 +58,9 @@
 <li><strong>Verdicts can hinge on a single mention.</strong> For 319 of 1,440 brands, one more or one fewer mention in a borderline cell would flip the verdict wording — which is why every receipt shows raw mentions/trials.</li>
 <li><strong>The heaviest AI pushes the coldest.</strong> GPT-6 Luna carries the largest panel weight (0.25) yet is the sole lowest-mentioning AI for 282 of 1,440 brands; ranking by weighted mention rate disagrees with the official #1 in 21 of 72 categories.</li>
 <li><strong>AIs cite the ranking site itself.</strong> genrank.com is the #3 most-cited domain (973 citations across 39 of 72 categories), so part of the measured consensus may be an echo of the ranking itself.</li>
+<li><strong>Our composite score actually discriminates.</strong> Asked to separate the 276 brands that moved 3+ ranks from the 1,160 that did not, the robustness score reaches AUC 0.688 (0.5 is a coin flip), ahead of every single indicator — consensus alone manages only 0.650.</li>
+<li><strong>The official rank is a mention-volume rank, not a consensus rank.</strong> Within categories, the Spearman correlation between official rank and mean mention rate averages -0.89, but only -0.46 for consensus; in 26% of same-category brand pairs, the higher-ranked brand has the lower consensus.</li>
+<li><strong>Evidence comes from few kinds of sources.</strong> The Shannon diversity of citation source types has a median of 0.57 (normalized), an effective 3.5 source types per category, and it is essentially uncorrelated with consensus (r = -0.02).</li>
 </ul>
 <p>Every brand gets a "pre-purchase verification receipt": per-AI mention rates with raw mentions/trials, consensus, bias, supporting AIs, a counterfactual fragility index (what happens if the loudest AI is removed), stronger alternatives, and a plain-language next action. Consensus is not quality — this meter only checks whether AIs say the same thing.</p>
 <h2>Frequently asked questions</h2>

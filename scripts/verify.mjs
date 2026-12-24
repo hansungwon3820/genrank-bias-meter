@@ -1082,6 +1082,10 @@ for (const [label, needle] of [
       ['EN 판정 뒤집힘', `For ${borderFlipBrandsV.size} of ${ALL.length.toLocaleString()} brands, one more or one fewer mention`],
       ['EN 가중치 역설', `sole lowest-mentioning AI for ${ALL.filter(x => x.m.rates[0] === Math.min(...x.m.rates) && x.m.rates.filter(r => r === x.m.rates[0]).length === 1).length} of ${ALL.length.toLocaleString()} brands`],
       ['EN 자기인용', `genrank.com is the #${selfRankV} most-cited domain (${selfCiteV.responses.toLocaleString()} citations across ${selfCiteV.cats} of ${DATA.categories.length} categories)`],
+      ['EN AUC', `the robustness score reaches AUC ${aucRowsV[0].auc.toFixed(3)} (0.5 is a coin flip)`],
+      ['EN 스피어만', `averages ${spearmanRowsV[0].mean.toFixed(2)}, but only ${spearmanRowsV[3].mean.toFixed(2)} for consensus`],
+      ['EN 합의 역전 비율', `in ${Math.round(consInvV / consAllV * 100)}% of same-category brand pairs`],
+      ['EN 인용 유형 다양성', `median of ${citeEntropyMedianV.norm.toFixed(2)} (normalized), an effective ${citeEffMedianV.toFixed(1)} source types`],
       ['EN FAQ 구조화 데이터', '"@type":"FAQPage"'],
       ['EN 데이터셋 링크', 'href="../data/categories.json"'],
     ]) {
