@@ -893,6 +893,7 @@ const citeEffMedianV = [...citeEntropyRowsV].map(r => r.effTypes).sort((a, b) =>
 const citeEntropyCorrV = corrOf(citeEntropyRowsV.map(r => r.norm), citeEntropyRowsV.map(r => r.cons));
 
 for (const [label, needle] of [
+  ['탐색기 조건 주소 복사 버튼', '<button type="button" class="alt-btn" id="explorerShare">이 조건 주소 복사</button>'],
   ['인용 유형 다양성 중앙값·상관', `정규화 다양성의 중앙값은 <strong>${citeEntropyMedianV.norm.toFixed(2)}</strong>입니다. 실효 유형 수(exp(엔트로피))로 바꾸면 중앙값 <strong>${citeEffMedianV.toFixed(1)}가지</strong>`],
   ['인용 유형 다양성 상관', `다양성과 카테고리 평균 합의도의 상관은 <strong>${citeEntropyCorrV.toFixed(2)}</strong>로 사실상 무관합니다`],
   ...citeEntropySortedV.slice(0, 5).map(r => [`인용 유형 다양성 표 ${r.cat.name} 행`,

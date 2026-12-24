@@ -31,7 +31,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(code + `
-;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport, explorerRows, explorerRowHTML, explorerCSV, worksheetLines,
+;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport, explorerRows, explorerRowHTML, explorerCSV, explorerStateFromParams, explorerParamsFromState, worksheetLines,
   setData(d) { DATA = d; MODELS = d.models;
     ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
     for (const cat of d.categories) {
@@ -146,6 +146,24 @@ for (const cat of data.categories) {
   const html = api.explorerRowHTML(all.rows[0]);
   assert.ok(html.includes(all.rows[0].m.mentions.join('·') + '/' + all.rows[0].row.cells[0].trials), '탐색기 원본 mentions 병기');
   assert.ok(!html.includes('NaN') && !html.includes('undefined'), '탐색기 NaN 없음');
+}
+// 탐색기 주소 상태: 왕복 복원, 기본값 생략, 깨진 값 거부
+{
+  const state = { q: '레고', root: ALL[0].cat.rootName, verdictText: '대체로 합의',
+    minSupport: 5, sort: 'consensus', preset: 'safe' };
+  const back = api.explorerStateFromParams(api.explorerParamsFromState(state));
+  assert.equal(JSON.stringify(back), JSON.stringify(state), '탐색기 주소 상태 왕복');
+  assert.equal(api.explorerParamsFromState({ q: '', root: '', verdictText: '',
+    minSupport: 0, sort: 'robust', preset: '' }).toString(), '', '기본 조건은 주소에 안 담김');
+  const dirty = api.explorerStateFromParams(new URLSearchParams(
+    'exsupport=99&exsort=evil&expreset=evil&exq=' + '가'.repeat(200)));
+  assert.equal(dirty.minSupport, 0, '이상한 지지 값 거부');
+  assert.equal(dirty.sort, 'robust', '이상한 정렬 값 거부');
+  assert.equal(dirty.preset, '', '이상한 프리셋 거부');
+  assert.equal(dirty.q.length, 60, '검색어 길이 제한');
+  // 복원한 조건으로 실제 필터가 같은 결과를 내는지
+  assert.equal(api.explorerRows(ALL, back).total, api.explorerRows(ALL, state).total,
+    '복원 조건 필터 결과 동일');
 }
 // 계산 워크시트: 전 브랜드에서 대입 결과가 지표와 일치하고 NaN이 없는지
 for (const item of ALL) {

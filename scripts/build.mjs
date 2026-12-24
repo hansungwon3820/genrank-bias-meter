@@ -1027,9 +1027,10 @@ const explorerHTML = `<div class="heat-filters" role="group" aria-label="탐색�
       <label>판정 <select id="explorerVerdict"><option value="">전체 판정</option>${Object.keys(verdictCounts).map(v => `<option value="${esc(v)}">${esc(v)} ${verdictCounts[v]}개</option>`).join('')}</select></label>
       <label>지지 AI <select id="explorerSupport"><option value="0">제한 없음</option><option value="4">4곳 이상</option><option value="5">5곳 이상</option><option value="6">6곳 전부</option></select></label>
       <button type="button" class="alt-btn" id="explorerCsv">필터 결과 전체 CSV</button>
+      <button type="button" class="alt-btn" id="explorerShare">이 조건 주소 복사</button>
       <label>정렬 <select id="explorerSort"><option value="robust">버팀 점수 높은 순</option><option value="consensus">합의도 높은 순</option><option value="mean">평균 언급률 높은 순</option><option value="support">지지 AI 많은 순</option><option value="fragility">무너짐 낮은 순</option><option value="rank">공식 순위 높은 순</option></select></label>
     </div>
-    <p class="hint" id="explorerStatus" role="status">전체 ${ALL.length.toLocaleString('ko-KR')}개 중 버팀 점수 상위 20개입니다. 조건을 바꾸면 데이터 도착 후 바로 다시 걸러집니다. 원본 칸은 AI별 mentions 여섯 개와 AI당 trials입니다.</p>
+    <p class="hint" id="explorerStatus" role="status">전체 ${ALL.length.toLocaleString('ko-KR')}개 중 버팀 점수 상위 20개입니다. 조건을 바꾸면 주소에도 함께 담겨, 그 주소를 열면 같은 조건으로 복원됩니다. 원본 칸은 AI별 mentions 여섯 개와 AI당 trials입니다.</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="전체 브랜드 탐색 표 (좌우 스크롤 가능)"><table class="corr explorer-table">
       <tr><th scope="col">브랜드</th><th scope="col">분야 · 카테고리</th><th scope="col">공식 순위</th><th scope="col">판정</th><th scope="col">합의도</th><th scope="col">지지 AI</th><th scope="col">평균 언급률</th><th scope="col">버팀 점수</th><th scope="col">원본 mentions/trials</th></tr>
       <tbody id="explorerBody">

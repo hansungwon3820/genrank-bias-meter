@@ -1587,15 +1587,66 @@ function explorerCSV(items) {
 function explorerRowHTML(x) {
   return `<tr><td class="bname"><a href="?brand=${encodeURIComponent(x.row.name)}&cat=${encodeURIComponent(x.cat.key)}#checker">${esc(x.row.name)}</a></td><td>${esc(x.cat.rootName)} · ${esc(x.cat.name)}</td><td>${x.row.rank}위</td><td>${esc(verdict(x.m)[0])}</td><td>${x.m.consensus}</td><td>${x.m.support}/6</td><td>${pct(x.m.mean)}</td><td>${x.m.robustScore}</td><td class="rates">${x.m.mentions.join('·')}/${x.row.cells[0].trials}</td></tr>`;
 }
-function renderExplorer() {
-  const body = $('#explorerBody'); if (!body || !ALL.length) return;
-  const { total, rows } = explorerRows(ALL, {
+// 탐색기 조건을 주소(?exq=&exroot=&exverdict=&exsupport=&exsort=&expreset=)에
+// 담아 공유·새로고침 복원이 되게 한다. 주소에서 온 값은 허용 목록으로
+// 거르고 길이도 제한해, 깨진 주소가 화면을 망가뜨리지 않게 한다.
+const EXPLORER_SORTS = ['robust', 'consensus', 'mean', 'support', 'fragility', 'rank'];
+function explorerStateFromParams(params) {
+  const get = k => String(params.get(k) || '').slice(0, 60);
+  const support = Number(params.get('exsupport'));
+  const sort = get('exsort'), preset = get('expreset');
+  return {
+    q: get('exq'), root: get('exroot'), verdictText: get('exverdict'),
+    minSupport: [4, 5, 6].includes(support) ? support : 0,
+    sort: EXPLORER_SORTS.includes(sort) ? sort : 'robust',
+    preset: EXPLORER_PRESETS[preset] ? preset : '',
+  };
+}
+function explorerParamsFromState(state) {
+  const params = new URLSearchParams();
+  if (state.q) params.set('exq', state.q);
+  if (state.root) params.set('exroot', state.root);
+  if (state.verdictText) params.set('exverdict', state.verdictText);
+  if (state.minSupport) params.set('exsupport', String(state.minSupport));
+  if (state.sort && state.sort !== 'robust') params.set('exsort', state.sort);
+  if (state.preset) params.set('expreset', state.preset);
+  return params;
+}
+function currentExplorerState() {
+  return {
     q: $('#explorerQ')?.value || '', root: $('#explorerRoot')?.value || '',
     verdictText: $('#explorerVerdict')?.value || '',
     minSupport: Number($('#explorerSupport')?.value || 0),
     sort: $('#explorerSort')?.value || 'robust',
     preset: document.querySelector('[data-explorer-preset][aria-pressed="true"]')?.dataset.explorerPreset || '',
-  });
+  };
+}
+function syncExplorerURL(state) {
+  try {
+    const params = new URLSearchParams(location.search);
+    for (const k of ['exq', 'exroot', 'exverdict', 'exsupport', 'exsort', 'expreset']) params.delete(k);
+    for (const [k, v] of explorerParamsFromState(state)) params.set(k, v);
+    const qs = params.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  } catch {}
+}
+function applyExplorerState(state) {
+  const set = (sel, value) => {
+    const el = $(sel); if (!el) return;
+    if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === String(value))) return;
+    el.value = value;
+  };
+  set('#explorerQ', state.q); set('#explorerRoot', state.root);
+  set('#explorerVerdict', state.verdictText); set('#explorerSupport', state.minSupport);
+  set('#explorerSort', state.sort);
+  document.querySelectorAll('[data-explorer-preset]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.explorerPreset === state.preset)));
+}
+function renderExplorer() {
+  const body = $('#explorerBody'); if (!body || !ALL.length) return;
+  const state = currentExplorerState();
+  const { total, rows } = explorerRows(ALL, state);
+  syncExplorerURL(state);
   body.innerHTML = rows.length ? rows.map(explorerRowHTML).join('')
     : '<tr><td colspan="9">조건에 맞는 브랜드가 없습니다. 지지 AI나 판정 조건을 풀어 보세요.</td></tr>';
   const status = $('#explorerStatus');
@@ -1609,14 +1660,7 @@ function renderExplorer() {
 
 $('#explorerCsv')?.addEventListener('click', () => {
   if (!ALL.length) { loadData(); return; }
-  const { total, rows } = explorerRows(ALL, {
-    q: $('#explorerQ')?.value || '', root: $('#explorerRoot')?.value || '',
-    verdictText: $('#explorerVerdict')?.value || '',
-    minSupport: Number($('#explorerSupport')?.value || 0),
-    sort: $('#explorerSort')?.value || 'robust',
-    preset: document.querySelector('[data-explorer-preset][aria-pressed="true"]')?.dataset.explorerPreset || '',
-    limit: ALL.length,
-  });
+  const { total, rows } = explorerRows(ALL, { ...currentExplorerState(), limit: ALL.length });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([explorerCSV(rows)], { type: 'text/csv;charset=utf-8' }));
   a.download = 'genrank-explorer.csv';
@@ -1624,6 +1668,15 @@ $('#explorerCsv')?.addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   announce(`필터 결과 ${total}개를 CSV 파일로 내보냈습니다.`);
 });
+
+$('#explorerShare')?.addEventListener('click', e => {
+  syncExplorerURL(currentExplorerState());
+  const url = location.origin + location.pathname
+    + (location.search || '') + '#explorer';
+  copyText(url, e.currentTarget, '탐색 조건 주소');
+});
+// 주소로 들어온 탐색 조건은 데이터 도착 전에도 컨트롤에 먼저 복원한다.
+applyExplorerState(explorerStateFromParams(new URLSearchParams(location.search)));
 
 // 탐색기 프리셋: 같은 버튼을 다시 누르면 풀리고, 다른 프리셋을 누르면 교체된다.
 document.addEventListener('click', e => {
@@ -1797,7 +1850,8 @@ function loadData() {
 // 브랜드 주소로 들어왔거나 검사기를 만지면 즉시, 아니면 유휴 시점에 불러온다.
 (function scheduleLoad() {
   const params = new URLSearchParams(location.search);
-  if (params.get('brand') || params.get('a')) { loadData(); return; }
+  if (params.get('brand') || params.get('a')
+    || ['exq', 'exroot', 'exverdict', 'exsupport', 'exsort', 'expreset'].some(k => params.get(k))) { loadData(); return; }
   const kick = () => loadData();
   ['#heroBrand', '#brandInput', '#cmpA', '#cmpB', '#pasteInput', '#catSelect', '#brandBtn', '#cmpBtn', '#pasteBtn', '#pasteExample'].forEach(sel => {
     const el = $(sel);
