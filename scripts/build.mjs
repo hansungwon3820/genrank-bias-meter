@@ -1038,10 +1038,16 @@ ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, 
     <p class="kicker">GENRANK.COM 개발 트랙 · 출처: GenRank.com</p>
     <h1>AI 추천 편향 계기판</h1>
     <p class="lede"><strong>AI가 추천한 그 브랜드, 사기 전에 10초 검사.</strong> 여섯 AI(ChatGPT·Claude·Gemini·네이버 AI 등)가 다 미는지, 한 AI만 미는지를 카테고리 ${DATA.categories.length}개·브랜드 ${ALL.length.toLocaleString()}개 실측으로 재서 <strong>구매 전 검증 영수증</strong>으로 보여줍니다.</p>
+    <form class="hero-check" id="heroCheck" action="./" method="get" role="search">
+      <label class="sr-only" for="heroBrand">검사할 브랜드 이름</label>
+      <input id="heroBrand" name="brand" type="search" placeholder="브랜드 이름 입력 — 예: 맘스터치, 레고" autocomplete="off" enterkeyhint="search">
+      <button type="submit">10초 검사</button>
+    </form>
+    <p class="hero-check-note">가입·결제 없이 바로 판정합니다. <a href="#paste-audit">AI 답변 통째로 붙여넣기</a> · <button type="button" class="hero-tour-link" id="tourBtn">60초로 보기</button></p>
     <ul class="hero-findings" aria-label="핵심 발견 세 가지">
 ${heroFindings}
     </ul>
-    <p class="hero-cta"><a class="hero-btn" href="#checker">내 브랜드 검사하기 ↓</a><a class="hero-btn hero-btn-alt" href="#paste-audit">AI 답변 붙여넣기</a><button type="button" class="hero-btn hero-btn-alt" id="tourBtn">60초로 보기</button><span class="hero-cta-note">브랜드 이름 하나, 또는 받은 추천 답변 통째로 검사할 수 있습니다</span></p>
+    <p class="hero-cta"><a class="hero-btn" href="#checker">내 브랜드 검사하기 ↓</a><a class="hero-btn hero-btn-alt" href="#paste-audit">AI 답변 붙여넣기</a><span class="hero-cta-note">브랜드 이름 하나, 또는 받은 추천 답변 통째로 검사할 수 있습니다</span></p>
     <p class="meta" id="metaLine">${stampText} · 카테고리 ${DATA.categories.length}개 · 브랜드 ${ALL.length}개</p>
   </div>
 </header>

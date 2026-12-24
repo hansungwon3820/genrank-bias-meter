@@ -22,6 +22,7 @@ function announce(msg) {
 }
 
 let DATA = null, MODELS = [], ALL = [];
+let pendingAction = null; // 데이터 도착 전에 누른 검사는 버리지 않고 도착 즉시 실행한다
 
 function metrics(row) {
   const rates = row.cells.map(c => c.trials ? c.mentions / c.trials : 0);
@@ -856,9 +857,11 @@ function checkBrand(query, seenIdx, catKey, { silent = false } = {}) {
   const seen = validSeen(seenIdx ?? Number($('#seenModel')?.value ?? -1));
   const box = $('#brandResult'); if (!box) return;
   box.hidden = false;
-  if (!DATA) { // 데이터(839KB) 도착 전에 눌러도 죽지 않게
-    box.innerHTML = '<p class="empty">브랜드 검사 데이터를 아직 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.</p>';
-    announce('데이터를 불러오는 중입니다. 잠시 뒤 다시 검사해 주세요.');
+  if (!DATA) { // 데이터 도착 전에 눌러도 요청을 큐에 넣어 도착 즉시 실행
+    pendingAction = () => checkBrand(q, seen, catKey, { silent });
+    loadData();
+    box.innerHTML = '<p class="empty">검사 데이터를 불러오는 중입니다. 도착하면 바로 검사합니다 — 다시 누르지 않아도 됩니다.</p>';
+    announce('데이터를 불러오는 중입니다. 도착하면 바로 검사합니다.');
     return;
   }
   if (!q) {
@@ -904,8 +907,10 @@ function compareBrands(catA, catB, { silent = false } = {}) {
   const box = $('#cmpResult'); if (!box) return;
   box.hidden = false;
   if (!DATA) {
-    box.innerHTML = '<p class="empty">브랜드 검사 데이터를 아직 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.</p>';
-    announce('데이터를 불러오는 중입니다. 잠시 뒤 다시 비교해 주세요.');
+    pendingAction = () => compareBrands(catA, catB, { silent });
+    loadData();
+    box.innerHTML = '<p class="empty">검사 데이터를 불러오는 중입니다. 도착하면 바로 비교합니다 — 다시 누르지 않아도 됩니다.</p>';
+    announce('데이터를 불러오는 중입니다. 도착하면 바로 비교합니다.');
     return;
   }
   const qa = $('#cmpA').value.trim(), qb = $('#cmpB').value.trim();
@@ -1035,7 +1040,7 @@ function pasteAuditText(hits) {
 function runPasteAudit() {
   const box = $('#pasteResult'), input = $('#pasteInput');
   if (!box || !input) return;
-  if (!DATA) { box.hidden = false; box.innerHTML = '<p class="empty">데이터를 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.</p>'; return; }
+  if (!DATA) { pendingAction = runPasteAudit; loadData(); box.hidden = false; box.innerHTML = '<p class="empty">데이터를 불러오는 중입니다. 도착하면 바로 검사합니다 — 다시 누르지 않아도 됩니다.</p>'; return; }
   const text = input.value.trim();
   box.hidden = false;
   if (text.length < 4) {
@@ -1251,7 +1256,7 @@ function render() {
   let dl = $('#brandNames');
   if (!dl) { dl = document.createElement('datalist'); dl.id = 'brandNames'; document.body.appendChild(dl); }
   dl.innerHTML = [...new Set(ALL.map(x => x.row.name))].map(n => `<option value="${esc(n)}">`).join('');
-  ['#brandInput', '#cmpA', '#cmpB'].forEach(sel => $(sel).setAttribute('list', 'brandNames'));
+  ['#heroBrand', '#brandInput', '#cmpA', '#cmpB'].forEach(sel => $(sel).setAttribute('list', 'brandNames'));
   renderRecent();
   const seenSel = $('#seenModel');
   if (seenSel && seenSel.options.length === 1) {
@@ -1311,6 +1316,14 @@ function renderCategory(announceChange = false) {
 }
 
 $('#brandBtn')?.addEventListener('click', () => checkBrand());
+$('#heroCheck')?.addEventListener('submit', e => {
+  const q = $('#heroBrand')?.value.trim();
+  if (!q) return; // 빈 입력은 기본 동작(새로고침 없이 검사기로 이동)에 맡긴다
+  e.preventDefault();
+  const input = $('#brandInput'); if (input) input.value = q;
+  document.querySelector('#checker')?.scrollIntoView({ behavior: scrollBehavior() });
+  checkBrand(q);
+});
 $('#brandInput')?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) checkBrand(); });
 $('#cmpBtn')?.addEventListener('click', () => compareBrands());
 [$('#cmpA'), $('#cmpB')].forEach(el => el?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) compareBrands(); }));
@@ -1429,6 +1442,7 @@ function loadData() {
       if (status) status.textContent = '';
       try { render(); }
       catch { if (status) status.textContent = '데이터는 불러왔지만 화면 일부를 그리지 못했습니다. 새로고침해 주세요.'; }
+      if (pendingAction) { const run = pendingAction; pendingAction = null; run(); }
     })
     .catch(() => {
       clearTimeout(timer);
@@ -1443,7 +1457,7 @@ function loadData() {
   const params = new URLSearchParams(location.search);
   if (params.get('brand') || params.get('a')) { loadData(); return; }
   const kick = () => loadData();
-  ['#brandInput', '#cmpA', '#cmpB', '#pasteInput', '#catSelect', '#brandBtn', '#cmpBtn', '#pasteBtn', '#pasteExample'].forEach(sel => {
+  ['#heroBrand', '#brandInput', '#cmpA', '#cmpB', '#pasteInput', '#catSelect', '#brandBtn', '#cmpBtn', '#pasteBtn', '#pasteExample'].forEach(sel => {
     const el = $(sel);
     el?.addEventListener('focus', kick, { once: true });
     el?.addEventListener('pointerdown', kick, { once: true });
