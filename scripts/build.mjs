@@ -1684,13 +1684,25 @@ const singleTrustRows = MODELS.map((model, i) => {
 const singleTrustWorst = [...singleTrustRows].sort((a, b) => b.outside5 - a.outside5)[0];
 const singleTrustBest = [...singleTrustRows].sort((a, b) => a.outside5 - b.outside5)[0];
 
+
+// 판정×순위 구간 교차표: 판정 분포와 순위 분포를 따로 보면 놓치는 것 —
+// 1위 중 실제로 여섯 AI 합의인 비율, 독주 판정이 어느 순위에 몰리는지.
+// 판정은 verdict() 기준 그대로(totalM 하한 없음)라 solo 목록(18개)과 다를 수 있다.
+const verdictOrder = ['여섯 AI 합의', '대체로 합의', '의견 갈림', '한쪽으로 쏠림', '한 AI만 밉니다'];
+const verdictRankBands = [[1, 1, '1위'], [2, 5, '2~5위'], [6, 10, '6~10위'], [11, 20, '11~20위']].map(([lo, hi, label]) => {
+  const items = ALL.filter(x => x.row.rank >= lo && x.row.rank <= hi);
+  const counts = Object.fromEntries(verdictOrder.map(v => [v, items.filter(x => verdict(x.m)[0] === v).length]));
+  return { lo, hi, label, items, counts, avgCons: avg(items.map(x => x.m.consensus)) };
+});
+const top1Band = verdictRankBands[0], lowBand = verdictRankBands[3];
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
 // 섹션 순서는 바꾸지 않고, 장 구분선에 그 장의 질문과 핵심 수치를 요약한다.
 const CHAPTERS = [
   { id: 'checker', no: '01', title: '검사·둘러보기',
-    links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#explorer', '전체 브랜드 탐색기'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
+    links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#explorer', '전체 브랜드 탐색기'], ['#verdict-rank', '판정×순위 교차표'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#robust-validation', '버팀 점수 검증'], ['#auc', '지표 판별력 AUC'], ['#move-asymmetry', '이동 비대칭']] },
@@ -1937,6 +1949,19 @@ ${overviewHTML}
       <p>히트맵이 조망이라면 여기는 후보를 좁히는 자리입니다. 분야·판정·지지 AI로 걸러 버팀 점수나 합의도 순으로 줄 세우면, 카테고리를 하나씩 열지 않아도 "여섯 AI가 고르게 미는 브랜드"만 모아 볼 수 있습니다. 브랜드 이름을 누르면 그 영수증으로 갑니다.</p>
     </div>
 ${explorerHTML}
+  </section>
+
+
+  <section id="verdict-rank" aria-label="판정과 공식 순위 구간 교차표">
+    <div class="sec-head">
+      <h2>1위 ${top1Band.items.length}개 중 여섯 AI 합의는 ${top1Band.counts['여섯 AI 합의']}개뿐입니다</h2>
+      <p>판정 분포와 순위 분포를 따로 보면 놓치는 그림을 교차표로 폈습니다. 공식 1위 ${top1Band.items.length}개 중 판정이 "여섯 AI 합의"인 것은 <strong>${top1Band.counts['여섯 AI 합의']}개(${Math.round(top1Band.counts['여섯 AI 합의'] / top1Band.items.length * 100)}%)</strong>뿐이고, "의견 갈림"이 ${top1Band.counts['의견 갈림']}개입니다. 반대로 "한 AI만 밉니다" 판정 ${verdictRankBands.reduce((a, b) => a + b.counts['한 AI만 밉니다'], 0)}개 중 ${lowBand.counts['한 AI만 밉니다']}개는 11~20위에 몰려 있어, 독주 추천은 순위표 아래쪽에서 주로 나타납니다. 평균 합의도는 1위 ${top1Band.avgCons.toFixed(1)}에서 11~20위 ${lowBand.avgCons.toFixed(1)}로 단조롭게 내려갑니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="판정×순위 구간 교차표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>공식 순위 구간</th><th>브랜드</th>${verdictOrder.map(v => `<th>${v}</th>`).join('')}<th>평균 합의도</th></tr>
+      ${verdictRankBands.map(b => `<tr><th>${b.label}</th><td>${b.items.length}개</td>${verdictOrder.map(v => `<td>${b.counts[v]}개 (${Math.round(b.counts[v] / b.items.length * 100)}%)</td>`).join('')}<td>${b.avgCons.toFixed(1)}</td></tr>`).join('\n')}
+    </table></div>
+    <p class="hint" style="margin-top:12px">판정은 영수증과 같은 기준(독주 비중 50% 이상·지지 2곳 이하 등) 그대로이며, 언급 총량 하한을 두지 않아 "한 AI만 미는 브랜드" 목록(총 언급 8회 이상 ${solo.length}개)보다 많게 셉니다. 순위가 높을수록 합의 판정이 잦은 것은 사실이지만, 1위라는 자리 자체가 합의를 보장하지는 않습니다.</p>
   </section>
 
   <section id="solo-brands" aria-label="한 AI만 미는 브랜드">

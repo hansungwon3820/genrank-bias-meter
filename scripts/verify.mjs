@@ -1371,6 +1371,22 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3j) 화면값 대조: 판정×순위 구간 교차표 (라운드134) ──────────────────
+{
+  const order = ['여섯 AI 합의', '대체로 합의', '의견 갈림', '한쪽으로 쏠림', '한 AI만 밉니다'];
+  for (const [lo, hi, label] of [[1, 1, '1위'], [2, 5, '2~5위'], [6, 10, '6~10위'], [11, 20, '11~20위']]) {
+    const items = ALL.filter(x => x.row.rank >= lo && x.row.rank <= hi);
+    const avgCons = (items.reduce((a, x) => a + x.m.consensus, 0) / items.length).toFixed(1);
+    const row = `<tr><th scope="row">${label}</th><td>${items.length}개</td>` +
+      order.map(vd => { const n = items.filter(x => x.m.verdict === vd).length;
+        return `<td>${n}개 (${Math.round(n / items.length * 100)}%)</td>`; }).join('') +
+      `<td>${avgCons}</td></tr>`;
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`판정×순위 교차표 ${label} 행이 재계산과 다름`);
+  }
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];
