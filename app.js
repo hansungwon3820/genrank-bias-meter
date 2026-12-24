@@ -1434,7 +1434,20 @@ function loadData() {
     })
     .finally(() => { loadingData = false; });
 }
-loadData();
+// 초기 로딩 경량화: 정적 본문만 읽는 방문자에게 839KB 데이터를 강제하지 않는다.
+// 브랜드 주소로 들어왔거나 검사기를 만지면 즉시, 아니면 유휴 시점에 불러온다.
+(function scheduleLoad() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('brand') || params.get('a')) { loadData(); return; }
+  const kick = () => loadData();
+  ['#brandInput', '#cmpA', '#cmpB', '#pasteInput', '#catSelect', '#brandBtn', '#cmpBtn', '#pasteBtn', '#pasteExample'].forEach(sel => {
+    const el = $(sel);
+    el?.addEventListener('focus', kick, { once: true });
+    el?.addEventListener('pointerdown', kick, { once: true });
+  });
+  if ('requestIdleCallback' in window) requestIdleCallback(kick, { timeout: 3000 });
+  else setTimeout(kick, 1200);
+})();
 // "/" 키로 검사 입력으로 바로 이동 (입력 중·조합 중·단축키 조합일 때는 제외)
 document.addEventListener('keydown', e => {
   const active = document.activeElement;

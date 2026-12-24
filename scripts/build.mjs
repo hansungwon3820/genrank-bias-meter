@@ -932,7 +932,6 @@ const indexHTML = `<!doctype html>
 <link rel="canonical" href="${BASE}">
 ${socialMeta('AI 추천 편향 계기판 — 사기 전에 10초 검사', desc, BASE)}
 <link rel="stylesheet" href="style.css">
-<link rel="preload" as="fetch" href="data/data.json" crossorigin>
 <script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org', '@type': 'WebApplication',
   name: 'AI 추천 편향 계기판', url: BASE, applicationCategory: 'UtilitiesApplication',
