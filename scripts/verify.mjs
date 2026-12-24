@@ -1611,6 +1611,26 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3w) 화면값 대조: 인용 출처 겹침 (라운드148) ────────────────────────
+{
+  const sets = DATA.categories.map(c => new Set((c.citations?.domains || []).map(d => d.domain)));
+  const groups = { '같은 분야': [], '다른 분야': [] };
+  DATA.categories.forEach((a, i) => DATA.categories.forEach((b, j) => {
+    if (j <= i) return;
+    const shared = [...sets[i]].filter(x => sets[j].has(x)).length;
+    const union = new Set([...sets[i], ...sets[j]]).size;
+    groups[a.rootName === b.rootName ? '같은 분야' : '다른 분야'].push({ shared, j: union ? shared / union : 0 });
+  }));
+  for (const [label, g] of Object.entries(groups)) {
+    const meanOf = f => g.reduce((a, x) => a + f(x), 0) / g.length;
+    const row = `<tr><th scope="row">${label}</th><td>${g.length.toLocaleString('ko-KR')}쌍</td>` +
+      `<td>${meanOf(x => x.shared).toFixed(2)}개</td><td>${meanOf(x => x.j).toFixed(2)}</td></tr>`;
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`인용 출처 겹침 ${label} 행이 재계산과 다름`);
+  }
+}
+
 // ── 3q) 접근성·성능 예산: 강제 색상 규칙 + 파일 용량 상한 (라운드141) ──
 {
   const css = readFileSync(join(root, 'style.css'), 'utf8');

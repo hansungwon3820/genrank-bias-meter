@@ -1910,6 +1910,26 @@ const dupQuestionPairs = (() => {
   return { dupQs, pairs, avgOverlap: pairCount ? pairTotal / pairCount : 0, pairCount };
 })();
 
+
+// 인용 출처 겹침: 카테고리별 상위 인용 도메인 집합이 같은 분야 쌍과 다른
+// 분야 쌍에서 얼마나 겹치는지 자카드 유사도로 잰다. 전 쌍이 최소 하나는
+// 공유하는지도 함께 본다(공통 출처가 합의의 메아리일 수 있다).
+const citationOverlap = (() => {
+  const sets = DATA.categories.map(c => new Set((c.citations?.domains || []).map(d => d.domain)));
+  const same = [], diff = [];
+  DATA.categories.forEach((a, i) => DATA.categories.forEach((b2, j) => {
+    if (j <= i) return;
+    const shared = [...sets[i]].filter(x => sets[j].has(x)).length;
+    const union = new Set([...sets[i], ...sets[j]]).size;
+    (a.rootName === b2.rootName ? same : diff).push({ shared, jaccard: union ? shared / union : 0 });
+  }));
+  const sum = (a, f) => a.reduce((x, y) => x + f(y), 0) / a.length;
+  return { same, diff, sameShared: sum(same, x => x.shared), diffShared: sum(diff, x => x.shared),
+    sameJ: sum(same, x => x.jaccard), diffJ: sum(diff, x => x.jaccard),
+    zeroPairs: [...same, ...diff].filter(x => x.shared === 0).length,
+    totalPairs: same.length + diff.length };
+})();
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
@@ -1928,7 +1948,7 @@ const CHAPTERS = [
     links: [['#rank-illusion', '1위 착시'], ['#spearman', '순위-지표 상관'], ['#rerank', '합의 보정 재순위'], ['#hidden-consensus', '숨은 합의 후보'], ['#pareto', '파레토 경계'], ['#tie', '통계적 동률'], ['#top1-gap', '1위 점수 간격과 수성'], ['#score-audit', '공식 점수 감사'], ['#consensus-premium', '합의 프리미엄'], ['#score-concentration', '점수 집중도'], ['#silence', '합의도 0의 함정'], ['#silence-who', '침묵하는 AI'], ['#jackknife', '합의도 잭나이프'], ['#borderline', '판정 경계'], ['#support-bias', '지지 기준선 왜곡'], ['#mention-gap', '언급 격차'], ['#support-consensus', '지지·합의 괴리']] },
   { id: 'chapter-context', no: '05', title: '맥락·출처',
     summary: '같은 브랜드도 묻는 맥락·분야·근거 출처가 바뀌면 판정이 바뀝니다.',
-    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#pool-per-question', '질문당 브랜드 풀'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#dup-questions', '중복 질문'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성']] },
+    links: [['#context', '같은 브랜드 다른 판정'], ['#name-script', '이름 표기의 착시'], ['#name-length', '이름 길이'], ['#density', '카테고리 밀도 305배'], ['#pool-per-question', '질문당 브랜드 풀'], ['#satellite', '위성 브랜드'], ['#hub', '동시언급 허브'], ['#reciprocity', '파트너 상호성'], ['#entities', '중복 개체 1,351개'], ['#dup-questions', '중복 질문'], ['#fields', '분야별 합의 지도'], ['#polarization', '카테고리 양극화'], ['#gini', '언급 지니계수'], ['#sources', '근거 출처'], ['#self-citation', '자기인용 루프'], ['#citation-types', '인용 유형별 단독 인용'], ['#citation-concentration', '인용 집중도와 합의'], ['#citation-entropy', '인용 유형 다양성'], ['#citation-overlap', '인용 출처 겹침']] },
   { id: 'chapter-method', no: '06', title: '보관·방법',
     summary: '검사 보관함, 갱신 주기, API 출처와 한계, 자주 묻는 질문과 지표 사전입니다. 숫자를 의심할 때 여기부터 보세요.',
     links: [['#watch', '검사 보관함'], ['#weekly', '매주 갱신'], ['#api-source', '숫자는 어디서 왔나'], ['#design-audit', '측정 설계 감사'], ['#answers-audit', 'answers 필드 감사'], ['#sensitivity', '기준 민감도 검증'], ['#metric-redundancy', '지표 중복 감사'], ['#limits', '한계와 재현'], ['#faq', '자주 묻는 질문'], ['#glossary', '바늘 읽는 법']] },
@@ -3033,6 +3053,20 @@ ${chapterDivider('chapter-method')}
       </table></div>
       <p class="hint" style="margin-top:12px">카테고리별 상위 인용 도메인(최대 5개)만 수집된 데이터라 전체 인용의 다양성이 아니고, 유형 분류는 GenRank API의 type 필드 그대로입니다. 다양성이 낮으면 합의의 근거가 한 종류 출처(예: 포털 블로그)에 기대고 있을 수 있으니, 영수증의 출처 분석과 한 우물 지수를 함께 보세요.</p>
     </div>
+  </section>
+
+
+  <section id="citation-overlap" aria-label="카테고리 간 인용 출처 겹침">
+    <div class="sec-head">
+      <h2>어느 두 카테고리를 골라도 인용 출처가 최소 하나는 겹칩니다 — 겹침 0인 쌍 ${citationOverlap.zeroPairs}/${citationOverlap.totalPairs.toLocaleString('ko-KR')}쌍</h2>
+      <p>카테고리마다 공개된 상위 인용 도메인 집합을 서로 비교했습니다. 같은 분야 쌍은 평균 <strong>${citationOverlap.sameShared.toFixed(2)}개</strong>(자카드 ${citationOverlap.sameJ.toFixed(2)}), 다른 분야 쌍도 평균 <strong>${citationOverlap.diffShared.toFixed(2)}개</strong>(자카드 ${citationOverlap.diffJ.toFixed(2)})를 공유합니다. 분야가 달라도 근거 출처의 풀이 상당 부분 같다는 뜻이라, 분야를 바꿔 교차 확인해도 같은 출처를 다시 볼 수 있습니다.</p>
+    </div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="인용 출처 겹침 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>카테고리 쌍</th><th>쌍 수</th><th>평균 공유 도메인</th><th>평균 자카드 유사도</th></tr>
+      <tr><th>같은 분야</th><td>${citationOverlap.same.length}쌍</td><td>${citationOverlap.sameShared.toFixed(2)}개</td><td>${citationOverlap.sameJ.toFixed(2)}</td></tr>
+      <tr><th>다른 분야</th><td>${citationOverlap.diff.length.toLocaleString('ko-KR')}쌍</td><td>${citationOverlap.diffShared.toFixed(2)}개</td><td>${citationOverlap.diffJ.toFixed(2)}</td></tr>
+    </table></div>
+    <p class="hint" style="margin-top:12px">한계: 비교 대상은 카테고리별 상위 인용 도메인만이라 전체 출처 겹침은 이보다 클 수 있습니다. 공유 도메인이 많다는 사실만으로 합의가 출처 때문이라고 단정하지 않으며, 한 우물 지수·인용 집중도와 함께 보세요.</p>
   </section>
 
   <section id="watch" aria-label="검사 보관함">
