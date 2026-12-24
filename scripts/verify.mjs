@@ -688,6 +688,19 @@ const polarRowsV = DATA.categories.map(cat => {
 const polarTopV = [...polarRowsV].sort((a, b) => b.sd - a.sd).slice(0, 5);
 const polarLowV = [...polarRowsV].sort((a, b) => a.sd - b.sd).slice(0, 3);
 
+// 언급 지니계수: 카테고리별 총 언급 분포에서 독립 재계산한다.
+const giniOfV = values => {
+  const sorted = [...values].sort((a, b) => a - b), n = sorted.length;
+  const total = sorted.reduce((a, v) => a + v, 0);
+  return total ? (2 * sorted.reduce((a, v, i) => a + (i + 1) * v, 0)) / (n * total) - (n + 1) / n : 0;
+};
+const giniRowsV = DATA.categories.map(cat => {
+  const g = ALL.filter(x => x.cat.key === cat.key);
+  return { cat, gini: giniOfV(g.map(x => x.m.totalM)), cons: avgOf(g.map(x => x.m.consensus)) };
+});
+const giniTopV = [...giniRowsV].sort((a, b) => b.gini - a.gini).slice(0, 5);
+const giniLowV = [...giniRowsV].sort((a, b) => a.gini - b.gini)[0];
+
 for (const [label, needle] of [
   ['합의 보정 1위 변경 카테고리 수', `1위가 ${rerankTop1Changed}곳에서 바뀝니다`],
   ['합의 보정 5계단 이상 벌어진 브랜드 수', `${ALL.length.toLocaleString()}개 브랜드 중 ${rerankGap5}개는`],
@@ -775,6 +788,9 @@ for (const [label, needle] of [
   ['양극화 중앙값·공존 카테고리', `표준편차의 중앙값은 <strong>${medianUp(polarRowsV.map(r => r.sd)).toFixed(1)}</strong>입니다. 카테고리 ${DATA.categories.length}곳 중 <strong>${polarRowsV.filter(r => r.high > 0 && r.zero > 0).length}곳</strong>은`],
   ...polarTopV.map((r, i) => [`양극화 표 ${i + 1}행`, `<tr><th><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${r.mean.toFixed(1)}</td><td>${r.sd.toFixed(1)}</td><td>${r.high}개</td><td>${r.zero}개</td></tr>`]),
   ['양극화 최소 카테고리', `가장 고른 카테고리는 ${polarLowV.map(r => `${escHtml(r.cat.name)}(표준편차 ${r.sd.toFixed(1)})`).join(' · ')}입니다`],
+  ['지니계수 중앙값·극단', `카테고리 중앙값은 <strong>${medianUp(giniRowsV.map(r => r.gini)).toFixed(2)}</strong>입니다. 가장 몰린 <a href="c/${giniTopV[0].cat.key}/">${escHtml(giniTopV[0].cat.name)}</a>은 <strong>${giniTopV[0].gini.toFixed(2)}</strong>, 가장 고른 <a href="c/${giniLowV.cat.key}/">${escHtml(giniLowV.cat.name)}</a>은 <strong>${giniLowV.gini.toFixed(2)}</strong>`],
+  ['지니계수·합의도 상관', `지니계수와 평균 합의도의 상관은 ${corrOf(giniRowsV.map(r => r.gini), giniRowsV.map(r => r.cons)).toFixed(2)}로`],
+  ...giniTopV.map((r, i) => [`지니계수 표 ${i + 1}행`, `<tr><th><a href="c/${r.cat.key}/">${escHtml(r.cat.name)}</a></th><td>${r.gini.toFixed(2)}</td><td>${r.cons.toFixed(1)}</td></tr>`]),
   ['이웃 순위 점수 간격', `이웃 순위의 상대 점수차 중앙값은 ${(medianUp(scoreGapsV) * 100).toFixed(1)}%이고, <strong>${scoreGapsV.length.toLocaleString()}쌍 중 ${scoreGapsV.filter(g => g < 0.05).length}쌍(${Math.round(scoreGapsV.filter(g => g < 0.05).length / scoreGapsV.length * 100)}%)은 5% 미만, ${scoreGapsV.filter(g => g < 0.01).length}쌍은 1% 미만</strong>`],
 ]) {
   checks++;
