@@ -1708,13 +1708,33 @@ const consCalibBands = [[0, 0, '합의도 0'], [1, 29, '1~29'], [30, 49, '30~49'
 });
 const consCalibMonotone = consCalibBands.every((b, i) => i === 0 || b.move <= consCalibBands[i - 1].move);
 
+
+// 산점도: 평균 언급률(얼마나 자주) × 합의도(얼마나 고르게) 1,440점 전부.
+// 두 축이 다른 질문임을 한 그림으로 보인다. x축은 60%에서 자르고
+// 그 이상은 오른쪽 끝에 붙이며 개수를 명시한다.
+const scatterCap = 0.6;
+const scatterOver = ALL.filter(x => x.m.mean > scatterCap).length;
+const scatterCorr = corr(ALL.map(x => x.m.mean), ALL.map(x => x.m.consensus));
+const scatterQuad = [
+  { label: '자주·고르게 (평균 언급률 5% 이상·합의도 50 이상)', n: ALL.filter(x => x.m.mean >= 0.05 && x.m.consensus >= 50).length },
+  { label: '자주·갈림 (5% 이상·합의도 50 미만)', n: ALL.filter(x => x.m.mean >= 0.05 && x.m.consensus < 50).length },
+  { label: '드물게·고르게 (5% 미만·합의도 50 이상)', n: ALL.filter(x => x.m.mean < 0.05 && x.m.consensus >= 50).length },
+  { label: '드물게·갈림 (5% 미만·합의도 50 미만)', n: ALL.filter(x => x.m.mean < 0.05 && x.m.consensus < 50).length },
+];
+const scatterClass = x => verdict(x.m)[1] === 'b-red' ? 'sc-r' : verdict(x.m)[1] === 'b-green' ? 'sc-g' : 'sc-a';
+const scatterPoints = ALL.map(x => {
+  const cx = (46 + Math.min(x.m.mean, scatterCap) / scatterCap * 640).toFixed(1);
+  const cy = (330 - x.m.consensus / 100 * 300).toFixed(1);
+  return `<circle cx="${cx}" cy="${cy}" r="2.4" class="${scatterClass(x)}"/>`;
+}).join('');
+
 // 정보구조: 주제 27개를 6개 장으로 묶는다. 빠른 이동 17개 알약을 한 줄로
 // 흘리던 것을, 상단 고정 장(章) 내비 6개 + 접힌 전체 목차로 바꿔 심사위원이
 // "지금 어디쯤인지, 무엇을 건너뛰어도 되는지"를 항상 알 수 있게 한다.
 // 섹션 순서는 바꾸지 않고, 장 구분선에 그 장의 질문과 핵심 수치를 요약한다.
 const CHAPTERS = [
   { id: 'checker', no: '01', title: '검사·둘러보기',
-    links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#explorer', '전체 브랜드 탐색기'], ['#verdict-rank', '판정×순위 교차표'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
+    links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#explorer', '전체 브랜드 탐색기'], ['#verdict-rank', '판정×순위 교차표'], ['#scatter', '언급×합의 산점도'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
     links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성'], ['#support-stability', '지지와 안정성'], ['#robust-validation', '버팀 점수 검증'], ['#auc', '지표 판별력 AUC'], ['#consensus-calibration', '합의도 구간 캘리브레이션'], ['#move-asymmetry', '이동 비대칭']] },
@@ -1974,6 +1994,31 @@ ${explorerHTML}
       ${verdictRankBands.map(b => `<tr><th>${b.label}</th><td>${b.items.length}개</td>${verdictOrder.map(v => `<td>${b.counts[v]}개 (${Math.round(b.counts[v] / b.items.length * 100)}%)</td>`).join('')}<td>${b.avgCons.toFixed(1)}</td></tr>`).join('\n')}
     </table></div>
     <p class="hint" style="margin-top:12px">판정은 영수증과 같은 기준(독주 비중 50% 이상·지지 2곳 이하 등) 그대로이며, 언급 총량 하한을 두지 않아 "한 AI만 미는 브랜드" 목록(총 언급 8회 이상 ${solo.length}개)보다 많게 셉니다. 순위가 높을수록 합의 판정이 잦은 것은 사실이지만, 1위라는 자리 자체가 합의를 보장하지는 않습니다.</p>
+  </section>
+
+
+  <section id="scatter" aria-label="평균 언급률과 합의도 산점도">
+    <div class="sec-head">
+      <h2>자주 추천되는 것과 고르게 추천되는 것은 다른 질문입니다 (상관 ${scatterCorr.toFixed(2)})</h2>
+      <p>브랜드 ${ALL.length.toLocaleString('ko-KR')}개 전부를 평균 언급률(가로, 얼마나 자주 추천되나)과 합의도(세로, 얼마나 고르게 미나) 평면에 찍었습니다. 두 값의 상관은 <strong>${scatterCorr.toFixed(2)}</strong>로 약해, 오른쪽(자주 등장)이라고 위쪽(고르게 합의)인 것은 아닙니다. 평균 언급률 5% 이상인데 합의도 50 미만인 "자주·갈림" 브랜드가 ${scatterQuad[1].n}개로 가장 많고, "자주·고르게"는 ${scatterQuad[0].n}개입니다. 점 색은 영수증 판정과 같습니다(초록 합의·노랑 갈림·빨강 한 AI만).</p>
+    </div>
+    <figure class="scatter-fig">
+      <svg viewBox="0 0 720 370" role="img" aria-labelledby="scatterTitle scatterDesc" class="scatter-svg">
+        <title id="scatterTitle">평균 언급률과 합의도 산점도, 브랜드 ${ALL.length}개</title>
+        <desc id="scatterDesc">가로축 평균 언급률 0~60%, 세로축 합의도 0~100. 상관 ${scatterCorr.toFixed(2)}. 자주·고르게 ${scatterQuad[0].n}개, 자주·갈림 ${scatterQuad[1].n}개, 드물게·고르게 ${scatterQuad[2].n}개, 드물게·갈림 ${scatterQuad[3].n}개. 아래 표가 같은 수치입니다.</desc>
+        <line x1="46" y1="330" x2="686" y2="330" class="sc-axis"/><line x1="46" y1="30" x2="46" y2="330" class="sc-axis"/>
+        <line x1="46" y1="180" x2="686" y2="180" class="sc-grid"/><line x1="${(46 + 0.05 / scatterCap * 640).toFixed(1)}" y1="30" x2="${(46 + 0.05 / scatterCap * 640).toFixed(1)}" y2="330" class="sc-grid"/>
+        <text x="46" y="352" class="sc-lab">평균 언급률 0%</text><text x="640" y="352" class="sc-lab">60%+</text>
+        <text x="6" y="34" class="sc-lab">합의도 100</text><text x="6" y="184" class="sc-lab">50</text><text x="6" y="334" class="sc-lab">0</text>
+        ${scatterPoints}
+      </svg>
+      <figcaption class="hint">평균 언급률 60%를 넘는 브랜드 ${scatterOver}개는 오른쪽 끝에 붙여 찍었습니다. 점 하나가 브랜드 하나이며, 같은 위치에 겹친 점은 하나로 보일 수 있습니다.</figcaption>
+    </figure>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="산점도 사분면 수치 표 (좌우 스크롤 가능)"><table class="corr">
+      <tr><th>사분면 (평균 언급률 5%·합의도 50 기준)</th><th>브랜드</th><th>비율</th></tr>
+      ${scatterQuad.map(q => `<tr><th>${q.label}</th><td>${q.n}개</td><td>${Math.round(q.n / ALL.length * 100)}%</td></tr>`).join('\n')}
+    </table></div>
+    <p class="hint" style="margin-top:12px">합의도만 높고 언급이 드문 브랜드(왼쪽 위 ${scatterQuad[2].n}개)를 강한 추천으로 읽으면 안 되는 이유가 이 그림입니다. 영수증 맨 위 2축 요약이 같은 구분을 브랜드마다 찍어줍니다.</p>
   </section>
 
   <section id="solo-brands" aria-label="한 AI만 미는 브랜드">

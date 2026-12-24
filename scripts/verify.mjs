@@ -1402,6 +1402,25 @@ for (const [label, needle] of [
   }
 }
 
+
+// ── 3l) 화면값 대조: 언급×합의 산점도 사분면·점 수 (라운드136) ──────────
+{
+  const quads = [
+    ['자주·고르게 (평균 언급률 5% 이상·합의도 50 이상)', ALL.filter(x => x.m.mean >= 0.05 && x.m.consensus >= 50).length],
+    ['자주·갈림 (5% 이상·합의도 50 미만)', ALL.filter(x => x.m.mean >= 0.05 && x.m.consensus < 50).length],
+    ['드물게·고르게 (5% 미만·합의도 50 이상)', ALL.filter(x => x.m.mean < 0.05 && x.m.consensus >= 50).length],
+    ['드물게·갈림 (5% 미만·합의도 50 미만)', ALL.filter(x => x.m.mean < 0.05 && x.m.consensus < 50).length],
+  ];
+  for (const [label, n] of quads) {
+    const row = `<tr><th scope="row">${label}</th><td>${n}개</td><td>${Math.round(n / ALL.length * 100)}%</td></tr>`;
+    checks++;
+    if (!indexHTML.includes(row)) mismatches.push(`산점도 사분면 ${label} 행이 재계산과 다름`);
+  }
+  checks++;
+  const points = (indexHTML.match(/class="sc-[gar]"/g) || []).length;
+  if (points !== ALL.length) mismatches.push(`산점도 점 ${points}개 vs 브랜드 ${ALL.length}개`);
+}
+
 // ── 4) 대표 브랜드 3개 수기 계산 과정 (원시값 → 지표, 나란히 출력) ─────────
 const byMean = [...consensusList].sort((a, b) => b.m.mean - a.m.mean)[0];
 const bySolo = [...solo].sort((a, b) => b.m.topShare - a.m.topShare)[0];

@@ -877,3 +877,14 @@ main>section:not(.checker){content-visibility:auto;contain-intrinsic-size:auto 7
 .pos-bar{height:12px;border:1px solid var(--line);border-radius:6px;background:var(--track,#eee);overflow:hidden}
 .pos-bar span{display:block;height:100%;background:var(--green,#2e7d4f)}
 @media print{.pos-bar span{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* 산점도 (라운드136) */
+.scatter-fig{margin:14px 0}
+.scatter-svg{width:100%;height:auto;display:block}
+.sc-axis{stroke:var(--ink);stroke-width:1}
+.sc-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:4 4}
+.sc-lab{fill:var(--muted,#666);font-size:12px}
+.sc-g{fill:#2e7d4f;fill-opacity:.55}
+.sc-a{fill:#c98a12;fill-opacity:.55}
+.sc-r{fill:#b3372a;fill-opacity:.8}
+@media print{.scatter-svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
