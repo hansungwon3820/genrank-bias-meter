@@ -834,6 +834,7 @@ function receiptHTML(item, seenIdx = -1) {
       <button type="button" class="share-btn" data-share="link" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">영수증 주소 복사</button>
       <button type="button" class="share-btn" data-share="text" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">영수증 텍스트 복사</button>
       <button type="button" class="share-btn" data-share="csv" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}">CSV 저장</button>
+      <button type="button" class="share-btn" data-share="cross-brand" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" title="다른 AI에 그대로 붙여넣을 중립 교차검증 질문을 복사합니다. 돌아온 답변은 붙여넣기 검사로 다시 받으세요">교차검증 질문 복사</button>
       <button type="button" class="share-btn" data-share="print">인쇄</button>
     </div>
     <p class="receipt-foot">출처: GenRank.com · 합의도가 높다고 좋은 제품이라는 뜻은 아닙니다. AI들이 같은 말을 하는지만 잽니다.</p>
@@ -1206,6 +1207,10 @@ document.addEventListener('click', e => {
     }
   }
   if (kind === 'cross-prompt' && lastCrossPrompt) copyText(lastCrossPrompt, btn, '교차검증 질문');
+  if (kind === 'cross-brand') {
+    const item = findExact(btn.dataset.brand, btn.dataset.cat);
+    if (item) copyText(crossCheckPrompt(item.row.name, item.cat), btn, '교차검증 질문');
+  }
   if (kind === 'paste-text' && lastPasteHits.length) copyText(pasteAuditText(lastPasteHits), btn, '답변 검사 결과');
   if (kind === 'cmp-link' || kind === 'cmp-text') {
     const a = findExact(btn.dataset.a, btn.dataset.aCat), b = findExact(btn.dataset.b, btn.dataset.bCat);

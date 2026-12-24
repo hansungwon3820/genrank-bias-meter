@@ -31,7 +31,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(code + `
-;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML,
+;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt,
   setData(d) { DATA = d; MODELS = d.models;
     ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
     for (const cat of d.categories) {
@@ -73,5 +73,8 @@ for (const item of ALL) {
   const html = api.twoAxisHTML(item, guide);
   assert.ok(html.includes('언급 수준') && html.includes('합의 수준'), `${item.row.name} 2축 요약`);
   assert.ok(!html.includes('NaN') && !html.includes('undefined'), `${item.row.name} 2축 NaN 없음`);
+  const prompt = api.crossCheckPrompt(item.row.name, item.cat);
+  assert.ok(prompt.includes(item.row.name) && !prompt.includes('undefined'), `${item.row.name} 교차검증 질문 생성`);
+  if (item.cat.questionTexts?.[0]) assert.ok(prompt.includes(item.cat.questionTexts[0]), `${item.row.name} 카테고리 실제 질문 포함`);
 }
-console.log(`app.js 실행 테스트 통과: 브랜드 ${checked}개 지표 독립 재계산 일치, 행동 가이드·2축 요약 전수 생성`);
+console.log(`app.js 실행 테스트 통과: 브랜드 ${checked}개 지표 독립 재계산 일치, 행동 가이드·2축 요약·교차검증 질문 전수 생성`);
