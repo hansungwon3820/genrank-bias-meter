@@ -412,6 +412,21 @@ const entrants = ALL.filter(x => x.row.prevRank == null || x.row.prevRank > 20);
 const incumbents = ALL.filter(x => x.row.prevRank != null && x.row.prevRank <= 20);
 const entrantTop5 = entrants.filter(x => x.row.rank <= 5).length;
 const entrantTop10 = entrants.filter(x => x.row.rank <= 10).length;
+
+// 순위 지속성: 지난주 순위 구간별로 이번 주에도 TOP20에 남아 있는지 잰다.
+// 분모는 카테고리 수 × 구간 폭으로, 순위권 밖으로 떨어진 브랜드는 이번 주
+// 데이터에 없어도 분모에 남는다(생존 편향 방지). 위쪽은 굳고 아래쪽은
+// 갈리는지를 경계 교체와 반대 방향(지난주 → 이번 주)에서 확인한다.
+const persistBands = [[1, 1], [2, 3], [4, 5], [6, 10], [11, 15], [16, 20]].map(([lo, hi]) => {
+  const observed = ALL.filter(x => x.row.prevRank != null && x.row.prevRank >= lo && x.row.prevRank <= hi);
+  const denom = DATA.categories.length * (hi - lo + 1);
+  return { lo, hi, denom, observed,
+    label: lo === hi ? `지난주 ${lo}위` : `지난주 ${lo}~${hi}위`,
+    still: observed.length, avgNow: avg(observed.map(x => x.row.rank)),
+    sameBand: observed.filter(x => x.row.rank >= lo && x.row.rank <= hi).length };
+});
+const top1Kept = persistBands[0].observed.filter(x => x.row.rank === 1).length;
+const persistLow = persistBands.at(-1);
 const moversUp = [...withPrev].sort((a,b) => b.move - a.move).slice(0,6);
 const moversDown = [...withPrev].sort((a,b) => a.move - b.move).slice(0,6);
 const newEntries = ALL.filter(x => x.row.prevRank == null);
@@ -1048,7 +1063,7 @@ const CHAPTERS = [
     links: [['#checker', '브랜드 검사'], ['#paste-audit', 'AI 답변 붙여넣기 검사'], ['#my-ai', '내 AI 프로필'], ['#compare', '후보 비교'], ['#overview', '전체 조망'], ['#solo-brands', '한 AI만 미는 브랜드'], ['#consensus-brands', '여섯 AI 합의'], ['#similarity', 'AI끼리 닮은 정도'], ['#categories', '카테고리별 계기판']] },
   { id: 'chapter-shake', no: '02', title: '흔들림 검증',
     summary: `판정이 장식이 아닌지 봅니다. 한 AI만 미는 브랜드는 다음 주 순위가 평균 ${soloAbs.toFixed(1)}계단, 합의 브랜드는 ${consAbs.toFixed(2)}계단 움직였습니다.`,
-    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계']] },
+    links: [['#shake', '흔들림 검증'], ['#movers', '급등·급락'], ['#boundary', 'TOP20 경계'], ['#persistence', '순위 지속성']] },
   { id: 'chapter-ai', no: '03', title: 'AI별 편향',
     summary: '어느 AI의 추천을 가장 의심해야 하는지, 그리고 여섯 AI 합의가 사실은 네 가족의 합의인지 봅니다.',
     links: [['#fingerprint', 'AI 편향 지문'], ['#corroboration', '교차 확인율'], ['#kingmaker', '독주·킹메이커'], ['#top-picks', 'AI별 1위 픽'], ['#families', '독립 목소리']] },
@@ -1399,6 +1414,19 @@ ${chapterDivider('chapter-shake')}
         <tr><th>지난주에도 순위권 안</th><td>${incumbents.length}개</td><td>${avg(incumbents.map(x => x.row.rank)).toFixed(1)}위</td><td>${avg(incumbents.map(x => x.m.consensus)).toFixed(1)}</td><td>${avg(incumbents.map(x => x.m.support)).toFixed(2)}/6</td></tr>
       </table></div>
       <p class="hint" style="margin-top:12px">밖에서 들어온 브랜드는 합의도와 지지가 모두 낮아, 다음 주에 다시 밀려날 가능성이 큰 자리입니다. 하위권 브랜드를 살 때는 "이번 주 TOP20에 들었다"는 사실보다 영수증의 지지 AI 수와 무너짐 지수를 보세요. 반대로 5위권은 지난주에도 순위권 안에 있던 브랜드들로만 채워져 있어, 상위권 추천은 그만큼 굳어 있습니다.</p>
+    </div>
+  </section>
+
+
+  <section id="persistence" aria-label="순위 지속성">
+    <div class="sec-head">
+      <h2>지난주 1위는 ${top1Kept}/${DATA.categories.length}곳이 그대로 1위입니다</h2>
+      <p>경계 교체가 "이번 주 명단에 새로 들어온 브랜드"를 봤다면, 이번에는 반대 방향으로 지난주 순위 구간마다 이번 주에도 TOP20에 남아 있는지를 쟀습니다. 분모는 카테고리 ${DATA.categories.length}개 × 구간 폭이라, 순위권 밖으로 떨어져 이번 주 데이터에 없는 브랜드도 분모에 남습니다. 지난주 1위 ${persistBands[0].denom}개는 전부 이번 주에도 TOP20 안에 있고 그중 <strong>${top1Kept}개(${Math.round(top1Kept / persistBands[0].denom * 100)}%)가 1위를 지켰으며</strong>, 나머지 ${persistBands[0].denom - top1Kept}개도 평균 ${persistBands[0].avgNow.toFixed(1)}위에 머물렀습니다. 반대로 지난주 16~20위 ${persistLow.denom}개 중 이번 주에도 남아 있는 것은 <strong>${persistLow.still}개(${Math.round(persistLow.still / persistLow.denom * 100)}%)</strong>뿐입니다.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="표 (좌우 스크롤 가능)"><table class="corr">
+        <tr><th>지난주 순위</th><th>전체</th><th>이번 주도 TOP20</th><th>남은 브랜드 평균 현재 순위</th><th>같은 구간 유지</th></tr>
+        ${persistBands.map(b => `<tr><th>${b.label}</th><td>${b.denom}개</td><td>${b.still}개 (${Math.round(b.still / b.denom * 100)}%)</td><td>${b.avgNow.toFixed(1)}위</td><td>${b.sameBand}개</td></tr>`).join('\n')}
+      </table></div>
+      <p class="hint" style="margin-top:12px">순위의 무게는 자리에 따라 다릅니다. 1~5위 추천은 한 주가 지나도 대체로 같은 이름이라 "지금 1위"라는 말에 지속성이 있지만, 16~20위는 네 개 중 하나꼴로 다음 주 명단에서 사라지는 자리라 순위 숫자보다 영수증의 지지 AI 수와 합의도를 먼저 봐야 합니다. 한 주치 관찰이라 장기 지속성으로 단정하지는 않습니다.</p>
     </div>
   </section>
 
