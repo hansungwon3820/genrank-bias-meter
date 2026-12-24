@@ -706,6 +706,7 @@ function decisionGuideHTML(item, altInfo, guide) {
     <span class="badge ${guide.cls}">${guide.label}</span>
     <span class="evidence">신호 통과 ${guide.passes} · 주의 ${guide.warns} · 위험 ${guide.fails} — 아래 분석을 사기 전에 할 행동으로 줄인 것입니다.</span>
     <p style="margin:8px 0"><strong>다음 행동:</strong> ${esc(guide.next)}</p>
+    <p class="expiry-stamp"><strong>추천 유효기간:</strong> ${guide.level === 'go' ? '다음 주 측정까지 — 지지 5곳 이상이라 한 주 뒤에도 남아 있을 가능성이 큽니다. 보관함에 넣고 새 측정에서 다시 찍으세요.' : guide.level === 'hold' ? '이미 만료에 가깝습니다 — 지지가 약해 다음 측정에서 사라질 수 있는 추천입니다. 지금 결제 근거로 쓰지 마세요.' : '다음 측정 전까지만 — 판정이 경계에 있어 한 주 뒤 순위가 흔들릴 수 있습니다. 급하지 않다면 보관함에서 재검사하세요.'}</p>
     <div>${guide.signals.map(s => `<div><span class="badge ${stateBadge[s.state][1]}">${stateBadge[s.state][0]}</span> <strong>${s.label}</strong> — ${esc(s.detail)}</div>`).join('')}</div>
     <div class="receipt-actions">
       ${alt ? `<button type="button" class="share-btn" data-share="vs-alt" data-brand="${esc(item.row.name)}" data-cat="${esc(item.cat.key)}" data-alt="${esc(alt.row.name)}" data-alt-cat="${esc(alt.cat.key)}">대안 ${esc(alt.row.name)}${waParticle(alt.row.name)} 1:1 비교</button>` : ''}

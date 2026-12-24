@@ -912,3 +912,4 @@ main>section:not(.checker){content-visibility:auto;contain-intrinsic-size:auto 7
 .genrank-loop{max-width:860px;margin:14px 0 0;padding:12px 14px;border-left:4px solid var(--amber-graphic,#c47b12);background:var(--panel);font-size:14px;line-height:1.65}
 @media(max-width:820px){.moment-row{grid-template-columns:1fr}}
 @media print{.moment-row{display:none}}
+.expiry-stamp{margin:8px 0;padding:9px 11px;border:1.5px dashed var(--amber-graphic,#c47b12);border-radius:8px;font-size:13.5px;line-height:1.55}
