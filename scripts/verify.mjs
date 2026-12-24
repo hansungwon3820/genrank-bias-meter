@@ -789,7 +789,25 @@ const jackAllV = ALL.map(x => ({ x, ...jackOfV(x) }));
 const jackRangesV = jackAllV.map(r => r.range).sort((a, b) => a - b);
 const jackTopV = [...jackAllV].sort((a, b) => b.range - a.range).slice(0, 6);
 
+// 인용 집중도-합의도 상관 재계산
+const citeConcRowsV = DATA.categories.map(cat => {
+  const domains = cat.citations?.domains || [];
+  const tot = domains.reduce((a, d) => a + d.responses, 0);
+  const hhi = tot ? domains.reduce((a, d) => a + (d.responses / tot) ** 2, 0) : 0;
+  const items = ALL.filter(x => x.cat.key === cat.key);
+  return { cat, hhi, cons: avgOf(items.map(x => x.m.consensus)),
+    topShare: tot && domains.length ? domains[0].responses / tot : 0 };
+});
+const citeConcCorrV = corrOf(citeConcRowsV.map(r => r.hhi), citeConcRowsV.map(r => r.cons));
+const citeConcSortedV = [...citeConcRowsV].sort((a, b) => a.hhi - b.hhi);
+const citeConcLowV = citeConcSortedV.slice(0, Math.floor(citeConcSortedV.length / 2));
+const citeConcHighV = citeConcSortedV.slice(Math.floor(citeConcSortedV.length / 2));
+const citeConcTopV = [...citeConcRowsV].sort((a, b) => b.hhi - a.hhi).slice(0, 5);
+
 for (const [label, needle] of [
+  ['인용 집중도 상관·절반 비교', `집중도와 카테고리 평균 합의도의 상관은 <strong>${citeConcCorrV.toFixed(2)}</strong>입니다. 집중도가 낮은 절반(카테고리 ${citeConcLowV.length}개)의 평균 합의도는 ${avgOf(citeConcLowV.map(r => r.cons)).toFixed(1)}, 높은 절반(${citeConcHighV.length}개)은 ${avgOf(citeConcHighV.map(r => r.cons)).toFixed(1)}로`],
+  ...citeConcTopV.map(r => [`인용 집중도 상위 행 ${r.cat.name}`,
+    `<td>${r.hhi.toFixed(3)}</td><td>${pct(r.topShare)}</td><td>${r.cons.toFixed(1)}</td>`]),
   ['잭나이프 중앙값·50 이상·0 범위', `범위(최대−최소) 중앙값은 <strong>${jackRangesV[Math.floor(jackRangesV.length / 2)]}</strong>, 평균 ${avgOf(jackRangesV).toFixed(1)}이고, 범위가 50 이상인 브랜드가 <strong>${jackAllV.filter(r => r.range >= 50).length}개</strong>입니다. 반대로 어느 AI를 빼도 합의도가 그대로인 브랜드는 ${jackAllV.filter(r => r.range === 0).length}개뿐입니다`],
   ...jackTopV.map(r => [`잭나이프 상위 행 ${r.x.row.name}`,
     `<td>${escHtml(r.x.cat.name)}</td><td>${r.x.m.consensus}</td><td>${r.min}~${r.max} (폭 ${r.range})</td><td>${MODELS[r.maxIdx].name} 제외 시 ${r.max}</td>`]),
