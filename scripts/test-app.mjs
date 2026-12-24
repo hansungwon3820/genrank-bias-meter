@@ -31,7 +31,7 @@ const sandbox = {
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(code + `
-;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner,
+;globalThis.__api = { metrics, verdict, decisionGuide, twoAxisHTML, crossCheckPrompt, relativeSupport, multiCompareHTML, multiCompareWinner, watchExportJSON, parseWatchImport, mergeWatchImport,
   setData(d) { DATA = d; MODELS = d.models;
     ALL = d.categories.flatMap(cat => cat.rows.map(row => ({ cat, row, m: metrics(row) })));
     for (const cat of d.categories) {
@@ -93,5 +93,22 @@ for (const cat of data.categories) {
   if (winner) assert.ok(items.every(x => winner.m.robustScore >= x.m.robustScore), `${cat.name} 비교 승자 버팀 최대`);
   const html3 = api.multiCompareHTML(items.slice(0, 3));
   assert.ok(html3.includes('후보 3개 비교 영수증'), `${cat.name} 3개 비교`);
+}
+// 보관함 내보내기·가져오기: 왕복, 깨진 입력 거부, 중복 병합, 스냅샷 정제
+{
+  const list = [{ name: '푸들', cat: 'animals-dogs', snap: { consensus: 70, rank: 1, verdict: '대체로 합의', window: '2026-12-20' } },
+    { name: '레고', cat: null, snap: null }];
+  const back = api.parseWatchImport(api.watchExportJSON(list, '2026-12-20'));
+  assert.equal(JSON.stringify(back), JSON.stringify(list), '보관함 왕복');
+  assert.equal(api.parseWatchImport('not json'), null, '깨진 JSON 거부');
+  assert.equal(api.parseWatchImport('{"items": 3}'), null, 'items 아님 거부');
+  const dirty = api.parseWatchImport(JSON.stringify({ items: [
+    { name: '', cat: 'x' }, { name: '정상', cat: 'bad cat!', snap: { consensus: '높음', rank: 1 } },
+    { name: '스냅', cat: 'a-b', snap: { consensus: 50, rank: 3, verdict: '의견 갈림', window: '2026-12-20' } }] }));
+  assert.equal(dirty.length, 2, '빈 이름 제외');
+  assert.equal(dirty[0].cat, null, '이상한 카테고리 제거');
+  assert.equal(dirty[0].snap, null, '숫자 아닌 스냅샷 제거');
+  const merged = api.mergeWatchImport(list, [...list, { name: '새것', cat: 'x', snap: null }]);
+  assert.equal(merged.length, 3, '중복 병합 방지');
 }
 console.log(`app.js 실행 테스트 통과: 브랜드 ${checked}개 지표 독립 재계산 일치, 행동 가이드·2축 요약·교차검증 질문 전수 생성`);

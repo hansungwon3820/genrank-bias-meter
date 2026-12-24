@@ -2114,6 +2114,13 @@ ${chapterDivider('chapter-method')}
       <h2>내 검사 보관함</h2>
       <p>검사한 브랜드를 저장해 두면 다음 주 측정이 나올 때 여기서 합의도와 순위 변동을 다시 확인할 수 있습니다. 저장은 이 브라우저에만 됩니다.</p>
     </div>
+    <div class="receipt-actions">
+      <button type="button" class="share-btn" data-share="watch-export">보관함 내보내기 (JSON)</button>
+      <button type="button" class="share-btn" data-share="watch-import">보관함 가져오기</button>
+      <input type="file" id="watchImportFile" accept="application/json,.json" hidden aria-label="보관함 JSON 파일 선택">
+      <span class="hint" id="watchTransferStatus" role="status"></span>
+    </div>
+    <p class="hint">기기를 바꾸거나 브라우저를 지우기 전에 내보내 두면, 가져오기로 저장 시점 스냅샷까지 그대로 옮길 수 있습니다. 파일은 이 브라우저에서만 읽고 어디에도 전송하지 않습니다.</p>
     <div id="watchList" class="solo-list"><p class="empty">브랜드를 검사하고 "검사 보관함에 저장"을 누르면 여기에 쌓입니다.</p></div>
   </section>
 

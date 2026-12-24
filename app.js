@@ -518,6 +518,40 @@ function watchlist() {
     // 옛 형식은 예전 동작(언급 최다 카테고리)으로 해석해, 다른 카테고리 영수증까지 "보관 중"이 되지 않게 한다.
     .map(x => x.cat || !ALL.length ? x : { ...x, cat: findBrand(x.name)[0]?.cat.key || null });
 }
+
+// 보관함 내보내기·가져오기: localStorage에만 있는 보관함을 JSON 파일로
+// 옮긴다. 가져온 파일은 신뢰하지 않으므로 이름·카테고리·스냅샷 숫자를
+// 검증해 통과한 항목만, 최대 100개까지 받는다.
+function watchExportJSON(list, windowTo) {
+  return JSON.stringify({ app: 'genrank-bias-meter-watchlist', version: 1,
+    exportedWindow: windowTo || null,
+    items: (list || []).map(x => ({ name: x.name, cat: x.cat || null, snap: x.snap || null })) }, null, 2);
+}
+function parseWatchImport(text) {
+  let data; try { data = JSON.parse(text); } catch { return null; }
+  const items = Array.isArray(data) ? data : data?.items;
+  if (!Array.isArray(items)) return null;
+  const clean = [];
+  for (const x of items) {
+    if (!x || typeof x.name !== 'string' || !x.name.trim() || x.name.length > 100) continue;
+    const cat = typeof x.cat === 'string' && /^[a-z0-9-]+$/.test(x.cat) ? x.cat : null;
+    let snap = null;
+    if (x.snap && typeof x.snap === 'object'
+      && Number.isFinite(x.snap.consensus) && Number.isFinite(x.snap.rank))
+      snap = { consensus: x.snap.consensus, rank: x.snap.rank,
+        verdict: typeof x.snap.verdict === 'string' ? x.snap.verdict.slice(0, 40) : '',
+        window: typeof x.snap.window === 'string' ? x.snap.window.slice(0, 20) : '' };
+    clean.push({ name: x.name.trim(), cat, snap });
+    if (clean.length >= 100) break;
+  }
+  return clean;
+}
+function mergeWatchImport(existing, imported) {
+  const out = [...existing];
+  for (const x of imported || [])
+    if (!out.some(y => y.name === x.name && (y.cat || null) === (x.cat || null))) out.push(x);
+  return out.slice(0, 100);
+}
 const sameWatch = (entry, name, catKey) => entry.name === name && (!entry.cat || !catKey || entry.cat === catKey);
 function isSaved(name, catKey) { return watchlist().some(x => sameWatch(x, name, catKey)); }
 function toggleSave(name, catKey) {
@@ -1196,6 +1230,19 @@ $('#pasteClear')?.addEventListener('click', () => {
   if (input) input.value = ''; if (box) { box.hidden = true; box.innerHTML = ''; }
   lastPasteHits = []; input?.focus();
 });
+$('#watchImportFile')?.addEventListener('change', async e => {
+  const file = e.target.files?.[0]; e.target.value = '';
+  if (!file) return;
+  const status = $('#watchTransferStatus');
+  const imported = parseWatchImport(await file.text().catch(() => ''));
+  if (!imported) { if (status) status.textContent = '가져오기 실패 — 보관함 JSON 파일이 아닙니다.'; announce('보관함 가져오기에 실패했습니다.'); return; }
+  const before = watchlist().length;
+  const merged = mergeWatchImport(watchlist(), imported);
+  storageSet(WATCH_KEY, merged); renderWatchlist();
+  const added = merged.length - before;
+  if (status) status.textContent = `가져오기 완료 — 새 항목 ${added}개 추가, 보관함 ${merged.length}개.`;
+  announce(`보관함을 가져왔습니다. 새 항목 ${added}개가 추가됐습니다.`);
+});
 $('#pasteExample')?.addEventListener('click', () => {
   const input = $('#pasteInput'); if (!input) return;
   // 예시는 실데이터에서 뽑는다: 합의 브랜드 1개 + 한 AI 독주 1개를 섞어 판정 차이를 보여준다.
@@ -1291,6 +1338,21 @@ document.addEventListener('click', e => {
     if (item) copyText(crossCheckPrompt(item.row.name, item.cat), btn, '교차검증 질문');
   }
   if (kind === 'paste-text' && lastPasteHits.length) copyText(pasteAuditText(lastPasteHits), btn, '답변 검사 결과');
+  if (kind === 'watch-export') {
+    const list = watchlist();
+    const status = $('#watchTransferStatus');
+    if (!list.length) { if (status) status.textContent = '내보낼 보관 항목이 없습니다.'; announce('내보낼 보관 항목이 없습니다.'); }
+    else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([watchExportJSON(list, DATA.window.to_week)], { type: 'application/json;charset=utf-8' }));
+      a.download = 'genrank-watchlist.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      if (status) status.textContent = `보관 항목 ${list.length}개를 내보냈습니다.`;
+      announce(`보관 항목 ${list.length}개를 JSON 파일로 내보냈습니다.`);
+    }
+  }
+  if (kind === 'watch-import') $('#watchImportFile')?.click();
   if (kind === 'cmp-link' || kind === 'cmp-text') {
     const a = findExact(btn.dataset.a, btn.dataset.aCat), b = findExact(btn.dataset.b, btn.dataset.bCat);
     if (a && b) copyText(kind === 'cmp-link' ? compareURLFor(a, b) : compareText(a, b), btn,
